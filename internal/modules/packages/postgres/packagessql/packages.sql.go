@@ -59,7 +59,7 @@ func (q *Queries) CreatePackage(ctx context.Context, arg CreatePackageParams) er
 }
 
 const entitlements = `-- name: Entitlements :many
-SELECT e.id,e.account_id,e.package_id,e.starts_at,e.expires_at,e.source,v.name,v.powers,v.listing_priority FROM app.package_entitlements e JOIN app.package_catalog p ON p.id=e.package_id JOIN app.package_versions v ON v.id=p.current_version WHERE e.account_id=$1 AND e.id>$2 AND e.starts_at<=clock_timestamp() AND e.expires_at>clock_timestamp() AND v.active AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id) ORDER BY e.id LIMIT $3
+SELECT e.id,e.account_id,e.package_id,e.starts_at,e.expires_at,e.source,v.name,v.powers,v.listing_priority,COALESCE(o.grant_id,'')::text AS grant_id FROM app.package_entitlements e LEFT JOIN app.package_grant_operations o ON o.entitlement_id=e.id JOIN app.package_catalog p ON p.id=e.package_id JOIN app.package_versions v ON v.id=p.current_version WHERE e.account_id=$1 AND e.id>$2 AND e.starts_at<=clock_timestamp() AND e.expires_at>clock_timestamp() AND v.active AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id) ORDER BY e.id LIMIT $3
 `
 
 type EntitlementsParams struct {
@@ -78,6 +78,7 @@ type EntitlementsRow struct {
 	Name            string
 	Powers          []string
 	ListingPriority int32
+	GrantID         string
 }
 
 func (q *Queries) Entitlements(ctx context.Context, arg EntitlementsParams) ([]EntitlementsRow, error) {
@@ -99,6 +100,7 @@ func (q *Queries) Entitlements(ctx context.Context, arg EntitlementsParams) ([]E
 			&i.Name,
 			&i.Powers,
 			&i.ListingPriority,
+			&i.GrantID,
 		); err != nil {
 			return nil, err
 		}
@@ -406,7 +408,7 @@ func (q *Queries) Ready(ctx context.Context, capabilityCount int64) (pgtype.Bool
 }
 
 const renewalStart = `-- name: RenewalStart :one
-SELECT COALESCE(max(e.expires_at),$3::timestamptz)::timestamptz AS starts_at FROM app.package_entitlements e WHERE e.account_id=$1 AND e.package_id=$2 AND e.expires_at>$3::timestamptz AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id)
+SELECT COALESCE(max(e.expires_at),$3::timestamptz)::timestamptz AS starts_at FROM app.package_entitlements e WHERE e.account_id=$1 AND e.package_id=$2 AND e.source<>'admin_grant' AND e.expires_at>$3::timestamptz AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id)
 `
 
 type RenewalStartParams struct {

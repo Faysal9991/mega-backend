@@ -242,3 +242,19 @@ original failures remain unresolved; bounded topology-preserving diagnostics and
 final checks are recorded in the focused verification report. AGY-004 stays
 blocked on real trusted continuous evidence; independent reviews and real E2E
 remain gates. Stop after finalization without commit/push/deploy.
+
+
+## Owner-authorized package visuals / free grants — 2026-12-01
+
+Implement one cohesive existing-module extension: package-raster-v1 PNG/GIF,
+Media purpose/ownership/READY validation, immutable visual CAS, effective
+per-category mobile/profile projections, administrative schedules/extensions/
+root revocation and isolated admin_grant periods. Plan: architecture/
+PACKAGE_VISUALS_PLAN.md; decision: ADR0018; actual commands/failures/gates:
+architecture/PACKAGE_VISUALS_VERIFICATION.md. Migration15 preserves schema1–14.
+Existing Room work was externally committed as e36fd46 during this task; this
+agent created no commit and preserves that work. ENT-002/ENT-003 and MED-002
+extension implemented with scoped local/serial evidence in the report; independent review pending. MED-003
+SVGA acceptance remains blocked until a maintained safe validator and compatible
+profile are established. No frontend, comment/WebSocket transport, Rocket/Games,
+infrastructure, commit/push/deploy or production readiness is authorized.

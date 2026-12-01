@@ -49,7 +49,7 @@ func (q *Queries) AgencyExists(ctx context.Context, id string) (string, error) {
 }
 
 const asset = `-- name: Asset :one
-SELECT id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at FROM app.delivery_assets WHERE id=$1
+SELECT id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent FROM app.delivery_assets WHERE id=$1
 `
 
 func (q *Queries) Asset(ctx context.Context, id string) (AppDeliveryAsset, error) {
@@ -77,6 +77,11 @@ func (q *Queries) Asset(ctx context.Context, id string) (AppDeliveryAsset, error
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PackageID,
+		&i.Format,
+		&i.FrameCount,
+		&i.DurationMs,
+		&i.Transparent,
 	)
 	return i, err
 }
@@ -114,7 +119,7 @@ func (q *Queries) AssetQuota(ctx context.Context, ownerID string) (AssetQuotaRow
 }
 
 const assetReferenced = `-- name: AssetReferenced :one
-SELECT EXISTS(SELECT 1 FROM app.delivery_asset_links WHERE asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) AS referenced
+SELECT EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced
 `
 
 func (q *Queries) AssetReferenced(ctx context.Context, assetID string) (pgtype.Bool, error) {
@@ -159,7 +164,7 @@ func (q *Queries) Claim(ctx context.Context, arg ClaimParams) (ClaimRow, error) 
 }
 
 const claimAsset = `-- name: ClaimAsset :one
-UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at
+UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent
 `
 
 type ClaimAssetParams struct {
@@ -192,6 +197,11 @@ func (q *Queries) ClaimAsset(ctx context.Context, arg ClaimAssetParams) (AppDeli
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PackageID,
+		&i.Format,
+		&i.FrameCount,
+		&i.DurationMs,
+		&i.Transparent,
 	)
 	return i, err
 }
@@ -454,7 +464,7 @@ func (q *Queries) FailAsset(ctx context.Context, arg FailAssetParams) error {
 }
 
 const finishAsset = `-- name: FinishAsset :execrows
-UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing'
+UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=$9,frame_count=$10,duration_ms=$11,transparent=$12,error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing'
 `
 
 type FinishAssetParams struct {
@@ -466,6 +476,10 @@ type FinishAssetParams struct {
 	Width        int32
 	Height       int32
 	SizeBytes    int64
+	Format       string
+	FrameCount   int32
+	DurationMs   int32
+	Transparent  bool
 }
 
 func (q *Queries) FinishAsset(ctx context.Context, arg FinishAssetParams) (int64, error) {
@@ -478,6 +492,10 @@ func (q *Queries) FinishAsset(ctx context.Context, arg FinishAssetParams) (int64
 		arg.Width,
 		arg.Height,
 		arg.SizeBytes,
+		arg.Format,
+		arg.FrameCount,
+		arg.DurationMs,
+		arg.Transparent,
 	)
 	if err != nil {
 		return 0, err
@@ -633,7 +651,7 @@ func (q *Queries) Gifts(ctx context.Context, arg GiftsParams) ([]GiftsRow, error
 }
 
 const insertAsset = `-- name: InsertAsset :exec
-INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,object_key,declared_type,declared_size,checksum) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,object_key,declared_type,declared_size,checksum,package_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
 `
 
 type InsertAssetParams struct {
@@ -645,6 +663,7 @@ type InsertAssetParams struct {
 	DeclaredType string
 	DeclaredSize int64
 	Checksum     string
+	PackageID    pgtype.Text
 }
 
 func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) error {
@@ -657,6 +676,7 @@ func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) error 
 		arg.DeclaredType,
 		arg.DeclaredSize,
 		arg.Checksum,
+		arg.PackageID,
 	)
 	return err
 }
@@ -709,6 +729,17 @@ func (q *Queries) LiveSession(ctx context.Context, arg LiveSessionParams) (LiveS
 	var i LiveSessionRow
 	err := row.Scan(&i.Active, &i.Synchronizing)
 	return i, err
+}
+
+const mediaPackageExists = `-- name: MediaPackageExists :one
+SELECT id FROM app.package_catalog WHERE id=$1
+`
+
+func (q *Queries) MediaPackageExists(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, mediaPackageExists, id)
+	var id_2 string
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const notification = `-- name: Notification :exec

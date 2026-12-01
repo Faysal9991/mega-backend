@@ -81,3 +81,18 @@ are compared under Wallet's existing security lock. No ledger/account balance
 schema is changed. Down migrations refuse retained history/configuration.
 Upgrade/refusal evidence and unrun reset-cycle limits are recorded in
 ROOM_LOCK_MEDIA_VERIFICATION.md; no production locking/performance claim.
+
+
+Migration15 (ADR0018) extends existing delivery_assets with a package FK and
+validated format/frame-count/duration/alpha metadata; purpose linkage is constrained
+and runtime receives only required new metadata UPDATE columns. Normalized
+package_visual_versions/assets and CAS heads retain approved references, using
+asset-reference and (package_id,id) indexes. Administrative roots and immutable
+revisioned operations map each appended grant segment; unique segment IDs prevent
+ambiguous root ownership. Existing entitlement expiry indexes, a new (account_id,id) grant-history index and a
+single bounded current-visual query avoid per-item remote calls. Only new
+admin_grant terms are excluded by matching paid-renewal query/Wallet dispatcher
+predicates. Existing financial schema and history are unchanged. Runtime cannot
+update/delete visual/grant history. Down15 refuses retained configuration/grants/
+assets/permissions; only an unused migration may safely roll back to14. No reset
+of earlier schema/data is part of this batch.

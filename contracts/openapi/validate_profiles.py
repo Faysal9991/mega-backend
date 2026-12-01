@@ -8,7 +8,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 root=Path(__file__).resolve().parent
 registry=Registry()
-for filename in ('common.openapi.json','profiles.openapi.json'):
+for filename in ('common.openapi.json','profiles.openapi.json','live.openapi.json','capabilities.openapi.json'):
  path=root/filename;spec=json.loads(path.read_text());validate(spec,base_uri=path.as_uri())
  registry=registry.with_resource(path.as_uri(),Resource.from_contents(spec,default_specification=DRAFT202012))
 spec=json.loads((root/'profiles.openapi.json').read_text());uri=(root/'profiles.openapi.json').as_uri()
@@ -49,3 +49,8 @@ for case in parity_cases:
  schema={'$id':uri,**field_schemas[case['field']]}
  assert ByteValidator(schema,registry=registry).is_valid(case['value'])==case['valid'],(case['field'],case['name'])
 print(f'PASS: {len(parity_cases)} shared Step 9 runtime/schema newline, control, bio and identifier boundaries')
+
+profile_visual_fixture=copy.deepcopy(json.loads((root/'fixtures/profiles.json').read_text())[0])
+profile_visual_fixture['body']['data']['package_visuals']=[json.loads((root/'fixtures/package_visuals.json').read_text())[4]['body']]
+check(profile_visual_fixture['schema']).validate(profile_visual_fixture['body'])
+print('Approved package visuals in existing profile projection PASS')

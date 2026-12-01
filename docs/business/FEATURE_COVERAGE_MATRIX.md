@@ -163,3 +163,17 @@ ROM-002 remains implemented, AGY-004 blocked on trusted continuous collection,
 and independent review/real LiveKit E2E remain gates. Final commands/evidence and
 limits are in architecture/ROOM_LOCK_MEDIA_VERIFICATION.md; no new capability or
 blanket verification status is introduced.
+
+
+## Package visuals and administrative free grants (2026-12-01)
+
+Owner request/ADR0018; plan and actual evidence in architecture/
+PACKAGE_VISUALS_PLAN.md and PACKAGE_VISUALS_VERIFICATION.md. Existing Room Lock
+and required-media fail-closed gates remain unchanged.
+
+| ID | Capability | Status | Approved scope, ownership, data, acceptance and limits |
+| --- | --- | --- | --- |
+| ENT-002 | Independent dynamic package visual configuration / mobile resolution | implemented | Packages-owned immutable visual versions, CAS and reason/audit; READY exact-purpose/package/uploader asset references; optional logo/profile/comment/bubble/badge/entrance/vehicle metadata and #RRGGBB; per-category priority then package ID, lower-package fallback, current account/package/entitlement/revocation checks; profile detail plus effective identity/profile resources; SQL bounded to eight categories, approved URL/version/metadata; no binaries or comment transport; scoped acceptance in PACKAGE_VISUALS_VERIFICATION.md; independent review pending |
+| ENT-003 | Administrative free grants / extensions / root revocation | implemented | packages.grant and packages.revoke; existing active account/package, future/immediate start and optional1–365-day override; source admin_grant, immutable creator/version/reason/operations, actor-scoped canonical retry, audited CAS extensions append isolated segments, root-specific revocation/history; no Wallet/purchase/profit writes; new terms excluded from paid queue while old direct/purchased behavior remains; serial financial/concurrency/rollback evidence PASS in focused report; fixture deadline failure retained; independent review pending |
+| MED-003 | Safely validated SVGA2.x upload and animation overlays | blocked | Dedicated binary format; no maintained compatible safe server validator established; uploads/vehicle/SVGA overlays/preview unsupported and rejected, no fabricated Flutter compatibility; candidate profile and required safety budgets documented in ADR0018 |
+| MED-002 | Package PNG/GIF lifecycle extension | implemented | Reuses Media/S3 intent/private pending/claim/READY/GC; byte/checksum validation, PNG meaningful alpha overlays, bounded full GIF preflight/decode preserving animation and thumbnail; metadata and immutable approved asset version; unit/controlled-store/serial PG evidence recorded in focused report; real Garage/Flutter remain NOT TESTED |

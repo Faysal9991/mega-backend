@@ -48,7 +48,7 @@ Step 8 adds only the routes in contracts/openapi/identity.openapi.json and docs/
 
 ## Step 9 profiles/scoped administration
 
-Concrete new paths and strict DTOs are in contracts/openapi/profiles.openapi.json. Every request uses a live Bearer token bound by X-Installation-ID; all responses are no-store with existing envelopes/request IDs/error mappings. Public profile data has exactly account_id, display_name, bio, avatar_url as non-null strings (empty allowed). Directory defaults to 20 and caps at 100; meta.pagination uses last ID as next_cursor and an empty string on the final page. PATCH preserves omissions, rejects null/unknown fields and applies field-level atomic updates. Profile fields use code-point bounds and explicit x-utf8-byte-length assertions, implemented by validate_profiles.py. Existing /identity/me shape is unchanged. Rate budget is 120 authenticated profile/admin operations per account per PostgreSQL minute; 429 includes Retry-After: 60.
+Concrete new paths and strict DTOs are in contracts/openapi/profiles.openapi.json. Every request uses a live Bearer token bound by X-Installation-ID; all responses are no-store with existing envelopes/request IDs/error mappings. Public profile data has account_id, display_name, bio, avatar_url as non-null core strings (empty allowed), plus optional server-resolved package_visuals when nonempty (ADR0018). Directory defaults to 20 and caps at 100; meta.pagination uses last ID as next_cursor and an empty string on the final page. PATCH preserves omissions, rejects null/unknown fields and applies field-level atomic updates. Profile fields use code-point bounds and explicit x-utf8-byte-length assertions, implemented by validate_profiles.py. Existing /identity/me shape is unchanged. Rate budget is 120 authenticated profile/admin operations per account per PostgreSQL minute; 429 includes Retry-After: 60.
 
 
 ## Authorized financial contracts
@@ -72,3 +72,18 @@ lock_actor_id, lock_changed_at and lock_revision. Historical command outcomes
 may omit additive fields. Lock denial uses FORBIDDEN; policy CAS uses CONFLICT;
 malformed/unsupported policy uses VALIDATION_FAILED; pending provider state is
 never proof of physical admission enforcement. See live.openapi.json and ADR0017.
+
+
+ADR0018 extends capabilities/delivery/profile contracts with PUT/GET
+`/admin/packages/{id}/visuals`, visual history, grant extensions/revocations/history,
+own grant history and effective identity/profile package-visual resources.
+Existing POST package entitlements creates admin_grant; optional grant object
+contains starts_at/duration_days. Extensions require previous_operation_id plus
+duration_days; publishing visuals uses previous_version_id plus the full desired
+optional visual map/color/priority. Existing reason/idempotency/request-ID/no-store
+and safe error codes remain. New profile detail/update package_visuals is optional
+and omitted when empty; directory responses may omit it. Approved asset references
+carry format, immutable asset/visual versions, valid_until, dimensions and animation
+metadata; clients refresh entitlement selection and cache only approved binaries.
+Unsupported SVGA/vehicle uploads return validation failure. See ADR0018 for format
+and playback requirements; no Live Comment transport is exposed.

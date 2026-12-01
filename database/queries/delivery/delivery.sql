@@ -47,11 +47,11 @@ SELECT * FROM app.delivery_assets WHERE id=$1;
 -- name: AssetQuota :one
 SELECT count(*)::integer AS count,COALESCE(sum(declared_size),0)::bigint AS total FROM (SELECT declared_size FROM app.delivery_assets WHERE owner_id=$1 AND state<>'deleted' LIMIT 101) a;
 -- name: InsertAsset :exec
-INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,object_key,declared_type,declared_size,checksum) VALUES($1,$2,$3,$4,$5,$6,$7,$8);
+INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,object_key,declared_type,declared_size,checksum,package_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,sqlc.narg(package_id));
 -- name: ClaimAsset :one
 UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING *;
 -- name: FinishAsset :execrows
-UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
+UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=sqlc.arg(format),frame_count=sqlc.arg(frame_count),duration_ms=sqlc.arg(duration_ms),transparent=sqlc.arg(transparent),error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
 -- name: FailAsset :exec
 UPDATE app.delivery_assets SET state=$3,error_code=$4,lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
 -- name: AssetLink :one
@@ -59,7 +59,7 @@ SELECT asset_id FROM app.delivery_asset_links WHERE target_id=$1 AND purpose=$2;
 -- name: LinkAsset :exec
 INSERT INTO app.delivery_asset_links(target_id,purpose,asset_id) VALUES($1,$2,$3) ON CONFLICT(target_id,purpose) DO UPDATE SET asset_id=EXCLUDED.asset_id;
 -- name: AssetReferenced :one
-SELECT EXISTS(SELECT 1 FROM app.delivery_asset_links WHERE asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) AS referenced;
+SELECT EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced;
 -- name: RetireAsset :exec
 UPDATE app.delivery_assets SET state='retiring',updated_at=clock_timestamp() WHERE id=$1 AND state<>'deleted';
 -- name: DeleteAsset :exec
@@ -120,3 +120,6 @@ UPDATE app.delivery_outbox SET state='pending',attempts=0,lease_id='',lease_unti
 
 -- name: UnbindInactiveInstallation :exec
 DELETE FROM app.push_devices d USING app.identity_sessions s,app.identity_accounts a WHERE d.session_id=s.id AND d.account_id=a.id AND d.installation_id=$1 AND (s.revoked OR s.expires_at<=clock_timestamp() OR a.status<>'active');
+
+-- name: MediaPackageExists :one
+SELECT id FROM app.package_catalog WHERE id=$1;

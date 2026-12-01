@@ -28,8 +28,8 @@ func TestIntegrationRoomMediaSchema(t *testing.T) {
 	if e := m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if version, e := m.Version(ctx); e != nil || version != 14 {
-		t.Fatal("schema14", e)
+	if version, e := m.Version(ctx); e != nil || version != 15 {
+		t.Fatal("schema15", e)
 	}
 	const fixture = "b1b01314000000000000000000000001"
 	if _, e := m.db.ExecContext(ctx, "INSERT INTO app.identity_accounts(id) VALUES($1)", fixture); e != nil {
@@ -50,6 +50,10 @@ func TestIntegrationRoomMediaSchema(t *testing.T) {
 	}
 	if version, e := m.Version(ctx); e != nil || version != 14 {
 		t.Fatal("failed rollback changed version", e)
+	}
+	// Unused migration15 may have rolled back before retained revision14 refused.
+	if e := m.Up(ctx); e != nil {
+		t.Fatal("restore latest additive schema", e)
 	}
 	var readonly bool
 	if e := m.db.QueryRowContext(ctx, "SELECT has_table_privilege('biho_live_test_app','app.live_media_observations','SELECT') AND has_table_privilege('biho_live_test_app','app.live_media_observations','INSERT') AND NOT has_table_privilege('biho_live_test_app','app.live_media_observations','UPDATE') AND NOT has_table_privilege('biho_live_test_app','app.live_media_intervals','DELETE')").Scan(&readonly); e != nil || !readonly {

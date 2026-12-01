@@ -56,6 +56,9 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 	if !access.ValidCorrelation(in.Key) || !access.ValidReason(in.Reason) || in.ID != "" && !access.ValidID(in.ID) || in.Target != "" && !access.ValidID(in.Target) {
 		return nil, access.Failure(apperror.ValidationFailed)
 	}
+	if in.GrantOnly && in.Kind != "revoke" {
+		return nil, access.Failure(apperror.ValidationFailed)
+	}
 	switch in.Kind {
 	case "save":
 		if in.Target != "" {
@@ -65,11 +68,41 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 		if !access.ValidID(in.ID) || !access.ValidID(in.Target) || in.Definition != nil {
 			return nil, access.Failure(apperror.ValidationFailed)
 		}
-	case "revoke":
+	case "revoke", "extend":
 		if !access.ValidID(in.ID) || in.Target != "" || in.Definition != nil {
 			return nil, access.Failure(apperror.ValidationFailed)
 		}
+	case "visuals":
+		if !access.ValidID(in.ID) || in.Target != "" || in.Definition != nil || in.Visuals == nil || in.Grant != nil {
+			return nil, access.Failure(apperror.ValidationFailed)
+		}
+		if e := in.Visuals.Validate(); e != nil {
+			return nil, e
+		}
+		v := in.Visuals.Canonical()
+		in.Visuals = &v
 	default:
+		return nil, access.Failure(apperror.ValidationFailed)
+	}
+	if in.Kind != "visuals" && in.Visuals != nil || in.Grant != nil && in.Kind != "grant" && in.Kind != "extend" && in.Kind != "revoke" {
+		return nil, access.Failure(apperror.ValidationFailed)
+	}
+	if in.Grant != nil {
+		g := *in.Grant
+		if g.DurationDays != nil {
+			days := *g.DurationDays
+			g.DurationDays = &days
+		}
+		if e := g.Validate(); e != nil {
+			return nil, e
+		}
+		g.StartsAt = g.StartsAt.UTC().Truncate(time.Microsecond)
+		in.Grant = &g
+		if g.StartsAt.IsZero() && g.DurationDays == nil && g.Previous == "" {
+			in.Grant = nil
+		}
+	}
+	if in.Kind == "extend" && (in.Grant == nil || in.Grant.Previous == "" || in.Grant.DurationDays == nil || !in.Grant.StartsAt.IsZero()) {
 		return nil, access.Failure(apperror.ValidationFailed)
 	}
 	if in.Kind == "save" {
@@ -90,8 +123,11 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 		in.Definition = &d
 	}
 	permission := "packages.manage"
-	if in.Kind == "grant" || in.Kind == "revoke" {
-		permission = "packages.entitlements.manage"
+	if in.Kind == "grant" || in.Kind == "revoke" || in.Kind == "extend" {
+		permission = "packages.grant"
+		if in.Kind == "revoke" {
+			permission = "packages.revoke"
+		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -157,36 +193,21 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 			result := definition(stored)
 			result.Previous = d.Previous
 			out = result
-		case "grant":
-			n, e := q.ActiveEntitlementCount(ctx, in.Target)
+		case "visuals":
+			if !u.Effective().Allows("media.manage") && len(in.Visuals.Assets) > 0 {
+				return access.Failure(apperror.Forbidden)
+			}
+			v, e := r.saveVisuals(ctx, tx, u, in)
 			if e != nil {
 				return e
 			}
-			if n >= 100 {
-				return access.Failure(apperror.Conflict)
-			}
-			p, e := q.GetPackage(ctx, in.ID)
+			out = v
+		case "grant", "extend", "revoke":
+			v, e := r.grantCommand(ctx, tx, u, in)
 			if e != nil {
 				return e
 			}
-			if !p.Active {
-				return access.Failure(apperror.Conflict)
-			}
-			now, e := q.Clock(ctx)
-			if e != nil {
-				return e
-			}
-			id := access.ID()
-			expires := now.Time.Add(time.Duration(p.DurationSeconds) * time.Second)
-			if e = q.InsertEntitlement(ctx, packagessql.InsertEntitlementParams{ID: id, AccountID: in.Target, PackageID: in.ID, StartsAt: now, ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true}, Source: "direct"}); e != nil {
-				return e
-			}
-			out = packages.Entitlement{ID: id, AccountID: in.Target, PackageID: in.ID, StartsAt: now.Time, ExpiresAt: expires, Source: "direct", Powers: p.Powers}
-		case "revoke":
-			if _, e = q.RevokeEntitlement(ctx, packagessql.RevokeEntitlementParams{ID: in.ID, ActorID: u.Actor()}); e != nil {
-				return e
-			}
-			out = map[string]string{"entitlement_id": in.ID, "status": "revoked"}
+			out = v
 		default:
 			return access.Failure(apperror.ValidationFailed)
 		}
@@ -196,8 +217,23 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 			auditTarget = result.ID
 		case packages.Entitlement:
 			auditTarget = result.ID
+		case packages.GrantOperation:
+			auditTarget = result.GrantID
+		case packages.VisualVersion:
+			auditTarget = result.PackageID
 		}
-		if e = u.Audit(ctx, access.Audit{Actor: u.Actor(), Target: auditTarget, Action: "packages." + in.Kind, Reason: in.Reason, Correlation: in.Key, Fields: []string{"command:" + fingerprint}}); e != nil {
+		auditFields := []string{"command:" + fingerprint}
+		switch result := out.(type) {
+		case packages.Entitlement:
+			if result.OperationID != "" {
+				auditFields = append(auditFields, "operation:"+result.OperationID)
+			}
+		case packages.GrantOperation:
+			auditFields = append(auditFields, "operation:"+result.ID)
+		case packages.VisualVersion:
+			auditFields = append(auditFields, "visual_version:"+result.ID)
+		}
+		if e = u.Audit(ctx, access.Audit{Actor: u.Actor(), Target: auditTarget, Action: "packages." + in.Kind, Reason: in.Reason, Correlation: in.Key, Fields: auditFields}); e != nil {
 			return e
 		}
 		b, e := json.Marshal(out)

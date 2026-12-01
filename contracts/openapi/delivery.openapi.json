@@ -1654,7 +1654,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Package purposes require media.manage and target_id=existing package ID; ownership remains uploading administrator. PNG/GIF bytes fully validated before READY. SVGA/SVG and vehicle uploads unsupported until reviewed validator. 2MiB upload cap."
       }
     },
     "/media/assets/{id}": {
@@ -3766,7 +3767,14 @@
             "enum": [
               "avatar",
               "agency_logo",
-              "gift_thumbnail"
+              "gift_thumbnail",
+              "package_logo",
+              "profile_frame",
+              "comment_frame",
+              "chat_bubble_frame",
+              "package_badge",
+              "entrance_effect",
+              "vehicle_effect"
             ]
           },
           "target_id": {
@@ -3786,7 +3794,8 @@
           "content_type": {
             "enum": [
               "image/png",
-              "image/jpeg"
+              "image/jpeg",
+              "image/gif"
             ]
           },
           "size_bytes": {
@@ -3805,6 +3814,114 @@
           "content_type",
           "size_bytes",
           "sha256"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "purpose": {
+                  "enum": [
+                    "package_logo",
+                    "profile_frame",
+                    "comment_frame",
+                    "chat_bubble_frame",
+                    "package_badge",
+                    "entrance_effect",
+                    "vehicle_effect"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "target_id"
+              ],
+              "properties": {
+                "target_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "content_type": {
+                  "enum": [
+                    "image/png",
+                    "image/jpeg"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "purpose": {
+                  "enum": [
+                    "profile_frame",
+                    "comment_frame",
+                    "chat_bubble_frame"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "content_type": {
+                  "const": "image/png"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "purpose": {
+                  "const": "entrance_effect"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "content_type": {
+                  "const": "image/gif"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "purpose": {
+                  "const": "vehicle_effect"
+                }
+              }
+            },
+            "then": false
+          },
+          {
+            "if": {
+              "properties": {
+                "purpose": {
+                  "enum": [
+                    "package_logo",
+                    "package_badge"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "content_type": {
+                  "enum": [
+                    "image/png",
+                    "image/gif"
+                  ]
+                }
+              }
+            }
+          }
         ]
       },
       "AttachRequest": {
@@ -4074,7 +4191,14 @@
             "enum": [
               "avatar",
               "agency_logo",
-              "gift_thumbnail"
+              "gift_thumbnail",
+              "package_logo",
+              "profile_frame",
+              "comment_frame",
+              "chat_bubble_frame",
+              "package_badge",
+              "entrance_effect",
+              "vehicle_effect"
             ]
           },
           "state": {
@@ -4138,6 +4262,36 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "asset_version": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "format": {
+            "enum": [
+              "",
+              "png",
+              "gif"
+            ]
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "x-integer-json-token": true
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "transparent": {
+            "type": "boolean"
           }
         },
         "required": [

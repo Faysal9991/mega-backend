@@ -76,3 +76,18 @@ award no new required-media intervals; continuous evidence is not fabricated.
 Only a trusted continuous collector may attest such windows; its integration is
 blocked pending a verified provider contract. Protected explicit requirement
 disablement permits presence evidence. Historical pre-cutover time remains.
+
+
+Package visuals/free grants (ADR0018, owner request2026-12-01): each eligible
+visual category resolves independently from current active packages by visual
+priority descending then package ID ascending. Missing categories fall back;
+starts_at <= database statement time < expires_at and revocation/account status
+apply without jobs. Current visual policy changes affect subscribers without
+rewriting paid snapshots. Transparent overlays are PNG under package-raster-v1;
+full GIF animation is retained for logos/badges/entrance. SVGA stays blocked.
+Free admin_grant terms coexist with purchases and do not join paid renewal queues;
+legacy direct and purchased queue semantics remain. Extensions append only their
+grant's segments after expiry or now, preserve prior evidence, and require a
+predecessor operation. Revoking a root affects only its own segments. No diamond,
+ledger, profit, price/rate/rounding or settlement policy is introduced. Duration,
+scheduling/resource bounds and mobile requirements are explicit in ADR0018.

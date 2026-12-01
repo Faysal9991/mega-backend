@@ -101,7 +101,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get("/admin/capabilities/room-policy", h.policy)
 	r.Put("/admin/capabilities/room-policy", h.policy)
 	r.Put("/admin/users/{account_id}/capabilities", h.override)
-	for path, kind := range map[string]string{"/packages": "packages", "/packages/{id}": "package", "/identity/me/packages": "entitlements", "/identity/me/package-purchases": "my.purchases", "/admin/packages": "admin.packages", "/admin/packages/{id}/history": "history", "/admin/packages/{id}/subscribers": "subscribers", "/admin/package-purchases": "purchases"} {
+	for path, kind := range map[string]string{"/packages": "packages", "/packages/{id}": "package", "/identity/me/packages": "entitlements", "/identity/me/package-purchases": "my.purchases", "/admin/packages": "admin.packages", "/admin/packages/{id}/history": "history", "/admin/packages/{id}/subscribers": "subscribers", "/admin/package-purchases": "purchases", "/identity/me/package-visuals": "effective.visuals", "/profiles/{id}/package-visuals": "effective.visuals", "/admin/packages/{id}/visuals": "visuals", "/admin/packages/{id}/visuals/history": "visual.history", "/identity/me/package-grants": "grants", "/admin/package-grants/{id}/history": "grant.history"} {
 		r.Get(path, h.read(kind))
 	}
 	r.Post("/admin/packages", h.command("save"))
@@ -109,6 +109,9 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Post("/admin/packages/{id}/entitlements", h.command("grant"))
 	r.Post("/admin/package-entitlements/{id}/revocations", h.command("revoke"))
 	r.Post("/packages/{id}/purchases", h.purchase)
+	r.Put("/admin/packages/{id}/visuals", h.command("visuals"))
+	r.Post("/admin/package-grants/{id}/extensions", h.command("extend"))
+	r.Post("/admin/package-grants/{id}/revocations", h.command("grant.revoke"))
 }
 func (h *Handler) read(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -125,18 +128,24 @@ func (h *Handler) read(kind string) http.HandlerFunc {
 			p, e = h.s.Read(r.Context(), credentials(r), packages.Query{Kind: kind, ID: chi.URLParam(r, "id"), Cursor: q.Get("cursor"), Limit: limit})
 		}
 		o := response.Options{}
-		if kind != "package" && e == nil {
+		if kind != "package" && kind != "visuals" && kind != "effective.visuals" && e == nil {
 			o = pagination(p)
 		}
 		h.write(w, r, p.Items, e, o)
 	}
 }
 func (h *Handler) command(kind string) http.HandlerFunc {
+	grantOnly := kind == "grant.revoke"
+	if grantOnly {
+		kind = "revoke"
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Definition *definitionRequest `json:"definition"`
-			AccountID  string             `json:"account_id"`
-			Reason     string             `json:"reason"`
+			Definition *definitionRequest     `json:"definition"`
+			AccountID  string                 `json:"account_id"`
+			Reason     string                 `json:"reason"`
+			Visuals    *packages.VisualConfig `json:"visuals"`
+			Grant      *packages.GrantOptions `json:"grant"`
 		}
 		_, e := query(r)
 		key, ke := commandKey(r)
@@ -160,7 +169,7 @@ func (h *Handler) command(kind string) http.HandlerFunc {
 		}
 		var out any
 		if e == nil {
-			out, e = h.s.Execute(r.Context(), credentials(r), packages.Command{Kind: kind, ID: chi.URLParam(r, "id"), Target: body.AccountID, Reason: body.Reason, Key: key, Definition: definition})
+			out, e = h.s.Execute(r.Context(), credentials(r), packages.Command{Kind: kind, ID: chi.URLParam(r, "id"), Target: body.AccountID, Reason: body.Reason, Key: key, Definition: definition, Visuals: body.Visuals, Grant: body.Grant, GrantOnly: grantOnly})
 		}
 		h.write(w, r, out, e, response.Options{})
 	}

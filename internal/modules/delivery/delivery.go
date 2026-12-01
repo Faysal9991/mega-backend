@@ -74,6 +74,12 @@ func (g Gift) Validate() error {
 
 type Asset struct {
 	ID           string    `json:"asset_id"`
+	Format       string    `json:"format"`
+	Version      string    `json:"asset_version"`
+	Frames       int32     `json:"frame_count"`
+	DurationMS   int32     `json:"duration_ms"`
+	Transparent  bool      `json:"transparent"`
+	PackageID    string    `json:"package_id,omitempty"`
 	Purpose      string    `json:"purpose"`
 	State        string    `json:"state"`
 	URL          string    `json:"url"`
@@ -94,7 +100,7 @@ type Upload struct {
 
 func (u Upload) Validate() error {
 	sum, e := base64.StdEncoding.DecodeString(u.SHA256)
-	if e != nil || len(sum) != 32 || u.Size < 1 || u.Size > MaxImageBytes || u.ContentType != "image/png" && u.ContentType != "image/jpeg" || u.Purpose != "avatar" && u.Purpose != "agency_logo" && u.Purpose != "gift_thumbnail" {
+	if e != nil || len(sum) != 32 || u.Size < 1 || u.Size > MaxImageBytes || (!PackagePurpose(u.Purpose) && (u.ContentType != "image/png" && u.ContentType != "image/jpeg" || u.Purpose != "avatar" && u.Purpose != "agency_logo" && u.Purpose != "gift_thumbnail") || PackagePurpose(u.Purpose) && (!PackageFormat(u.Purpose, u.ContentType) || !access.ValidID(u.Target))) {
 		return Fail(apperror.ValidationFailed)
 	}
 	return nil

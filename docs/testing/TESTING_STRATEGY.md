@@ -93,3 +93,17 @@ Local build/uncached unit/race/vet/sqlc/all OpenAPI checks precede serial databa
 suites; repeat passing suites only after a relevant change. The single actual
 result/limitation report is architecture/ROOM_LOCK_MEDIA_VERIFICATION.md.
 Real SFU E2E and production-like performance remain separate acceptance gates.
+
+
+Package visuals/free grants (ADR0018): pure raster tests preflight GIF budgets,
+preserve animation, check PNG alpha and reject unsupported SVGA. Controlled S3
+and acknowledged serial PostgreSQL tests cover READY/purpose/owner/CAS, current
+per-category fallback/priority, profile/mobile projection, schedules/expiry,
+concurrent administrators/retries, extension/revocation history, rollback on audit
+failure and zero financial effects. Actual paid renewal with a simultaneous free
+term and grant-only revoke denial protects purchase isolation. Relevant existing
+ranking, Room/Agency, shared-reader, Media and API regressions remain gates. Run
+one final broad local set and focused serial -p=1 PG set; record failures/skips and
+unrun provider/Flutter/load checks in PACKAGE_VISUALS_VERIFICATION.md. Schema tests
+only upgrade/idempotence, retained-data refusal and unused new-migration rollback;
+never reset existing data to exercise older full down cycles.

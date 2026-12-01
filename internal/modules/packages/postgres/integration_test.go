@@ -473,6 +473,9 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		}
 		return v.(packages.Entitlement)
 	}
+	t.Run("visuals and admin grants", func(t *testing.T) {
+		testVisualsAndGrants(t, ctx, operator, pool, app, repo, oc, uc, mc2, celebrity, king, user)
+	})
 	t.Run("package policy updates expiry revocation and seat race", func(t *testing.T) {
 		ent := grantPackage(t, celebrity.ID, user)
 		powers, e := ar.Powers(ctx, uc, room2)
@@ -643,6 +646,14 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
+		_, e = repo.Execute(ctx, oc, packages.Command{Kind: "revoke", ID: original.EntitlementID, GrantOnly: true, Key: access.ID(), Reason: "Synthetic grant route paid-isolation denial"})
+		expect(t, e, apperror.Conflict)
+		freeDays := int32(2)
+		freeResult, e := repo.Execute(ctx, oc, packages.Command{Kind: "grant", ID: celebrity.ID, Target: user, Grant: &packages.GrantOptions{DurationDays: &freeDays}, Key: access.ID(), Reason: "Synthetic free term beside paid queue"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		free := freeResult.(packages.Entitlement)
 		renewalKey := access.ID()
 		renewal, e := repo.Purchase(ctx, uc, celebrity.ID, renewalKey)
 		if e != nil {
@@ -654,6 +665,13 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		retry, e := repo.Purchase(ctx, uc, celebrity.ID, renewalKey)
 		if e != nil || retry.OperationID != renewal.OperationID || retry.EntitlementID != renewal.EntitlementID {
 			t.Fatal("renewal duplicate debit", e)
+		}
+		if _, e = repo.Execute(ctx, oc, packages.Command{Kind: "revoke", ID: free.ID, GrantOnly: true, Key: access.ID(), Reason: "Synthetic free-only revoke beside paid queue"}); e != nil {
+			t.Fatal(e)
+		}
+		var unchangedPaid bool
+		if e = operator.QueryRow(ctx, "SELECT e.starts_at=$2 AND e.expires_at=$3 AND NOT EXISTS(SELECT 1 FROM app.package_revocations WHERE entitlement_id=e.id) FROM app.package_entitlements e WHERE e.id=$1", original.EntitlementID, original.StartsAt, original.ExpiresAt).Scan(&unchangedPaid); e != nil || !unchangedPaid {
+			t.Fatal("grant changed purchased period", e)
 		}
 		var n int
 		var profit int64
@@ -711,6 +729,21 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		changed.Priority = 999
 		_, e = repo.Execute(ctx, oc, packages.Command{Kind: "save", ID: queen.ID, Definition: &changed, Key: access.ID(), Reason: "Synthetic audit failure"})
 		expect(t, e, apperror.ServiceUnavailable)
+		var grantsBefore, grantsAfter int
+		if e = operator.QueryRow(ctx, "SELECT count(*) FROM app.package_admin_grants").Scan(&grantsBefore); e != nil {
+			t.Fatal(e)
+		}
+		_, e = repo.Execute(ctx, oc, packages.Command{Kind: "grant", ID: queen.ID, Target: user, Key: access.ID(), Reason: "Synthetic audit failure"})
+		expect(t, e, apperror.ServiceUnavailable)
+		_, e = repo.Execute(ctx, oc, packages.Command{Kind: "visuals", ID: queen.ID, Visuals: &packages.VisualConfig{BubbleColor: "#AABBCC"}, Key: access.ID(), Reason: "Synthetic audit failure"})
+		expect(t, e, apperror.ServiceUnavailable)
+		if e = operator.QueryRow(ctx, "SELECT count(*) FROM app.package_admin_grants").Scan(&grantsAfter); e != nil || grantsAfter != grantsBefore {
+			t.Fatal("failed audit committed grant", e)
+		}
+		var leakedVisual bool
+		if e = operator.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM app.package_visual_heads WHERE package_id=$1)", queen.ID).Scan(&leakedVisual); e != nil || leakedVisual {
+			t.Fatal("failed audit committed visual", e)
+		}
 		var version string
 		if e = operator.QueryRow(ctx, "SELECT current_version FROM app.package_catalog WHERE id=$1", queen.ID).Scan(&version); e != nil || version != queen.Version {
 			t.Fatal("audit failure committed catalog version", e)

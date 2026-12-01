@@ -5,6 +5,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/access"
 	"github.com/Faysal9991/mega-backend/internal/modules/packages"
 	"github.com/Faysal9991/mega-backend/internal/modules/packages/postgres/packagessql"
+	"github.com/Faysal9991/mega-backend/internal/modules/packages/postgres/projection"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/jackc/pgx/v5"
 	"time"
@@ -17,7 +18,7 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in packages
 	permission := ""
 	admin := false
 	switch in.Kind {
-	case "admin.packages", "history", "subscribers":
+	case "admin.packages", "history", "subscribers", "visuals", "visual.history":
 		permission = "packages.manage"
 		admin = true
 	case "purchases":
@@ -31,6 +32,90 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in packages
 		q := packagessql.New(tx)
 		limit := int32(in.Limit + 1)
 		switch in.Kind {
+		case "effective.visuals":
+			target := u.Actor()
+			if in.ID != "" {
+				target = in.ID
+				eligible, e := q.GrantTargetEligible(ctx, target)
+				if e != nil {
+					return e
+				}
+				if !eligible {
+					return access.Failure(apperror.NotFound)
+				}
+			}
+			values, e := projection.Visuals(ctx, tx, target)
+			if e != nil {
+				return e
+			}
+			out.Items = values
+		case "visuals":
+			v, e := q.VisualVersion(ctx, in.ID)
+			if e != nil {
+				return e
+			}
+			result, e := visual(v)
+			if e != nil {
+				return e
+			}
+			out.Items = result
+		case "visual.history":
+			rows, e := q.VisualHistory(ctx, packagessql.VisualHistoryParams{PackageID: in.ID, ID: in.Cursor, PageLimit: limit})
+			if e != nil {
+				return e
+			}
+			items := []packages.VisualVersion{}
+			for i, v := range rows {
+				if i == in.Limit {
+					out.More = true
+					break
+				}
+				result, e := visual(packagessql.VisualVersionRow(v))
+				if e != nil {
+					return e
+				}
+				items = append(items, result)
+				out.Next = v.ID
+			}
+			out.Items = items
+		case "grant.history":
+			if !u.Effective().Allows("packages.grant") && !u.Effective().Allows("packages.revoke") {
+				return access.Failure(apperror.Forbidden)
+			}
+			rows, e := q.GrantHistory(ctx, packagessql.GrantHistoryParams{GrantID: in.ID, Cursor: in.Cursor, PageLimit: limit})
+			if e != nil {
+				return e
+			}
+			items := []packages.GrantOperation{}
+			for i, v := range rows {
+				if i == in.Limit {
+					out.More = true
+					break
+				}
+				items = append(items, packages.GrantOperation{ID: v.ID, GrantID: v.GrantID, EntitlementID: v.EntitlementID.String, Revision: v.Revision, Kind: v.Kind, AccountID: v.AccountID, PackageID: v.PackageID, VersionID: v.VersionID, ActorID: v.ActorID, Reason: v.Reason, StartsAt: v.StartsAt.Time.UTC(), ExpiresAt: v.ExpiresAt.Time.UTC(), CreatedAt: v.CreatedAt.Time.UTC()})
+				out.Next = v.ID
+			}
+			out.Items = items
+		case "grants":
+			rows, e := q.MyGrants(ctx, packagessql.MyGrantsParams{AccountID: u.Actor(), ID: in.Cursor, PageLimit: limit})
+			if e != nil {
+				return e
+			}
+			items := []any{}
+			for i, v := range rows {
+				if i == in.Limit {
+					out.More = true
+					break
+				}
+				var revoked *time.Time
+				if v.RevokedAt.Valid {
+					at := v.RevokedAt.Time.UTC()
+					revoked = &at
+				}
+				items = append(items, map[string]any{"grant_id": v.ID, "account_id": v.AccountID, "package_id": v.PackageID, "version_id": v.VersionID, "administrator_id": v.ActorID, "reason": v.Reason, "created_at": v.CreatedAt.Time.UTC(), "source": "admin_grant", "operation_id": v.OperationID, "revision": v.Revision, "starts_at": v.StartsAt.Time.UTC(), "expires_at": v.ExpiresAt.Time.UTC(), "revoked_at": revoked})
+				out.Next = v.ID
+			}
+			out.Items = items
 		case "packages", "admin.packages":
 			rows, e := q.Packages(ctx, packagessql.PackagesParams{ID: in.Cursor, Admin: admin, PageLimit: limit})
 			if e != nil {
@@ -66,7 +151,7 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in packages
 					out.More = true
 					break
 				}
-				items = append(items, packages.Entitlement{ID: v.ID, AccountID: v.AccountID, PackageID: v.PackageID, StartsAt: v.StartsAt.Time, ExpiresAt: v.ExpiresAt.Time, Source: v.Source, Powers: v.Powers})
+				items = append(items, packages.Entitlement{ID: v.ID, AccountID: v.AccountID, PackageID: v.PackageID, StartsAt: v.StartsAt.Time, ExpiresAt: v.ExpiresAt.Time, Source: v.Source, Powers: v.Powers, GrantID: v.GrantID})
 				out.Next = v.ID
 			}
 			out.Items = items

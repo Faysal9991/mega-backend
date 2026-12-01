@@ -9,7 +9,7 @@ INSERT INTO app.package_versions(id,package_id,name,description,price,duration_s
 -- name: SwitchVersion :one
 UPDATE app.package_catalog SET current_version=$2 WHERE id=$1 AND current_version IS NOT DISTINCT FROM sqlc.narg(previous)::text RETURNING id;
 -- name: Entitlements :many
-SELECT e.id,e.account_id,e.package_id,e.starts_at,e.expires_at,e.source,v.name,v.powers,v.listing_priority FROM app.package_entitlements e JOIN app.package_catalog p ON p.id=e.package_id JOIN app.package_versions v ON v.id=p.current_version WHERE e.account_id=$1 AND e.id>$2 AND e.starts_at<=clock_timestamp() AND e.expires_at>clock_timestamp() AND v.active AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id) ORDER BY e.id LIMIT sqlc.arg(page_limit);
+SELECT e.id,e.account_id,e.package_id,e.starts_at,e.expires_at,e.source,v.name,v.powers,v.listing_priority,COALESCE(o.grant_id,'')::text AS grant_id FROM app.package_entitlements e LEFT JOIN app.package_grant_operations o ON o.entitlement_id=e.id JOIN app.package_catalog p ON p.id=e.package_id JOIN app.package_versions v ON v.id=p.current_version WHERE e.account_id=$1 AND e.id>$2 AND e.starts_at<=clock_timestamp() AND e.expires_at>clock_timestamp() AND v.active AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id) ORDER BY e.id LIMIT sqlc.arg(page_limit);
 -- name: InsertEntitlement :exec
 INSERT INTO app.package_entitlements(id,account_id,package_id,starts_at,expires_at,source) VALUES($1,$2,$3,$4,$5,$6);
 -- name: RevokeEntitlement :one
@@ -41,4 +41,4 @@ SELECT to_regclass('app.package_profit') IS NOT NULL AND to_regclass('app.access
 SELECT EXISTS(SELECT 1 FROM app.package_entitlements e WHERE account_id=$1 AND package_id=$2 AND expires_at>clock_timestamp() AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id));
 
 -- name: RenewalStart :one
-SELECT COALESCE(max(e.expires_at),sqlc.arg(now)::timestamptz)::timestamptz AS starts_at FROM app.package_entitlements e WHERE e.account_id=$1 AND e.package_id=$2 AND e.expires_at>sqlc.arg(now)::timestamptz AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id);
+SELECT COALESCE(max(e.expires_at),sqlc.arg(now)::timestamptz)::timestamptz AS starts_at FROM app.package_entitlements e WHERE e.account_id=$1 AND e.package_id=$2 AND e.source<>'admin_grant' AND e.expires_at>sqlc.arg(now)::timestamptz AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id);

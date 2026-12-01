@@ -11,8 +11,11 @@ import (
 )
 
 type ProcessedImage struct {
-	Main, Thumbnail []byte
-	Width, Height   int
+	Main, Thumbnail    []byte
+	Width, Height      int
+	Format             string
+	Frames, DurationMS int
+	Transparent        bool
 }
 
 func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
@@ -68,7 +71,7 @@ func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
 	if e != nil {
 		return bad()
 	}
-	return ProcessedImage{main, thumb, w, h}, nil
+	return ProcessedImage{Main: main, Thumbnail: thumb, Width: w, Height: h, Format: "png", Frames: 1}, nil
 }
 
 // Avoid per-pixel interface boxing for the primary JPEG/PNG decoder outputs.

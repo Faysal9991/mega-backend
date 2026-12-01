@@ -257,7 +257,7 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 	if !referenced.Bool {
 		keys = append(keys, v.ApprovedKey, v.ThumbnailKey)
 		if v.ApprovedKey == "" {
-			keys = append(keys, r.cfg.Prefix+"/approved/"+id+"/image.png", r.cfg.Prefix+"/approved/"+id+"/thumbnail.png")
+			keys = append(keys, r.cfg.Prefix+"/approved/"+id+"/image.png", r.cfg.Prefix+"/approved/"+id+"/image.gif", r.cfg.Prefix+"/approved/"+id+"/thumbnail.png")
 		}
 	}
 	for _, key := range keys {

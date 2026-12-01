@@ -26,7 +26,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -34,7 +34,7 @@
             "name": "room_id",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -162,7 +162,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -290,7 +290,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -416,7 +416,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -555,7 +555,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -564,7 +564,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -702,7 +702,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -840,7 +840,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -848,7 +848,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -986,7 +986,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -994,7 +994,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1130,7 +1130,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1277,7 +1277,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1285,7 +1285,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1423,7 +1423,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1431,7 +1431,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1569,7 +1569,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1577,7 +1577,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1715,7 +1715,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1724,7 +1724,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1732,7 +1732,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1870,7 +1870,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1879,7 +1879,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -1887,7 +1887,7 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2025,7 +2025,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2034,7 +2034,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           }
         ],
@@ -2162,7 +2162,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2171,7 +2171,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2318,7 +2318,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2327,7 +2327,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2474,7 +2474,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2483,7 +2483,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2617,7 +2617,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Requires packages.grant. Creates isolated source=admin_grant; no diamonds/profit/purchase. Optional grant schedule/day override. Existing direct records are historical."
       }
     },
     "/admin/package-entitlements/{id}/revocations": {
@@ -2630,7 +2631,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2639,7 +2640,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
             }
           },
           {
@@ -2773,6 +2774,1331 @@
               }
             }
           }
+        },
+        "description": "Requires packages.revoke. Root admin grant revokes only its segments and returns GrantOperation; legacy direct/purchase retains its historical result. Extension segments must use root grant ID."
+      }
+    },
+    "/admin/packages/{id}/visuals": {
+      "put": {
+        "operationId": "package_visuals_publish",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_visuals_publishEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishVisuals"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "package_visuals_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_visuals_getEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/packages/{id}/visuals/history": {
+      "get": {
+        "operationId": "package_visuals_history",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-integer-json-token": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_visuals_historyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/package-grants/{id}/extensions": {
+      "post": {
+        "operationId": "package_grant_extend",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_grant_extendEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendGrant"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/package-grants/{id}/revocations": {
+      "post": {
+        "operationId": "package_grant_revoke",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_grant_revokeEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePackage"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/package-grants/{id}/history": {
+      "get": {
+        "operationId": "package_grant_history",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-integer-json-token": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/package_grant_historyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/me/package-grants": {
+      "get": {
+        "operationId": "own_package_grants",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-integer-json-token": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/own_package_grantsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/me/package-visuals": {
+      "get": {
+        "operationId": "own_package_visuals",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/own_package_visualsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profiles/{id}/package-visuals": {
+      "get": {
+        "operationId": "profile_package_visuals",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Installation-ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success after authoritative commit where applicable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/profile_package_visualsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error; no provider/SQL/credential detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -2795,7 +4121,7 @@
           },
           "previous_version_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "name": {
             "type": "string",
@@ -2844,11 +4170,11 @@
           },
           "badge_asset_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "entrance_asset_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "live_listing_priority": {
             "type": "integer",
@@ -2881,7 +4207,7 @@
           },
           "previous_version_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])",
             "description": "Echoed write predecessor; may be omitted on current/history projections."
           },
           "name": {
@@ -2931,11 +4257,11 @@
           },
           "badge_asset_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "entrance_asset_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "live_listing_priority": {
             "type": "integer",
@@ -2948,11 +4274,11 @@
           },
           "package_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "version_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "created_at": {
             "type": "string",
@@ -3004,7 +4330,7 @@
         "properties": {
           "account_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "reason": {
             "type": "string",
@@ -3014,6 +4340,9 @@
               "min": 1,
               "max": 256
             }
+          },
+          "grant": {
+            "$ref": "#/components/schemas/GrantOptions"
           }
         },
         "required": [
@@ -3033,6 +4362,17 @@
               "min": 1,
               "max": 256
             }
+          },
+          "grant": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "previous_operation_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              }
+            },
+            "required": []
           }
         },
         "required": [
@@ -3051,15 +4391,15 @@
         "properties": {
           "entitlement_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "account_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "package_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "starts_at": {
             "type": "string",
@@ -3072,7 +4412,8 @@
           "source": {
             "enum": [
               "direct",
-              "purchase"
+              "purchase",
+              "admin_grant"
             ]
           },
           "powers": {
@@ -3087,6 +4428,35 @@
               ]
             },
             "maxItems": 5
+          },
+          "grant_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "administrator_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 256
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -3105,19 +4475,19 @@
         "properties": {
           "operation_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "package_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "version_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "entitlement_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "diamond_price": {
             "type": "integer",
@@ -3130,7 +4500,7 @@
           },
           "account_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "created_at": {
             "type": "string",
@@ -3322,7 +4692,7 @@
         "properties": {
           "previous_policy_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "roles": {
             "$ref": "#/components/schemas/Roles"
@@ -3349,7 +4719,7 @@
         "properties": {
           "policy_id": {
             "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           },
           "revision": {
             "type": "integer",
@@ -3424,7 +4794,7 @@
           },
           "room_id": {
             "type": "string",
-            "pattern": "^([0-9a-f]{32})?$"
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
           },
           "allowed": {
             "type": "boolean"
@@ -4141,21 +5511,764 @@
             "const": "CAPABILITY_RESOURCE_COMPLETED"
           },
           "data": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "entitlement_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                  },
+                  "status": {
+                    "const": "revoked"
+                  }
+                },
+                "required": [
+                  "entitlement_id",
+                  "status"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/GrantOperation"
+              }
+            ]
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "GrantOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "x-integer-json-token": true
+          },
+          "previous_operation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          }
+        },
+        "required": []
+      },
+      "ExtendGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 256
+            }
+          },
+          "grant": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "entitlement_id": {
+              "previous_operation_id": {
                 "type": "string",
-                "pattern": "^[0-9a-f]{32}$"
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
               },
-              "status": {
-                "const": "revoked"
+              "duration_days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365,
+                "x-integer-json-token": true
               }
             },
             "required": [
-              "entitlement_id",
-              "status"
+              "previous_operation_id",
+              "duration_days"
             ]
+          }
+        },
+        "required": [
+          "reason",
+          "grant"
+        ]
+      },
+      "VisualConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "previous_version_id": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "bubble_color": {
+            "type": "string",
+            "pattern": "^(#[0-9A-Fa-f]{6})?(?![\\s\\S])"
+          },
+          "assets": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "logo": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "profile_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "comment_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "chat_bubble_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "badge": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "entrance": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "vehicle": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              }
+            },
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "PublishVisuals": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "visuals": {
+            "$ref": "#/components/schemas/VisualConfig"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 256
+            }
+          }
+        },
+        "required": [
+          "visuals",
+          "reason"
+        ]
+      },
+      "VisualVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "previous_version_id": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "bubble_color": {
+            "type": "string",
+            "pattern": "^(#[0-9A-Fa-f]{6})?(?![\\s\\S])"
+          },
+          "assets": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "logo": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "profile_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "comment_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "chat_bubble_frame": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "badge": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "entrance": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "vehicle": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              }
+            },
+            "required": []
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version_id",
+          "package_id",
+          "created_at",
+          "priority",
+          "bubble_color",
+          "assets",
+          "previous_version_id"
+        ]
+      },
+      "VisualBenefit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "logo",
+              "profile_frame",
+              "comment_frame",
+              "chat_bubble_frame",
+              "badge",
+              "entrance",
+              "vehicle",
+              "bubble_color"
+            ]
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "visual_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "bubble_color": {
+            "type": "string",
+            "pattern": "^(#[0-9A-F]{6})?(?![\\s\\S])"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "asset_version": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "format": {
+            "enum": [
+              "png",
+              "gif",
+              "color"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 640
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096,
+            "x-integer-json-token": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096,
+            "x-integer-json-token": true
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "x-integer-json-token": true
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "transparent": {
+            "type": "boolean"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "maxLength": 640
+          }
+        },
+        "required": [
+          "category",
+          "package_id",
+          "visual_version_id",
+          "priority",
+          "bubble_color",
+          "asset_id",
+          "asset_version",
+          "format",
+          "url",
+          "width",
+          "height",
+          "frame_count",
+          "duration_ms",
+          "transparent",
+          "valid_until",
+          "thumbnail_url"
+        ]
+      },
+      "GrantOperation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "grant_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "entitlement_id": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "administrator_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "kind": {
+            "enum": [
+              "grant",
+              "extend",
+              "revoke"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 256
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "operation_id",
+          "grant_id",
+          "entitlement_id",
+          "account_id",
+          "package_id",
+          "version_id",
+          "administrator_id",
+          "kind",
+          "reason",
+          "revision",
+          "starts_at",
+          "expires_at",
+          "created_at"
+        ]
+      },
+      "GrantState": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "administrator_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 256
+            }
+          },
+          "source": {
+            "const": "admin_grant"
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "grant_id",
+          "account_id",
+          "package_id",
+          "version_id",
+          "administrator_id",
+          "reason",
+          "source",
+          "operation_id",
+          "revision",
+          "starts_at",
+          "expires_at",
+          "created_at",
+          "revoked_at"
+        ]
+      },
+      "package_visuals_publishEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VisualVersion"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "package_visuals_getEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VisualVersion"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "package_visuals_historyEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisualVersion"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "package_grant_extendEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GrantOperation"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "package_grant_revokeEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GrantOperation"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "package_grant_historyEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantOperation"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "own_package_grantsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantState"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "own_package_visualsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/VisualBenefit"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "profile_package_visualsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "CAPABILITY_RESOURCE_COMPLETED"
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/VisualBenefit"
+            }
           },
           "request_id": {
             "$ref": "common.openapi.json#/components/schemas/RequestID"

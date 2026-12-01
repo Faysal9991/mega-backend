@@ -3,16 +3,18 @@ package profiles
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"unicode"
 	"unicode/utf8"
 )
 
 type Profile struct {
-	AccountID   string `json:"account_id"`
-	DisplayName string `json:"display_name"`
-	Bio         string `json:"bio"`
-	AvatarURL   string `json:"avatar_url"`
+	AccountID      string            `json:"account_id"`
+	DisplayName    string            `json:"display_name"`
+	Bio            string            `json:"bio"`
+	AvatarURL      string            `json:"avatar_url"`
+	PackageVisuals []json.RawMessage `json:"package_visuals,omitempty"`
 }
 
 // Pointer presence distinguishes omitted fields from intentional empty strings.

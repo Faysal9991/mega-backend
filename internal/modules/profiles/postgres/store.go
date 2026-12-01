@@ -3,19 +3,30 @@ package postgres
 
 import (
 	"context"
+	"github.com/Faysal9991/mega-backend/internal/modules/packages/postgres/projection"
 	"github.com/Faysal9991/mega-backend/internal/modules/profiles"
 	"github.com/Faysal9991/mega-backend/internal/modules/profiles/postgres/profilessql"
 )
 
-type Store struct{ q *profilessql.Queries }
+type Store struct {
+	q  *profilessql.Queries
+	db profilessql.DBTX
+}
 
-func Bind(db profilessql.DBTX) *Store { return &Store{profilessql.New(db)} }
+func Bind(db profilessql.DBTX) *Store { return &Store{profilessql.New(db), db} }
 func (s *Store) Initialize(ctx context.Context, id, name, avatar string) error {
 	return s.q.Initialize(ctx, profilessql.InitializeParams{AccountID: id, DisplayName: name, AvatarUrl: avatar})
 }
 func (s *Store) Read(ctx context.Context, id string) (profiles.Profile, error) {
 	v, e := s.q.Read(ctx, id)
-	return profiles.Profile{AccountID: v.AccountID, DisplayName: v.DisplayName, Bio: v.Bio, AvatarURL: v.AvatarUrl}, e
+	if e != nil {
+		return profiles.Profile{}, e
+	}
+	visuals, e := projection.Visuals(ctx, s.db, id)
+	if e != nil {
+		return profiles.Profile{}, e
+	}
+	return profiles.Profile{AccountID: v.AccountID, DisplayName: v.DisplayName, Bio: v.Bio, AvatarURL: v.AvatarUrl, PackageVisuals: visuals}, nil
 }
 func (s *Store) Update(ctx context.Context, id string, p profiles.Patch) (profiles.Profile, error) {
 	if e := p.Validate(); e != nil {
@@ -29,7 +40,14 @@ func (s *Store) Update(ctx context.Context, id string, p profiles.Patch) (profil
 		in.Bio = *p.Bio
 	}
 	v, e := s.q.Update(ctx, in)
-	return profiles.Profile{AccountID: v.AccountID, DisplayName: v.DisplayName, Bio: v.Bio, AvatarURL: v.AvatarUrl}, e
+	if e != nil {
+		return profiles.Profile{}, e
+	}
+	visuals, e := projection.Visuals(ctx, s.db, id)
+	if e != nil {
+		return profiles.Profile{}, e
+	}
+	return profiles.Profile{AccountID: v.AccountID, DisplayName: v.DisplayName, Bio: v.Bio, AvatarURL: v.AvatarUrl, PackageVisuals: visuals}, nil
 }
 
 // AttachAvatar accepts only a server-validated approved asset URL supplied by the

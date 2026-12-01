@@ -13,6 +13,7 @@ import (
 	profilepg "github.com/Faysal9991/mega-backend/internal/modules/profiles/postgres"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) Upload(ctx context.Context, c access.Credentials, key string, in delivery.Upload) (delivery.SignedUpload, error) {
@@ -29,6 +30,14 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 	out, e := r.command(ctx, c, p, "media.intent", key, "Create private image upload", in, func(ctx context.Context, tx pgx.Tx, u access.Unit) (any, string, error) {
 		q := deliverysql.New(tx)
 		target := in.Target
+		packageID := pgtype.Text{}
+		if delivery.PackagePurpose(in.Purpose) {
+			if _, e := q.MediaPackageExists(ctx, target); e != nil {
+				return nil, "", e
+			}
+			packageID = pgtype.Text{String: target, Valid: true}
+			target = u.Actor()
+		}
 		if in.Purpose == "avatar" {
 			if target != "" && target != u.Actor() {
 				return nil, "", delivery.Fail(apperror.Forbidden)
@@ -59,7 +68,7 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 		}
 		id := access.ID()
 		objectKey := r.cfg.Prefix + "/pending/" + id
-		if e := q.InsertAsset(ctx, deliverysql.InsertAssetParams{ID: id, OwnerID: u.Actor(), Purpose: in.Purpose, TargetID: target, ObjectKey: objectKey, DeclaredType: in.ContentType, DeclaredSize: in.Size, Checksum: in.SHA256}); e != nil {
+		if e := q.InsertAsset(ctx, deliverysql.InsertAssetParams{ID: id, OwnerID: u.Actor(), Purpose: in.Purpose, TargetID: target, ObjectKey: objectKey, DeclaredType: in.ContentType, DeclaredSize: in.Size, Checksum: in.SHA256, PackageID: packageID}); e != nil {
 			return nil, "", e
 		}
 		v, e := q.Asset(ctx, id)
@@ -186,13 +195,23 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		data, e = r.store.Read(remote, original.ObjectKey, obj.ETag, delivery.MaxImageBytes)
 	}
 	if e == nil {
-		processed, e = delivery.ProcessImage(data, original.DeclaredType, original.Checksum)
+		if delivery.PackagePurpose(original.Purpose) {
+			processed, e = delivery.ProcessPackageImage(data, original.DeclaredType, original.Checksum, original.Purpose)
+		} else {
+			processed, e = delivery.ProcessImage(data, original.DeclaredType, original.Checksum)
+		}
 		validation = e != nil
 	}
-	mainKey := r.cfg.Prefix + "/approved/" + id + "/image.png"
+	extension := "png"
+	mime := "image/png"
+	if processed.Format == "gif" {
+		extension = "gif"
+		mime = "image/gif"
+	}
+	mainKey := r.cfg.Prefix + "/approved/" + id + "/image." + extension
 	thumbKey := r.cfg.Prefix + "/approved/" + id + "/thumbnail.png"
 	if e == nil {
-		e = r.store.Put(remote, mainKey, processed.Main, "image/png")
+		e = r.store.Put(remote, mainKey, processed.Main, mime)
 	}
 	if e == nil {
 		e = r.store.Put(remote, thumbKey, processed.Thumbnail, "image/png")
@@ -217,7 +236,7 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		if original.OwnerID != u.Actor() || original.Purpose != "avatar" && !has(u, delivery.MediaManage) {
 			return delivery.Fail(apperror.Forbidden)
 		}
-		n, e := q.FinishAsset(ctx, deliverysql.FinishAssetParams{ID: id, LeaseID: lease, ApprovedKey: mainKey, ThumbnailKey: thumbKey, PublicUrl: r.cfg.PublicURL + "/" + mainKey, Width: int32(processed.Width), Height: int32(processed.Height), SizeBytes: int64(len(processed.Main))})
+		n, e := q.FinishAsset(ctx, deliverysql.FinishAssetParams{ID: id, LeaseID: lease, ApprovedKey: mainKey, ThumbnailKey: thumbKey, PublicUrl: r.cfg.PublicURL + "/" + mainKey, Width: int32(processed.Width), Height: int32(processed.Height), SizeBytes: int64(len(processed.Main)), Format: processed.Format, FrameCount: int32(processed.Frames), DurationMs: int32(processed.DurationMS), Transparent: processed.Transparent})
 		if e != nil {
 			return e
 		}
@@ -243,7 +262,7 @@ func (r *Repository) Attach(ctx context.Context, c access.Credentials, id, expec
 		if e != nil {
 			return nil, "", e
 		}
-		if v.State != "ready" || v.Purpose == "gift_thumbnail" {
+		if v.State != "ready" || v.Purpose == "gift_thumbnail" || delivery.PackagePurpose(v.Purpose) {
 			return nil, "", delivery.Fail(apperror.Conflict)
 		}
 		if v.Purpose == "avatar" {

@@ -41,6 +41,11 @@ func TestExecutableAndDatabaseCapabilityCatalogAgree(t *testing.T) {
 		t.Fatal(e)
 	}
 	raw = append(raw, extension...)
+	more, e := os.ReadFile("../../../database/migrations/00015_package_visuals_grants.sql")
+	if e != nil {
+		t.Fatal(e)
+	}
+	raw = append(raw, more...)
 	matches := regexp.MustCompile(`\('([a-z._]+)',(true|false)\)`).FindAllStringSubmatch(string(raw), -1)
 	stored := map[string]bool{}
 	for _, m := range matches {

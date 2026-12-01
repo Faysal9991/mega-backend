@@ -24,3 +24,13 @@ for action in ('wallet.adjust','users.restrict','live.participant.global_ban','r
 for field,value in (('diamond_price',0),('diamond_price',1.0),('name','😀'*128),('duration_seconds',0),('active',None),('live_listing_priority',-1),('actor_id','a'*32),('version_id','a'*32)):
  bad=copy.deepcopy(base);bad['definition'][field]=value;assert not check('SavePackage').is_valid(bad),(field,value)
 print('capability/package contracts and fixtures PASS')
+
+for fixture in json.loads((root/'fixtures/package_visuals.json').read_text()):check(fixture['schema']).validate(fixture['body'])
+for bad in ({'visuals':{'bubble_color':'url(secret)'},'reason':'test'},{'visuals':{'assets':{'owner':'a'*32}},'reason':'test'},{'visuals':{'priority':-1},'reason':'test'}):assert not check('PublishVisuals').is_valid(bad)
+for days in (0,-1,1.0,366):assert not check('GrantPackage').is_valid({'account_id':'a'*32,'reason':'test','grant':{'duration_days':days}})
+assert not check('ExtendGrant').is_valid({'reason':'test','grant':{'duration_days':1}})
+assert not check('GrantPackage').is_valid({'account_id':'a'*32,'reason':'test','administrator_id':'b'*32})
+print('Package visuals/grants request/response fixtures and protected-field negatives PASS')
+
+assert not check('PublishVisuals').is_valid({'visuals':{'assets':{'profile_frame':'a'*32+'\n'}},'reason':'test'})
+assert not check('PublishVisuals').is_valid({'visuals':{'bubble_color':'#AABBCC\n'},'reason':'test'})

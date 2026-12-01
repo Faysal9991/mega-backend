@@ -41,3 +41,9 @@ for path,item in spec['paths'].items():
         if path.startswith('/admin/') and method in ('post','put'):
             assert any(p['name']=='Idempotency-Key' for p in op['parameters'])
 print('PASS: delivery OpenAPI, strict request/response fixtures, amounts, uploads, privacy and bounded administration')
+
+for purpose,mime in (('profile_frame','image/png'),('package_logo','image/gif'),('package_badge','image/gif'),('entrance_effect','image/gif')):
+ check('UploadRequest').validate({'purpose':purpose,'target_id':'a'*32,'content_type':mime,'size_bytes':1024,'sha256':'A'*43+'='})
+for purpose,mime in (('profile_frame','image/gif'),('avatar','image/gif'),('vehicle_effect','application/x-svga'),('package_logo','image/svg+xml')):
+ assert not check('UploadRequest').is_valid({'purpose':purpose,'target_id':'a'*32,'content_type':mime,'size_bytes':1024,'sha256':'A'*43+'='})
+print('Purpose-bound PNG/GIF and unsupported SVGA/overlay upload contracts PASS')

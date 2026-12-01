@@ -116,3 +116,16 @@ Required-media qualification remains blocked on trusted continuous evidence.
 Stock provider snapshots are not such proof and award zero new required mic/camera
 minutes. Current-state enforcement still applies; protected explicit requirement
 disablement is separate from an automatic bypass. See ADR0017.
+
+
+Package visuals/free grants (ADR0018): publishing visuals requires packages.manage;
+nonempty asset assignment additionally requires media.manage, READY and exact
+purpose/package/uploader ownership. Metadata preview uses existing Media owner/
+media.manage access. New grant/extension requires packages.grant; revocation
+requires packages.revoke; administrative history permits either. Neither is
+package-safe or implicitly granted to Moderator presets. Historical
+packages.entitlements.manage entries remain without automatic new permissions.
+Grant-specific revoke resources reject purchase/direct IDs and extension IDs;
+the existing general entitlement revoke route preserves explicit legacy behavior.
+Ordinary users read only their own grants/current terms and approved effective
+profile visuals; no private original keys/URLs/credentials are exposed.

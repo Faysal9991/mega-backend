@@ -122,6 +122,11 @@ type AppDeliveryAsset struct {
 	ExpiresAt    pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	PackageID    pgtype.Text
+	Format       string
+	FrameCount   int32
+	DurationMs   int32
+	Transparent  bool
 }
 
 type AppDeliveryAssetLink struct {
@@ -449,6 +454,14 @@ type AppNotificationPreference struct {
 	AdminAnnouncement bool
 }
 
+type AppPackageAdminGrant struct {
+	ID        string
+	VersionID string
+	ActorID   string
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+}
+
 type AppPackageCatalog struct {
 	ID             string
 	Code           string
@@ -478,6 +491,19 @@ type AppPackageFinancialPolicy struct {
 	ID        string
 	Mode      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type AppPackageGrantOperation struct {
+	ID            string
+	GrantID       string
+	Revision      int64
+	Kind          string
+	EntitlementID pgtype.Text
+	ActorID       string
+	Reason        string
+	StartsAt      pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
 }
 
 type AppPackageProfit struct {
@@ -516,6 +542,28 @@ type AppPackageVersion struct {
 	ListingPriority int32
 	Active          bool
 	CreatedAt       pgtype.Timestamptz
+}
+
+type AppPackageVisualAsset struct {
+	VersionID string
+	Category  string
+	AssetID   string
+}
+
+type AppPackageVisualHead struct {
+	PackageID string
+	VersionID string
+}
+
+type AppPackageVisualVersion struct {
+	ID          string
+	PackageID   string
+	PreviousID  pgtype.Text
+	Priority    int32
+	BubbleColor string
+	ActorID     string
+	Reason      string
+	CreatedAt   pgtype.Timestamptz
 }
 
 type AppProfile struct {

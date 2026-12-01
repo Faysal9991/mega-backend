@@ -44,13 +44,19 @@ func (d Definition) Validate() error {
 }
 
 type Entitlement struct {
-	ID        string    `json:"entitlement_id"`
-	AccountID string    `json:"account_id"`
-	PackageID string    `json:"package_id"`
-	StartsAt  time.Time `json:"starts_at"`
-	ExpiresAt time.Time `json:"expires_at"`
-	Source    string    `json:"source"`
-	Powers    []string  `json:"powers"`
+	ID              string    `json:"entitlement_id"`
+	AccountID       string    `json:"account_id"`
+	PackageID       string    `json:"package_id"`
+	StartsAt        time.Time `json:"starts_at"`
+	ExpiresAt       time.Time `json:"expires_at"`
+	Source          string    `json:"source"`
+	Powers          []string  `json:"powers"`
+	GrantID         string    `json:"grant_id,omitempty"`
+	OperationID     string    `json:"operation_id,omitempty"`
+	VersionID       string    `json:"version_id,omitempty"`
+	AdministratorID string    `json:"administrator_id,omitempty"`
+	Reason          string    `json:"reason,omitempty"`
+	CreatedAt       time.Time `json:"created_at,omitzero"`
 }
 type Purchase struct {
 	AccountID       string    `json:"account_id"`
@@ -71,6 +77,9 @@ type Command struct {
 	Key        string
 	Reason     string
 	Definition *Definition
+	Visuals    *VisualConfig `json:"visuals,omitempty"`
+	GrantOnly  bool          `json:"grant_only,omitempty"`
+	Grant      *GrantOptions `json:"grant,omitempty"`
 }
 type Query struct {
 	Kind, ID, Cursor string

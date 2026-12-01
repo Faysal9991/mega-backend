@@ -4761,6 +4761,13 @@
             "x-utf8-byte-length": {
               "max": 2048
             }
+          },
+          "package_visuals": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "capabilities.openapi.json#/components/schemas/VisualBenefit"
+            }
           }
         },
         "required": [
@@ -4863,6 +4870,13 @@
               "active",
               "restricted"
             ]
+          },
+          "package_visuals": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "capabilities.openapi.json#/components/schemas/VisualBenefit"
+            }
           }
         },
         "required": [

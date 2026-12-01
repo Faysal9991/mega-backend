@@ -16,14 +16,22 @@ import (
 )
 
 type stub struct {
+	last  packages.Command
 	calls int
 	err   error
 }
 
 func (s *stub) Execute(_ context.Context, _ access.Credentials, in packages.Command) (any, error) {
 	s.calls++
+	s.last = in
 	if s.err != nil {
 		return nil, s.err
+	}
+	if in.Visuals != nil {
+		return *in.Visuals, nil
+	}
+	if in.Kind == "grant" || in.Kind == "extend" || in.Kind == "revoke" {
+		return map[string]string{"kind": in.Kind}, nil
 	}
 	if in.Definition == nil {
 		return nil, invalid()
@@ -118,6 +126,40 @@ func TestCentralSafeEnvelopesAndBoundedLists(t *testing.T) {
 		}
 		if code != "" && !strings.Contains(body, string(code)) {
 			t.Fatal(body)
+		}
+	}
+}
+
+func TestVisualGrantTransportAndScope(t *testing.T) {
+	id := strings.Repeat("a", 32)
+	for _, v := range []struct {
+		method, path, body, kind string
+		only                     bool
+	}{
+		{"PUT", "/admin/packages/" + id + "/visuals", `{"visuals":{"priority":1,"assets":{},"bubble_color":"#abcdef"},"reason":"test"}`, "visuals", false},
+		{"POST", "/admin/packages/" + id + "/entitlements", `{"account_id":"` + id + `","grant":{"duration_days":2,"starts_at":"2027-01-01T00:00:00Z"},"reason":"test"}`, "grant", false},
+		{"POST", "/admin/package-grants/" + id + "/extensions", `{"grant":{"duration_days":1,"previous_operation_id":"` + id + `"},"reason":"test"}`, "extend", false},
+		{"POST", "/admin/package-grants/" + id + "/revocations", `{"reason":"test"}`, "revoke", true},
+	} {
+		s := &stub{}
+		r := httptest.NewRequest(v.method, v.path, strings.NewReader(v.body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Idempotency-Key", "test-visual-grant")
+		w := httptest.NewRecorder()
+		testHandler(t, s).ServeHTTP(w, r)
+		if w.Code != 200 || s.last.Kind != v.kind || s.last.GrantOnly != v.only {
+			t.Fatal("route/scope", w.Code, s.last.Kind)
+		}
+	}
+	for _, body := range []string{`{"reason":"test","grant":{"duration_days":1.5}}`, `{"reason":"test","grant":null}`, `{"reason":"test","grant_only":false}`, `{"reason":"test","administrator_id":"` + id + `"}`} {
+		s := &stub{}
+		r := httptest.NewRequest("POST", "/admin/package-grants/"+id+"/revocations", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Idempotency-Key", "test-visual-grant")
+		w := httptest.NewRecorder()
+		testHandler(t, s).ServeHTTP(w, r)
+		if w.Code != 400 || s.calls != 0 {
+			t.Fatal("untrusted grant fields", w.Code)
 		}
 	}
 }
