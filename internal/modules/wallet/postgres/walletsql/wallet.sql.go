@@ -43,6 +43,17 @@ func (q *Queries) ActivePolicy(ctx context.Context, arg ActivePolicyParams) (Act
 	return i, err
 }
 
+const activityEvidenceRevision = `-- name: ActivityEvidenceRevision :one
+SELECT COALESCE((SELECT revision FROM app.live_activity_evidence_versions WHERE account_id=$1),0)::bigint AS revision
+`
+
+func (q *Queries) ActivityEvidenceRevision(ctx context.Context, accountID string) (int64, error) {
+	row := q.db.QueryRow(ctx, activityEvidenceRevision, accountID)
+	var revision int64
+	err := row.Scan(&revision)
+	return revision, err
+}
+
 const associationHistory = `-- name: AssociationHistory :many
 SELECT id,account_id,agency_id,classification,effective_from,effective_until FROM app.agency_host_associations WHERE account_id=$1 AND id>$2 ORDER BY id LIMIT $3
 `

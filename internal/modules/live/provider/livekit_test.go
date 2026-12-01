@@ -3,8 +3,10 @@ package provider
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -140,7 +142,7 @@ func TestSnapshotDistinguishesMissingAndEmptyRoom(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			snapshot, e := c.Snapshot(ctx, live.Room{SessionID: "fixture"})
-			if e != nil || snapshot.Exists != exists || len(snapshot.Participants) != 0 {
+			if e != nil || snapshot.Exists != exists || len(snapshot.Participants) != 0 || snapshot.MediaContinuityVerified {
 				t.Fatal("provider absence conflated with empty room", e)
 			}
 		})
@@ -201,5 +203,44 @@ func TestHiddenParticipantUpdateUsesOfficialPermission(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatal("provider request absent")
+	}
+}
+
+func TestExpiredTokenAndSignedTrackEvidence(t *testing.T) {
+	c := New("https://provider.invalid", "fixture-key", testSecret)
+	token, e := c.Token(live.Grant{Room: live.Room{SessionID: "immutable"}, Member: live.Member{State: "active"}, Identity: "account"}, time.Minute)
+	if e != nil {
+		t.Fatal(e)
+	}
+	parts := strings.Split(token, ".")
+	payload, e := base64.RawURLEncoding.DecodeString(parts[1])
+	if e != nil {
+		t.Fatal(e)
+	}
+	var claims map[string]any
+	if e := json.Unmarshal(payload, &claims); e != nil {
+		t.Fatal(e)
+	}
+	claims["exp"] = time.Now().Add(-2 * time.Minute).Unix()
+	claims["nbf"] = time.Now().Add(-3 * time.Minute).Unix()
+	payload, e = json.Marshal(claims)
+	if e != nil {
+		t.Fatal(e)
+	}
+	parts[1] = base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, []byte(testSecret))
+	_, _ = mac.Write([]byte(parts[0] + "." + parts[1]))
+	parts[2] = base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	verifier, e := auth.ParseAPIToken(strings.Join(parts, "."))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, _, e := verifier.Verify(testSecret); e == nil {
+		t.Fatal("expired token verified")
+	}
+	body := []byte(`{"event":"track_published","id":"track-event","createdAt":"1795560000","room":{"name":"session","sid":"RM_1"},"participant":{"identity":"account","sid":"PA_1"},"track":{"sid":"TR_mic","source":"MICROPHONE","muted":true}}`)
+	v, e := c.Verify(signed(t, body))
+	if e != nil || v.Track.ID != "TR_mic" || v.Track.Source != "microphone" || !v.Track.Muted {
+		t.Fatal("track evidence lost", v, e)
 	}
 }

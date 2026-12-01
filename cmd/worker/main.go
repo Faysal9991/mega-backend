@@ -101,6 +101,7 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 			ticker := time.NewTicker(time.Second)
 			defer ticker.Stop()
 			room, account := "", ""
+			mediaCursor := ""
 			delay := time.Second
 			var retryAt time.Time
 			for {
@@ -115,6 +116,9 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 						remote = provider
 					}
 					nr, na, e := rooms.RecoverCapabilities(call, room, account, remote)
+					if e == nil && remote != nil {
+						mediaCursor, e = rooms.RecoverMedia(call, mediaCursor, remote)
+					}
 					done()
 					room, account = nr, na
 					if e != nil {

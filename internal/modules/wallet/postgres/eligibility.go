@@ -19,10 +19,11 @@ type activitySnapshot struct {
 	AssociationID, PolicyID string
 	Result                  agency.Result
 	At                      time.Time
+	EvidenceRevision        *int64
 }
 
-// Counts cannot decrease within a business month for an authoritative completed
-// snapshot. Revalidate its month and cutoff under the financial lock; do not
+// Revalidate the source revision (late provider evidence can reduce counts),
+// month and cutoff under the financial lock; do not
 // compare the advancing check cutoff as though it were a fixed month-end.
 func (s *activitySnapshot) validAt(actor string, policy agency.Policy, at time.Time) bool {
 	probe, err := agency.Calculate(actor, policy, at, nil)
@@ -78,6 +79,14 @@ func (r *Repository) activitySnapshot(ctx context.Context, c access.Credentials)
 		return nil, clockErr
 	}
 	at := clock.Time.UTC()
+	var evidenceRevision *int64
+	if source, ok := r.source.(agency.VersionedActivitySource); ok {
+		revision, e := source.ActivityRevision(ctx, p.Account.ID)
+		if e != nil {
+			return nil, e
+		}
+		evidenceRevision = &revision
+	}
 	result, e := agency.Eligibility(ctx, r.source, p.Account.ID, *selected.Activity, at)
 	if e != nil {
 		if ctx.Err() != nil {
@@ -86,7 +95,17 @@ func (r *Repository) activitySnapshot(ctx context.Context, c access.Credentials)
 		result.Eligible = false
 		result.Reason = agency.ReasonUnavailable
 	}
-	return &activitySnapshot{AssociationID: association.ID, PolicyID: selected.ID, Result: result, At: at}, nil
+	if source, ok := r.source.(agency.VersionedActivitySource); ok {
+		revision, e := source.ActivityRevision(ctx, p.Account.ID)
+		if e != nil {
+			return nil, e
+		}
+		if revision != *evidenceRevision {
+			result.Eligible = false
+			result.Reason = agency.ReasonUnavailable
+		}
+	}
+	return &activitySnapshot{AssociationID: association.ID, PolicyID: selected.ID, Result: result, At: at, EvidenceRevision: evidenceRevision}, nil
 }
 func eligibility(ctx context.Context, q *walletsql.Queries, actor string, snapshot *activitySnapshot) (out wallet.Eligibility, p wallet.Policy, err error) {
 	out = wallet.Eligibility{Reasons: []string{}, Settlement: notConfigured}
@@ -139,6 +158,15 @@ func eligibility(ctx context.Context, q *walletsql.Queries, actor string, snapsh
 				}
 				if !snapshot.validAt(actor, *selected.Activity, clock.Time.UTC()) {
 					return out, p, wallet.Error(apperror.Conflict)
+				}
+				if snapshot.EvidenceRevision != nil {
+					revision, e := q.ActivityEvidenceRevision(ctx, actor)
+					if e != nil {
+						return out, p, e
+					}
+					if revision != *snapshot.EvidenceRevision {
+						return out, p, wallet.Error(apperror.Conflict)
+					}
 				}
 				result := snapshot.Result
 				out.Activity = &result

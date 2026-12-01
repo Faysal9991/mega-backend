@@ -78,3 +78,18 @@ Use the guarded isolated database with one final sequential schema-first run (-p
 Focused authorization review (2026-11-26): run guarded platform PostgreSQL migration12/custom-policy regressions first, then packages/postgres filtered review (two independent HTTP servers/pools), package powers/purchase/ranking regressions, Access and actual API regressions serially. The new synthetic contention measurement is opt-in (`BIHO_AUTH_LOCK_BENCHMARK=1`, filter `TestIntegrationConsolidatedCapabilitiesPackages/review_concurrent`) so it does not inflate the normal security/financial scenario budget. Eight requests per concurrency1/4/8, observer/pool definitions and recorded results are in architecture/AUTHORIZATION_SOURCE_REVIEW.md; no production-capacity claim. Runtime statement/request timeouts and existing assertions are unchanged.
 
 Authorization lock phase1: before/after identical bounded opt-in HTTP benchmark includes pgx query counts; shared-vs-exclusive queue ordering, cross-pool same-actor reads, role/live-ban revocation, cancellation/rollback and write/audit rejection use actual server-observed waits. Final integration suites serialize Access, package authority/financial cases, Identity and API. See architecture/AUTHORIZATION_LOCK_PHASE1.md; production/E2E remain untested.
+
+## Room lock/media focused regression (ADR0017)
+
+Use the existing acknowledged isolated PostgreSQL database with two pools and
+controlled provider snapshots/signed event fixtures. Check lock categories,
+agency/direct/package restrictions, current ownership/association transitions,
+lock/join serialization, stale connection removal, hidden JWT/evidence, exact
+mic/camera/grace/recovery behavior, unknown observation breaks, daily range union
+and financial evidence version revalidation. Shared authorization phase1 remains
+a regression gate. Preserve all pre-existing records; migration checks use
+upgrade/idempotence and retained-history rollback refusal rather than reset.
+Local build/uncached unit/race/vet/sqlc/all OpenAPI checks precede serial database
+suites; repeat passing suites only after a relevant change. The single actual
+result/limitation report is architecture/ROOM_LOCK_MEDIA_VERIFICATION.md.
+Real SFU E2E and production-like performance remain separate acceptance gates.

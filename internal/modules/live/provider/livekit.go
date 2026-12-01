@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Faysal9991/mega-backend/internal/modules/live"
@@ -103,7 +104,14 @@ func (c *Client) Snapshot(ctx context.Context, r live.Room) (live.Snapshot, erro
 	}
 	out := make([]live.Participant, 0, len(v.Participants))
 	for _, p := range v.Participants {
-		out = append(out, live.Participant{Identity: p.Identity, SID: p.Sid})
+		if len(p.Tracks) > 64 {
+			return live.Snapshot{}, errors.New("livekit: track limit exceeded")
+		}
+		tracks := make([]live.Track, 0, len(p.Tracks))
+		for _, t := range p.Tracks {
+			tracks = append(tracks, live.Track{ID: t.Sid, Source: strings.ToLower(t.Source.String()), Muted: t.Muted})
+		}
+		out = append(out, live.Participant{Identity: p.Identity, SID: p.Sid, Tracks: tracks, Hidden: p.GetPermission().GetHidden()})
 	}
 	return live.Snapshot{Exists: true, Participants: out}, nil
 }
@@ -126,5 +134,9 @@ func (c *Client) Verify(r *http.Request) (live.Event, error) {
 	if err != nil {
 		return live.Event{}, err
 	}
-	return live.Event{ID: e.Id, Type: e.Event, SessionID: e.GetRoom().GetName(), RoomSID: e.GetRoom().GetSid(), AccountID: e.GetParticipant().GetIdentity(), ParticipantSID: e.GetParticipant().GetSid(), At: time.Unix(e.CreatedAt, 0).UTC()}, nil
+	event := live.Event{ID: e.Id, Type: e.Event, SessionID: e.GetRoom().GetName(), RoomSID: e.GetRoom().GetSid(), AccountID: e.GetParticipant().GetIdentity(), ParticipantSID: e.GetParticipant().GetSid(), At: time.Unix(e.CreatedAt, 0).UTC(), Hidden: e.GetParticipant().GetPermission().GetHidden()}
+	if e.GetTrack() != nil {
+		event.Track = live.Track{ID: e.Track.Sid, Source: strings.ToLower(e.Track.Source.String()), Muted: e.Track.Muted}
+	}
+	return event, nil
 }

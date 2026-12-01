@@ -66,3 +66,18 @@ Read-only supported capability catalog replaces the role-permission CHECK with a
 Packages have stable catalog codes, immutable versions and composite current-version ownership FK, immutable entitlement periods, append-only revocations/purchases/profit and command outcomes. The approved full-platform/no-VAT policy credits the Wallet-owned platform:packages account; no independent profit balance writer exists. Purchased periods append after prior unexpired same-package terms, enforced again while Wallet accounts are locked. Existing Wallet posting is retained privately for prior operation kinds; only the public Wallet entry routine is runtime executable. Asset-reference indexes protect historical package images from GC.
 
 Actor/expiry, package/id, price/version, asset-reference, audit target/id and bounded recovery indexes follow explicit queries. Discovery snapshots are actor/revision/time bound with expiry indexes; only host terms contribute priority. Triggers invalidate relevant listing changes, not ordinary mutes/audience subscriptions. Live operation lease tokens fence stale completion/retry; the existing100-attempt limit remains. New migrations group trusted DDL within existing Goose transactions; no historical migration, production role/limit or data reset is altered. Down guards refuse retained package/configuration/activity/running-provider data; production rollout/drain/restore remains separately reviewed.
+
+## Room admission and media evidence (schema13–14)
+
+Additive room lock actor/time/revision and `(room_id, revision, participant_sid)`
+admission records preserve established connections. Append-only observations
+have `(participant_sid, observed_at DESC)` latest-state access; closed intervals
+have `(participant_sid, ended_at, started_at)` access for an account's bounded
+month query. A partial event index serves signed track/left veto predicates.
+The immutable epoch clips legacy presence; no historical row is rewritten.
+PostgreSQL range union yields at most32 daily source rows without N+1 provider
+calls. Per-account evidence revisions change through source-write triggers and
+are compared under Wallet's existing security lock. No ledger/account balance
+schema is changed. Down migrations refuse retained history/configuration.
+Upgrade/refusal evidence and unrun reset-cycle limits are recorded in
+ROOM_LOCK_MEDIA_VERIFICATION.md; no production locking/performance claim.

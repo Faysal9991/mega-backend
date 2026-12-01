@@ -203,3 +203,42 @@ Focused review execution complete: migration12/custom-policy preservation, corre
 Owner-authorized authorization lock phase1: opt-in narrow Access readers use shared key772341909; no schema/per-actor locking redesign. Plan/classification/paired benchmark/final checks: architecture/AUTHORIZATION_LOCK_PHASE1.md and ADR0016. Stop after this focused optimization; further module-reader narrowing and write-contention work require a separate reviewed step.
 
 Phase1 completed locally: full build/uncached unit/race/vet/sqlc/OpenAPI checks and relevant serial PG suites PASS on final attempts; paired synthetic c8 p95 28.13s ->7.58s, query count15/request unchanged. Initial pre-fixture connection failures retained in the report.11 narrow read routes shared;109 remain exclusive. No production result/review approval or further locking phase inferred.
+
+## Owner-authorized room lock and agency media step — 2026-12-01
+
+Baseline0b40753 (clean local e777157 fast-forwarded to existing origin/main).
+Plan: architecture/ROOM_LOCK_MEDIA_PLAN.md. Decision: ADR0017. Implementation:
+existing Live/Agency/Access/Wallet boundaries, additive migrations13–14, protected
+lock/media policy extension, admission lock and observed media requirements,
+conservative source accounting and financial evidence revision validation.
+ROM-002 and ROM-001/AGY-003 extensions remain implemented; AGY-004 qualifying
+collection remains blocked. Independent review is pending. ADR0016 shared
+authorization-read optimization is preserved.
+
+Actual checks/failures/limits: architecture/ROOM_LOCK_MEDIA_VERIFICATION.md.
+Stop after this focused step. Next gate: independent architecture/security and
+Wallet reviews, verified trusted continuous-evidence provider contract and
+collector integration, real LiveKit hidden/admission/revocation/reconnect/media E2E, bounded scan
+capacity/retention/load measurements and a verified provider admission strategy.
+No zero-transient-exposure lock guarantee, infrastructure changes, UI, deployment,
+commit/push or unrelated business implementation is authorized by this step.
+
+AGY-004 qualification gate: ordinary snapshots cannot prove all intervening mute
+transitions. Final source awards zero new required-media minutes without trusted
+continuous coverage; real collector integration is blocked pending a verified
+provider contract. Current-state warning/removal, lock enforcement and controlled
+complete-evidence regressions remain implemented. No sampled-time financial rule
+is implicitly approved.
+
+Focused handoff: local build/uncached full unit/race/vet/sqlc/OpenAPI PASS;
+financial/shared-reader/API and scoped lock/media regressions PASS with the
+recorded early-month skip. Two regular moderation denial runs returned503 rather
+than403; strict traced rerun passed without reproducing an error, so the cause
+remains unconfirmed. Finalization independently proved and removed the three
+synthetic reconciliation accounts/profiles and exclusive records in one guarded
+isolated-test transaction; all eleven financial tables and other accounts/profiles
+were unchanged, with zero remaining candidates or ledger differences. The
+original failures remain unresolved; bounded topology-preserving diagnostics and
+final checks are recorded in the focused verification report. AGY-004 stays
+blocked on real trusted continuous evidence; independent reviews and real E2E
+remain gates. Stop after finalization without commit/push/deploy.

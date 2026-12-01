@@ -11,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -120,10 +121,22 @@ func reviewRequest(ctx context.Context, client *http.Client, base, method, path,
 	if envelope.Success != (res.StatusCode < 400) || envelope.Code == "" {
 		return res.StatusCode, fmt.Errorf("inconsistent response envelope")
 	}
+	if os.Getenv("BIHO_ROOM_DIAG") == "1" && res.StatusCode >= 500 {
+		return res.StatusCode, fmt.Errorf("safe response code=%s", envelope.Code)
+	}
 	return res.StatusCode, nil
 }
 func testReviewLiveRestriction(t *testing.T, ctx context.Context, operator *pgx.Conn, pool *pgxpool.Pool, cfg config.DatabaseConfig, limits live.Limits, creds map[string]access.Credentials, rooms []string, owner, mod, target string) {
-	servers, _ := reviewHTTP(t, ctx, pool, cfg, limits)
+	var servers [2]*httptest.Server
+	var pools [2]*pgxpool.Pool
+	if os.Getenv("BIHO_ROOM_DIAG") == "1" {
+		// Same two HTTP/admin pools as regular mode; no fresh replacement
+		// first pool or extra admin pool can mask the original failure.
+		servers, pools = reviewHTTP(t, ctx, pool, cfg, limits, reviewDBFailureTrace{t: t})
+	} else {
+		servers, pools = reviewHTTP(t, ctx, pool, cfg, limits)
+	}
+
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 15*time.Second)
 		defer done()
@@ -138,8 +151,13 @@ func testReviewLiveRestriction(t *testing.T, ctx context.Context, operator *pgx.
 	defer client.CloseIdleConnections()
 	request := func(i int, actor, method, path, body, key string, want int) {
 		t.Helper()
+		started := time.Now()
 		status, e := reviewRequest(ctx, client, servers[i].URL, method, path, body, key, creds[actor])
 		if e != nil || status != want {
+			if os.Getenv("BIHO_ROOM_DIAG") == "1" {
+				stats := pools[i].Stat()
+				t.Logf("guarded HTTP failure elapsed=%s pool_acquired=%d pool_total=%d canceled_acquires=%d empty_acquires=%d new_connections=%d", time.Since(started), stats.AcquiredConns(), stats.TotalConns(), stats.CanceledAcquireCount(), stats.EmptyAcquireCount(), stats.NewConnsCount())
+			}
 			t.Fatalf("%s %s status=%d want=%d err=%v", method, path, status, want, e)
 		}
 	}

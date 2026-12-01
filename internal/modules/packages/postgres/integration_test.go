@@ -20,6 +20,7 @@ import (
 	platform "github.com/Faysal9991/mega-backend/internal/platform/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"os"
 	"strings"
 	"sync"
@@ -68,6 +69,17 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 	pool, e := platform.Open(ctx, app)
 	if e != nil {
 		t.Fatal(e)
+	}
+	if os.Getenv("BIHO_ROOM_DIAG") == "1" {
+		// Install tracing before any fixture repository uses the first pool.
+		// Preserve its original sharing/topology with the HTTP and admin paths.
+		pc := pool.Config()
+		pool.Close()
+		pc.ConnConfig.Tracer = reviewDBFailureTrace{t: t}
+		pool, e = pgxpool.NewWithConfig(ctx, pc)
+		if e != nil {
+			t.Fatal("diagnostic first pool")
+		}
 	}
 	defer pool.Close()
 	ar, e := accesspg.New(pool)

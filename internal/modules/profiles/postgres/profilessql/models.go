@@ -291,6 +291,11 @@ type AppLiveAccountRestriction struct {
 	RestrictedAt pgtype.Timestamptz
 }
 
+type AppLiveActivityEvidenceVersion struct {
+	AccountID string
+	Revision  int64
+}
+
 type AppLiveCommand struct {
 	ActorID     string
 	Kind        string
@@ -325,6 +330,37 @@ type AppLiveListSnapshot struct {
 	ActorID   string
 	Revision  int64
 	ExpiresAt pgtype.Timestamptz
+}
+
+type AppLiveLockAdmission struct {
+	RoomID         string
+	Revision       int64
+	ParticipantSid string
+}
+
+type AppLiveMediaEpoch struct {
+	Singleton bool
+	StartedAt pgtype.Timestamptz
+}
+
+type AppLiveMediaInterval struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	StartedAt      pgtype.Timestamptz
+	EndedAt        pgtype.Timestamptz
+}
+
+type AppLiveMediaObservation struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	ObservedAt     pgtype.Timestamptz
+	Signature      string
+	ViolationSince pgtype.Timestamptz
+	Enforced       bool
 }
 
 type AppLiveMember struct {
@@ -376,20 +412,24 @@ type AppLivePresence struct {
 }
 
 type AppLiveRoom struct {
-	ID           string
-	SessionID    string
-	ProviderSid  string
-	OwnerID      string
-	Kind         string
-	Title        string
-	State        string
-	Capacity     int32
-	Seats        int32
-	CreatedAt    pgtype.Timestamptz
-	ClosedAt     pgtype.Timestamptz
-	Visibility   string
-	Announcement string
-	SeatsLocked  bool
+	ID            string
+	SessionID     string
+	ProviderSid   string
+	OwnerID       string
+	Kind          string
+	Title         string
+	State         string
+	Capacity      int32
+	Seats         int32
+	CreatedAt     pgtype.Timestamptz
+	ClosedAt      pgtype.Timestamptz
+	Visibility    string
+	Announcement  string
+	SeatsLocked   bool
+	Locked        bool
+	LockActorID   pgtype.Text
+	LockChangedAt pgtype.Timestamptz
+	LockRevision  int64
 }
 
 type AppNotification struct {

@@ -148,6 +148,9 @@ func TestIntegrationLiveAgency(t *testing.T) {
 			"DELETE FROM app.live_commands WHERE actor_id=ANY($1::text[])",
 			"DELETE FROM app.live_policies WHERE actor_id=ANY($1::text[])",
 			"DELETE FROM app.live_events WHERE room_id IN (SELECT id FROM app.live_rooms WHERE owner_id=ANY($1::text[]))",
+			"DELETE FROM app.live_media_intervals WHERE participant_sid IN(SELECT participant_sid FROM app.live_presence WHERE account_id=ANY($1::text[]))",
+			"DELETE FROM app.live_media_observations WHERE participant_sid IN(SELECT participant_sid FROM app.live_presence WHERE account_id=ANY($1::text[]))",
+			"DELETE FROM app.live_lock_admissions WHERE room_id IN(SELECT id FROM app.live_rooms WHERE owner_id=ANY($1::text[]))",
 			"DELETE FROM app.live_presence WHERE account_id=ANY($1::text[])",
 			"DELETE FROM app.live_operations WHERE room_id IN (SELECT id FROM app.live_rooms WHERE owner_id=ANY($1::text[]))",
 			"DELETE FROM app.live_members WHERE room_id IN (SELECT id FROM app.live_rooms WHERE owner_id=ANY($1::text[]))",
@@ -400,8 +403,8 @@ func TestIntegrationLiveAgency(t *testing.T) {
 	invite.ID = created.RoomID
 	invite.Target = guest
 	invite.Seat = 1
-	_, e = repo.Execute(ctx, hc, invite)
-	expect(t, e, apperror.NotFound) // No approved host association.
+	execute(t, hc, invite) // Ordinary users may publish without agency qualification.
+	invite.Key = access.ID()
 	invite.Target = secondHost
 	execute(t, hc, invite)
 	// A second eligible audience races for the same unique seat.
@@ -587,8 +590,12 @@ func TestIntegrationLiveAgency(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		start := now.Time.Add(-3 * time.Minute)
-		end := now.Time.Add(-time.Minute)
+		var epoch time.Time
+		if e := operator.QueryRow(ctx, "SELECT started_at FROM app.live_media_epoch WHERE singleton").Scan(&epoch); e != nil {
+			t.Fatal(e)
+		}
+		end := epoch.Add(-time.Minute)
+		start := end.Add(-2 * time.Minute)
 		// Migrator-only synthetic completed provider history; no live E2E claim.
 		var assoc string
 		if e := operator.QueryRow(ctx, "SELECT id FROM app.agency_host_associations WHERE account_id=$1 AND effective_until IS NULL", host).Scan(&assoc); e != nil {
@@ -688,6 +695,12 @@ func TestIntegrationLiveAgency(t *testing.T) {
 			t.Fatal("missing immutable restriction ceiling", e)
 		}
 		cutoff := history[len(history)-1].RestrictedAt.Time
+		// Controlled media evidence straddles the restriction boundary. It is
+		// clipped by the same source predicate as legacy completed presence.
+		restrictionIntervalID := access.ID()
+		if _, e := operator.Exec(ctx, "INSERT INTO app.live_media_intervals(id,participant_sid,association_id,policy_id,started_at,ended_at) SELECT $1,participant_sid,association_id,'synthetic-restriction-v1',GREATEST(started_at,$2::timestamptz-interval '10 seconds'),$2::timestamptz+interval '1 second' FROM app.live_presence WHERE participant_sid='PA_restricted'", restrictionIntervalID, cutoff); e != nil {
+			t.Fatal(e)
+		}
 		for _, statement := range []string{"UPDATE app.live_account_restrictions SET restricted_at=clock_timestamp() WHERE account_id=$1", "DELETE FROM app.live_account_restrictions WHERE account_id=$1"} {
 			if _, e := pool.Exec(ctx, statement, host); e == nil {
 				t.Fatal("runtime rewrote immutable restriction evidence")
@@ -725,7 +738,7 @@ func TestIntegrationLiveAgency(t *testing.T) {
 		}
 		found := false
 		for _, v := range sessions {
-			if v.ID == "PA_restricted" {
+			if v.ID == restrictionIntervalID {
 				found = true
 				if !v.End.Equal(cutoff) {
 					t.Fatal("restricted interval was not clipped at server cutoff")
@@ -754,7 +767,7 @@ func TestIntegrationLiveAgency(t *testing.T) {
 			t.Fatal(e)
 		}
 		for _, v := range sessions {
-			if v.ID == "PA_restricted" && !v.End.Equal(cutoff) {
+			if v.ID == restrictionIntervalID && !v.End.Equal(cutoff) {
 				t.Fatal("unrestriction rewrote completed activity")
 			}
 		}

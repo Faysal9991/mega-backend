@@ -15,13 +15,13 @@ import (
 )
 
 func (r *Repository) Ingest(ctx context.Context, event live.Event) error {
-	if event.Type != "participant_joined" && event.Type != "participant_left" && event.Type != "room_finished" && event.Type != "room_started" {
+	if event.Type != "participant_joined" && event.Type != "participant_left" && event.Type != "room_finished" && event.Type != "room_started" && !trackEvent(event.Type) {
 		return nil
 	}
 	if !live.Text(event.ID, 128) || !access.ValidID(event.SessionID) || !live.Text(event.RoomSID, 128) || event.At.IsZero() {
 		return live.Fail(apperror.ValidationFailed)
 	}
-	if event.Type == "participant_joined" || event.Type == "participant_left" {
+	if event.Type == "participant_joined" || event.Type == "participant_left" || trackEvent(event.Type) {
 		if !live.Text(event.AccountID, 128) || !live.Text(event.ParticipantSID, 128) {
 			return live.Fail(apperror.ValidationFailed)
 		}
@@ -44,7 +44,18 @@ func (r *Repository) Ingest(ctx context.Context, event live.Event) error {
 		old, e := q.Event(ctx, event.ID)
 		if e == nil {
 			if old != fingerprint {
-				return live.Fail(apperror.Conflict)
+				// Already-processed pre-media events had no hidden/track fields.
+				// Accept their exact historical fingerprint as a no-op only.
+				legacy := event
+				legacy.Hidden = false
+				legacy.Track = live.Track{}
+				priorFingerprint, e := live.Fingerprint(legacy)
+				if e != nil {
+					return e
+				}
+				if trackEvent(event.Type) || old != priorFingerprint {
+					return live.Fail(apperror.Conflict)
+				}
 			}
 			return nil
 		}
@@ -83,13 +94,16 @@ func (r *Repository) Ingest(ctx context.Context, event live.Event) error {
 		case "room_finished":
 			return closeVerifiedRoom(ctx, q, v.ID)
 		}
+		if trackEvent(event.Type) {
+			return nil
+		} // The recorded event vetoes uncertain media windows; a fresh provider read is required.
 		known, ke := q.AccountActive(ctx, event.AccountID)
 		if ke != nil && !errors.Is(ke, pgx.ErrNoRows) {
 			return ke
 		}
 		if errors.Is(ke, pgx.ErrNoRows) || !access.ValidID(event.AccountID) {
 			if event.Type == "participant_joined" {
-				return q.Enqueue(ctx, livesql.EnqueueParams{ID: access.ID(), RoomID: v.ID, Kind: "participant", Target: event.AccountID})
+				return q.Enqueue(ctx, livesql.EnqueueParams{ID: access.ID(), RoomID: v.ID, Kind: "remove", Target: event.AccountID})
 			}
 			return nil
 		}
@@ -130,6 +144,18 @@ func (r *Repository) Ingest(ctx context.Context, event live.Event) error {
 			}
 			// Unknown identities are removed through durable server-authored intent.
 			return q.Enqueue(ctx, livesql.EnqueueParams{ID: access.ID(), RoomID: v.ID, Kind: "participant", Target: event.AccountID})
+		}
+		if v.Locked {
+			allowed, e := lockedEntry(ctx, tx, q, v, event.AccountID, m.Hidden && event.Hidden, event.ParticipantSID)
+			if e != nil {
+				return e
+			}
+			if !allowed {
+				if e := q.EndTombstone(ctx, livesql.EndTombstoneParams{ParticipantSid: event.ParticipantSID, RoomID: v.ID, AccountID: event.AccountID, EndedAt: now}); e != nil {
+					return e
+				}
+				return q.Enqueue(ctx, livesql.EnqueueParams{ID: access.ID(), RoomID: v.ID, Kind: "remove", Target: event.AccountID})
+			}
 		}
 		if m.Hidden || m.SelfSeated || m.PrivateEntry {
 			effective, e := accesspg.Resolve(ctx, tx, event.AccountID, v.ID)
@@ -186,4 +212,8 @@ func closeVerifiedRoom(ctx context.Context, q *livesql.Queries, id string) error
 		ids = append(ids, v.ParticipantSid)
 	}
 	return q.AbandonPresences(ctx, ids)
+}
+
+func trackEvent(kind string) bool {
+	return kind == "track_published" || kind == "track_unpublished" || kind == "track_muted" || kind == "track_unmuted"
 }

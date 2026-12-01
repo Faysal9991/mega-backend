@@ -56,9 +56,13 @@ type Limits struct {
 	TokenTTL, ProviderTimeout, EventAge time.Duration
 	DatabaseTimeout                     time.Duration
 	Compatibility                       Compatibility
+	Safety                              *SafetyPolicy
 }
 
 func (p Limits) Validate() error {
+	if p.Safety != nil && !p.Safety.Valid() {
+		return errors.New("live: invalid safety policy")
+	}
 	if p.DatabaseTimeout != 0 && (p.DatabaseTimeout < 100*time.Millisecond || p.DatabaseTimeout > 30*time.Second) {
 		return errors.New("live: invalid database timeout")
 	}
@@ -69,19 +73,23 @@ func (p Limits) Validate() error {
 }
 
 type Room struct {
-	ID           string     `json:"room_id"`
-	SessionID    string     `json:"session_id"`
-	OwnerID      string     `json:"owner_id"`
-	Kind         string     `json:"room_type"`
-	Title        string     `json:"title"`
-	State        string     `json:"state"`
-	Capacity     int32      `json:"capacity"`
-	Seats        int32      `json:"seats"`
-	CreatedAt    time.Time  `json:"created_at"`
-	ClosedAt     *time.Time `json:"closed_at"`
-	Visibility   string     `json:"visibility"`
-	Announcement string     `json:"announcement"`
-	SeatsLocked  bool       `json:"seats_locked"`
+	ID            string     `json:"room_id"`
+	SessionID     string     `json:"session_id"`
+	OwnerID       string     `json:"owner_id"`
+	Kind          string     `json:"room_type"`
+	Title         string     `json:"title"`
+	State         string     `json:"state"`
+	Capacity      int32      `json:"capacity"`
+	Seats         int32      `json:"seats"`
+	CreatedAt     time.Time  `json:"created_at"`
+	ClosedAt      *time.Time `json:"closed_at"`
+	Visibility    string     `json:"visibility"`
+	Announcement  string     `json:"announcement"`
+	SeatsLocked   bool       `json:"seats_locked"`
+	Locked        bool       `json:"locked"`
+	LockActorID   *string    `json:"lock_actor_id"`
+	LockChangedAt *time.Time `json:"lock_changed_at"`
+	LockRevision  int64      `json:"lock_revision"`
 }
 type Member struct {
 	AccountID    string `json:"account_id"`
@@ -118,6 +126,7 @@ type Association struct {
 	EffectiveUntil *time.Time `json:"effective_until"`
 }
 type Policy struct {
+	Safety        *SafetyPolicy `json:"safety,omitempty"`
 	ID            string        `json:"policy_id"`
 	PreviousID    string        `json:"previous_policy_id"`
 	Capacity      int           `json:"capacity"`
@@ -180,6 +189,9 @@ func (c Command) Validate(l Limits) error {
 	}
 	switch c.Kind {
 	case "policy.publish":
+		if c.Policy != nil && !c.Policy.Safety.Effective().Valid() {
+			return Fail(apperror.ValidationFailed)
+		}
 		if c.Policy == nil || c.Policy.Capacity < 2 || c.Policy.Capacity > l.Capacity || c.Policy.Seats < 1 || c.Policy.Seats > l.Seats || c.Policy.PreviousID != "" && !access.ValidID(c.Policy.PreviousID) {
 			return Fail(apperror.ValidationFailed)
 		}
@@ -219,7 +231,7 @@ func (c Command) Validate(l Limits) error {
 		if c.Role != "admin" && c.Role != "co_host" && c.Role != "moderator" && c.Role != "audience" {
 			return Fail(apperror.ValidationFailed)
 		}
-	case "live.ban", "seat.lock", "seat.unlock", "manager.add", "manager.remove", "host.leave", "room.close", "room.join", "room.leave", "seat.accept", "seat.release", "seat.remove", "member.mute", "member.kick", "member.ban", "member.unban":
+	case "live.ban", "room.lock", "room.unlock", "seat.lock", "seat.unlock", "manager.add", "manager.remove", "host.leave", "room.close", "room.join", "room.leave", "seat.accept", "seat.release", "seat.remove", "member.mute", "member.kick", "member.ban", "member.unban":
 	default:
 		return Fail(apperror.ValidationFailed)
 	}
@@ -264,12 +276,22 @@ func CanPublish(r Room, m Member) bool {
 
 type Event struct {
 	ID, Type, SessionID, RoomSID, AccountID, ParticipantSID string
+	Track                                                   Track `json:"Track,omitzero"`
+	Hidden                                                  bool  `json:"Hidden,omitempty"`
 	At                                                      time.Time
 }
-type Participant struct{ Identity, SID string }
+type Participant struct {
+	Identity, SID string
+	Tracks        []Track
+	Hidden        bool
+}
 type Snapshot struct {
-	Exists       bool
-	Participants []Participant
+	// MediaContinuityVerified may only be set by a trusted continuous event
+	// collector that proves source/mute continuity between observations. Plain
+	// ListParticipants snapshots cannot establish this and MUST leave it false.
+	MediaContinuityVerified bool
+	Exists                  bool
+	Participants            []Participant
 }
 
 type Provider interface {
@@ -348,7 +370,7 @@ func (s *Service) Ingest(ctx context.Context, e Event) error {
 		return err
 	}
 	switch e.Type {
-	case "participant_joined", "participant_left", "room_finished", "room_started":
+	case "participant_joined", "participant_left", "room_finished", "room_started", "track_published", "track_unpublished", "track_muted", "track_unmuted":
 		return s.store.FlushSession(ctx, e.SessionID, s.provider)
 	}
 	return nil
@@ -361,3 +383,11 @@ func (s *Service) Reconcile(ctx context.Context, c access.Credentials, id string
 }
 
 func validRoomCursor(s string) bool { _, ok := ParseListCursor(s); return ok }
+
+// MediaStatus is an own-account warning projection, never activity authority.
+type MediaStatus struct {
+	State          string     `json:"state"`
+	ObservedAt     *time.Time `json:"observed_at"`
+	ViolationSince *time.Time `json:"violation_since"`
+	PolicyID       string     `json:"policy_id"`
+}

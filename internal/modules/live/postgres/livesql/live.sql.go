@@ -65,19 +65,32 @@ func (q *Queries) ActiveRooms(ctx context.Context, accountID string) ([]string, 
 }
 
 const activity = `-- name: Activity :many
-WITH current_context AS (SELECT agency_id,started_at FROM app.agency_activity_contexts WHERE account_id=$1 ORDER BY revision DESC LIMIT 1)
-SELECT p.participant_sid,p.account_id,p.started_at,LEAST(p.ended_at,COALESCE(p.valid_until,p.ended_at),COALESCE(a.effective_until,p.ended_at),COALESCE(r.restricted_at,p.ended_at))::timestamptz AS ended_at
-FROM app.live_presence p JOIN app.agency_host_associations a ON a.id=p.association_id
-JOIN current_context c ON c.agency_id=a.agency_id AND p.started_at>=c.started_at
-LEFT JOIN LATERAL (SELECT restricted_at FROM app.live_account_restrictions WHERE account_id=p.account_id AND restricted_at>=p.started_at AND restricted_at<=p.ended_at ORDER BY restricted_at,id LIMIT 1) r ON true
-WHERE p.account_id=$1 AND p.qualifying AND p.ended_at IS NOT NULL AND p.started_at<$3 AND p.ended_at>$2 AND LEAST(p.ended_at,COALESCE(p.valid_until,p.ended_at),COALESCE(a.effective_until,p.ended_at),COALESCE(r.restricted_at,p.ended_at)) <= $3
-ORDER BY p.ended_at,p.participant_sid LIMIT 10001
+WITH current_context AS (SELECT c0.agency_id,c0.started_at FROM app.agency_activity_contexts c0 WHERE c0.account_id=$3::text ORDER BY c0.revision DESC LIMIT 1),
+evidence AS (
+ SELECT p.participant_sid AS id,p.participant_sid,p.account_id,p.association_id,p.started_at,
+ LEAST(p.ended_at,COALESCE(p.valid_until,p.ended_at),(SELECT started_at FROM app.live_media_epoch WHERE singleton)) AS ended_at
+ FROM app.live_presence p WHERE p.account_id=$3::text AND p.qualifying AND p.ended_at IS NOT NULL
+ UNION ALL
+ SELECT i.id,p.participant_sid,p.account_id,i.association_id,i.started_at,LEAST(i.ended_at,COALESCE(p.valid_until,i.ended_at)) AS ended_at
+ FROM app.live_media_intervals i JOIN app.live_presence p ON p.participant_sid=i.participant_sid
+ WHERE p.account_id=$3::text AND p.qualifying
+ AND NOT EXISTS(SELECT 1 FROM app.live_events e WHERE e.participant_sid=p.participant_sid AND e.event_type IN ('track_published','track_unpublished','track_muted','track_unmuted','participant_left') AND (e.provider_at>=i.started_at OR e.event_type='participant_left') AND e.provider_at<i.ended_at)
+), clipped AS (
+ SELECT p.id,p.account_id,GREATEST(p.started_at,a.effective_from,c.started_at)::timestamptz AS started_at,
+ LEAST(p.ended_at,COALESCE(a.effective_until,p.ended_at),COALESCE(r.restricted_at,p.ended_at))::timestamptz AS ended_at
+ FROM evidence p JOIN app.agency_host_associations a ON a.id=p.association_id JOIN current_context c ON c.agency_id=a.agency_id
+ LEFT JOIN LATERAL (SELECT restricted_at FROM app.live_account_restrictions WHERE app.live_account_restrictions.account_id=p.account_id AND restricted_at>=p.started_at AND restricted_at<=p.ended_at ORDER BY restricted_at,id LIMIT 1) r ON true
+ WHERE p.started_at>=c.started_at
+)
+SELECT id AS participant_sid,account_id,started_at,ended_at FROM clipped
+WHERE started_at<$1::timestamptz AND ended_at>$2::timestamptz AND ended_at>started_at
+ORDER BY ended_at,id LIMIT 10001
 `
 
 type ActivityParams struct {
-	AccountID string
-	EndedAt   pgtype.Timestamptz
-	StartedAt pgtype.Timestamptz
+	PeriodEnd   pgtype.Timestamptz
+	PeriodStart pgtype.Timestamptz
+	AccountID   string
 }
 
 type ActivityRow struct {
@@ -88,7 +101,7 @@ type ActivityRow struct {
 }
 
 func (q *Queries) Activity(ctx context.Context, arg ActivityParams) ([]ActivityRow, error) {
-	rows, err := q.db.Query(ctx, activity, arg.AccountID, arg.EndedAt, arg.StartedAt)
+	rows, err := q.db.Query(ctx, activity, arg.PeriodEnd, arg.PeriodStart, arg.AccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +123,17 @@ func (q *Queries) Activity(ctx context.Context, arg ActivityParams) ([]ActivityR
 		return nil, err
 	}
 	return items, nil
+}
+
+const activityRevision = `-- name: ActivityRevision :one
+SELECT COALESCE((SELECT revision FROM app.live_activity_evidence_versions WHERE account_id=$1),0)::bigint AS revision
+`
+
+func (q *Queries) ActivityRevision(ctx context.Context, accountID string) (int64, error) {
+	row := q.db.QueryRow(ctx, activityRevision, accountID)
+	var revision int64
+	err := row.Scan(&revision)
+	return revision, err
 }
 
 const actorListSnapshots = `-- name: ActorListSnapshots :one
@@ -135,6 +159,23 @@ type AddManagerParams struct {
 func (q *Queries) AddManager(ctx context.Context, arg AddManagerParams) error {
 	_, err := q.db.Exec(ctx, addManager, arg.AgencyID, arg.AccountID)
 	return err
+}
+
+const admittedSID = `-- name: AdmittedSID :one
+SELECT EXISTS(SELECT 1 FROM app.live_lock_admissions WHERE room_id=$1 AND revision=$2 AND participant_sid=$3)
+`
+
+type AdmittedSIDParams struct {
+	RoomID         string
+	Revision       int64
+	ParticipantSid string
+}
+
+func (q *Queries) AdmittedSID(ctx context.Context, arg AdmittedSIDParams) (bool, error) {
+	row := q.db.QueryRow(ctx, admittedSID, arg.RoomID, arg.Revision, arg.ParticipantSid)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const affectedMembers = `-- name: AffectedMembers :many
@@ -548,7 +589,7 @@ func (q *Queries) CreateListSnapshot(ctx context.Context, arg CreateListSnapshot
 }
 
 const createRoom = `-- name: CreateRoom :one
-INSERT INTO app.live_rooms(id,session_id,owner_id,kind,title,state,capacity,seats) VALUES($1,$2,$3,$4,$5,'opening',$6,$7) RETURNING id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked
+INSERT INTO app.live_rooms(id,session_id,owner_id,kind,title,state,capacity,seats) VALUES($1,$2,$3,$4,$5,'opening',$6,$7) RETURNING id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked,locked,lock_actor_id,lock_changed_at,lock_revision
 `
 
 type CreateRoomParams struct {
@@ -587,8 +628,80 @@ func (q *Queries) CreateRoom(ctx context.Context, arg CreateRoomParams) (AppLive
 		&i.Visibility,
 		&i.Announcement,
 		&i.SeatsLocked,
+		&i.Locked,
+		&i.LockActorID,
+		&i.LockChangedAt,
+		&i.LockRevision,
 	)
 	return i, err
+}
+
+const dailyActivity = `-- name: DailyActivity :many
+WITH current_context AS (SELECT c0.agency_id,c0.started_at FROM app.agency_activity_contexts c0 WHERE c0.account_id=$1::text ORDER BY c0.revision DESC LIMIT 1),
+evidence AS (
+ SELECT p.participant_sid AS id,p.participant_sid,p.account_id,p.association_id,p.started_at,
+ LEAST(p.ended_at,COALESCE(p.valid_until,p.ended_at),(SELECT started_at FROM app.live_media_epoch WHERE singleton)) AS ended_at
+ FROM app.live_presence p WHERE p.account_id=$1::text AND p.qualifying AND p.ended_at IS NOT NULL AND p.started_at<$2::timestamptz AND p.ended_at>$3::timestamptz
+ UNION ALL
+ SELECT i.id,p.participant_sid,p.account_id,i.association_id,i.started_at,LEAST(i.ended_at,COALESCE(p.valid_until,i.ended_at)) AS ended_at
+ FROM app.live_media_intervals i JOIN app.live_presence p ON p.participant_sid=i.participant_sid
+ WHERE p.account_id=$1::text AND p.qualifying AND i.started_at<$2::timestamptz AND i.ended_at>$3::timestamptz
+ AND NOT EXISTS(SELECT 1 FROM app.live_events e WHERE e.participant_sid=p.participant_sid AND e.event_type IN ('track_published','track_unpublished','track_muted','track_unmuted','participant_left') AND (e.provider_at>=i.started_at OR e.event_type='participant_left') AND e.provider_at<i.ended_at)
+), clipped AS (
+ SELECT p.id,p.account_id,GREATEST(p.started_at,a.effective_from,c.started_at)::timestamptz AS started_at,
+ LEAST(p.ended_at,COALESCE(a.effective_until,p.ended_at),COALESCE(r.restricted_at,p.ended_at))::timestamptz AS ended_at
+ FROM evidence p JOIN app.agency_host_associations a ON a.id=p.association_id JOIN current_context c ON c.agency_id=a.agency_id
+ LEFT JOIN LATERAL (SELECT restricted_at FROM app.live_account_restrictions WHERE app.live_account_restrictions.account_id=p.account_id AND restricted_at>=p.started_at AND restricted_at<=p.ended_at ORDER BY restricted_at,id LIMIT 1) r ON true
+ WHERE p.started_at>=c.started_at
+), windows AS (
+ SELECT unnest($4::text[]) AS date,unnest($5::timestamptz[]) AS started_at,unnest($6::timestamptz[]) AS ended_at
+), merged AS (
+ SELECT w.date,range_agg(tstzrange(GREATEST(c.started_at,w.started_at),LEAST(c.ended_at,w.ended_at),'[)')) AS ranges
+ FROM windows w JOIN clipped c ON c.started_at<w.ended_at AND c.ended_at>w.started_at AND c.ended_at>c.started_at
+ GROUP BY w.date
+)
+SELECT m.date::text AS date,(sum(extract(epoch FROM upper(r)-lower(r)))*1000000)::bigint AS microseconds FROM merged m CROSS JOIN LATERAL unnest(m.ranges) r GROUP BY m.date ORDER BY m.date
+`
+
+type DailyActivityParams struct {
+	AccountID   string
+	PeriodEnd   pgtype.Timestamptz
+	PeriodStart pgtype.Timestamptz
+	Dates       []string
+	Starts      []pgtype.Timestamptz
+	Ends        []pgtype.Timestamptz
+}
+
+type DailyActivityRow struct {
+	Date         string
+	Microseconds int64
+}
+
+func (q *Queries) DailyActivity(ctx context.Context, arg DailyActivityParams) ([]DailyActivityRow, error) {
+	rows, err := q.db.Query(ctx, dailyActivity,
+		arg.AccountID,
+		arg.PeriodEnd,
+		arg.PeriodStart,
+		arg.Dates,
+		arg.Starts,
+		arg.Ends,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DailyActivityRow{}
+	for rows.Next() {
+		var i DailyActivityRow
+		if err := rows.Scan(&i.Date, &i.Microseconds); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const decide = `-- name: Decide :one
@@ -672,7 +785,7 @@ func (q *Queries) DesiredParticipant(ctx context.Context, arg DesiredParticipant
 
 const discovery = `-- name: Discovery :many
 WITH eligible AS (
- SELECT r.id,r.session_id,r.owner_id,r.kind,r.title,r.state,r.capacity,r.seats,r.created_at,r.closed_at,r.visibility,r.announcement,r.seats_locked,COALESCE(max(v.listing_priority),0)::integer AS listing_priority
+ SELECT r.id,r.session_id,r.owner_id,r.kind,r.title,r.state,r.capacity,r.seats,r.created_at,r.closed_at,r.visibility,r.announcement,r.seats_locked,r.locked,r.lock_actor_id,r.lock_changed_at,r.lock_revision,COALESCE(max(v.listing_priority),0)::integer AS listing_priority
  FROM app.live_rooms r JOIN app.identity_accounts a ON a.id=r.owner_id AND a.status='active'
  LEFT JOIN app.package_entitlements e ON e.account_id=r.owner_id AND e.starts_at<=$5::timestamptz AND e.expires_at>$5::timestamptz AND NOT EXISTS(SELECT 1 FROM app.package_revocations x WHERE x.entitlement_id=e.id)
  LEFT JOIN app.package_catalog p ON p.id=e.package_id LEFT JOIN app.package_versions v ON v.id=p.current_version AND v.active
@@ -682,7 +795,7 @@ WITH eligible AS (
  AND NOT EXISTS(SELECT 1 FROM app.access_overrides o WHERE o.account_id=$6::text AND o.room_id IN ('',r.id) AND o.action='room.enter' AND NOT o.allowed AND o.expires_at>$5::timestamptz)
  GROUP BY r.id
 )
-SELECT id, session_id, owner_id, kind, title, state, capacity, seats, created_at, closed_at, visibility, announcement, seats_locked, listing_priority FROM eligible WHERE $1::boolean OR listing_priority<$2::integer OR listing_priority=$2::integer AND id>$3::text ORDER BY listing_priority DESC,id LIMIT $4
+SELECT id, session_id, owner_id, kind, title, state, capacity, seats, created_at, closed_at, visibility, announcement, seats_locked, locked, lock_actor_id, lock_changed_at, lock_revision, listing_priority FROM eligible WHERE $1::boolean OR listing_priority<$2::integer OR listing_priority=$2::integer AND id>$3::text ORDER BY listing_priority DESC,id LIMIT $4
 `
 
 type DiscoveryParams struct {
@@ -708,6 +821,10 @@ type DiscoveryRow struct {
 	Visibility      string
 	Announcement    string
 	SeatsLocked     bool
+	Locked          bool
+	LockActorID     pgtype.Text
+	LockChangedAt   pgtype.Timestamptz
+	LockRevision    int64
 	ListingPriority int32
 }
 
@@ -741,6 +858,10 @@ func (q *Queries) Discovery(ctx context.Context, arg DiscoveryParams) ([]Discove
 			&i.Visibility,
 			&i.Announcement,
 			&i.SeatsLocked,
+			&i.Locked,
+			&i.LockActorID,
+			&i.LockChangedAt,
+			&i.LockRevision,
 			&i.ListingPriority,
 		); err != nil {
 			return nil, err
@@ -883,6 +1004,50 @@ func (q *Queries) Existing(ctx context.Context, arg ExistingParams) (ExistingRow
 	var i ExistingRow
 	err := row.Scan(&i.Fingerprint, &i.Result)
 	return i, err
+}
+
+const freezeAdmissions = `-- name: FreezeAdmissions :exec
+INSERT INTO app.live_lock_admissions(room_id,revision,participant_sid)
+SELECT p.room_id,$2,p.participant_sid FROM app.live_presence p JOIN app.live_members m ON m.room_id=p.room_id AND m.account_id=p.account_id WHERE p.room_id=$1 AND p.ended_at IS NULL AND p.started_at IS NOT NULL AND m.state='active'
+`
+
+type FreezeAdmissionsParams struct {
+	RoomID   string
+	Revision int64
+}
+
+func (q *Queries) FreezeAdmissions(ctx context.Context, arg FreezeAdmissionsParams) error {
+	_, err := q.db.Exec(ctx, freezeAdmissions, arg.RoomID, arg.Revision)
+	return err
+}
+
+const frozenSIDs = `-- name: FrozenSIDs :many
+SELECT participant_sid FROM app.live_lock_admissions WHERE room_id=$1 AND revision=$2 ORDER BY participant_sid LIMIT 501
+`
+
+type FrozenSIDsParams struct {
+	RoomID   string
+	Revision int64
+}
+
+func (q *Queries) FrozenSIDs(ctx context.Context, arg FrozenSIDsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, frozenSIDs, arg.RoomID, arg.Revision)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var participant_sid string
+		if err := rows.Scan(&participant_sid); err != nil {
+			return nil, err
+		}
+		items = append(items, participant_sid)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const giftPresence = `-- name: GiftPresence :many
@@ -1097,6 +1262,26 @@ func (q *Queries) JoinMember(ctx context.Context, arg JoinMemberParams) (AppLive
 	return i, err
 }
 
+const lastMediaObservation = `-- name: LastMediaObservation :one
+SELECT id, participant_sid, association_id, policy_id, observed_at, signature, violation_since, enforced FROM app.live_media_observations WHERE participant_sid=$1 ORDER BY observed_at DESC LIMIT 1
+`
+
+func (q *Queries) LastMediaObservation(ctx context.Context, participantSid string) (AppLiveMediaObservation, error) {
+	row := q.db.QueryRow(ctx, lastMediaObservation, participantSid)
+	var i AppLiveMediaObservation
+	err := row.Scan(
+		&i.ID,
+		&i.ParticipantSid,
+		&i.AssociationID,
+		&i.PolicyID,
+		&i.ObservedAt,
+		&i.Signature,
+		&i.ViolationSince,
+		&i.Enforced,
+	)
+	return i, err
+}
+
 const latestLivePolicy = `-- name: LatestLivePolicy :one
 SELECT id,config,created_at FROM app.live_policies ORDER BY revision DESC LIMIT 1
 `
@@ -1176,6 +1361,72 @@ func (q *Queries) Manager(ctx context.Context, arg ManagerParams) (bool, error) 
 	return exists, err
 }
 
+const mediaCandidates = `-- name: MediaCandidates :many
+SELECT p.participant_sid, p.room_id, p.account_id, p.association_id, p.classification, p.started_at, p.ended_at, p.qualifying, p.valid_until FROM app.live_presence p
+JOIN app.live_members m ON m.room_id=p.room_id AND m.account_id=p.account_id AND m.state='active' AND NOT m.muted AND NOT m.hidden
+JOIN app.agency_host_associations a ON a.id=p.association_id AND a.account_id=p.account_id AND a.effective_until IS NULL AND a.effective_from<=clock_timestamp()
+JOIN app.agencies g ON g.id=a.agency_id AND g.status='active'
+JOIN app.identity_accounts i ON i.id=p.account_id AND i.status='active'
+WHERE p.room_id=$1 AND p.qualifying AND p.ended_at IS NULL AND p.valid_until IS NULL AND p.started_at IS NOT NULL
+AND NOT EXISTS(SELECT 1 FROM app.live_global_bans b WHERE b.account_id=p.account_id AND b.active)
+AND (m.role IN ('host','co_host') OR m.seat IS NOT NULL)
+ORDER BY p.participant_sid LIMIT 501
+`
+
+func (q *Queries) MediaCandidates(ctx context.Context, roomID string) ([]AppLivePresence, error) {
+	rows, err := q.db.Query(ctx, mediaCandidates, roomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AppLivePresence{}
+	for rows.Next() {
+		var i AppLivePresence
+		if err := rows.Scan(
+			&i.ParticipantSid,
+			&i.RoomID,
+			&i.AccountID,
+			&i.AssociationID,
+			&i.Classification,
+			&i.StartedAt,
+			&i.EndedAt,
+			&i.Qualifying,
+			&i.ValidUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mediaRoomPage = `-- name: MediaRoomPage :many
+SELECT id FROM app.live_rooms WHERE state='open' AND id>$1 ORDER BY id LIMIT 10
+`
+
+func (q *Queries) MediaRoomPage(ctx context.Context, id string) ([]string, error) {
+	rows, err := q.db.Query(ctx, mediaRoomPage, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const member = `-- name: Member :one
 SELECT room_id,account_id,role,state,muted,seat,invited_seat,updated_at,hidden,self_seated,private_entry FROM app.live_members WHERE room_id=$1 AND account_id=$2
 `
@@ -1202,6 +1453,23 @@ func (q *Queries) Member(ctx context.Context, arg MemberParams) (AppLiveMember, 
 		&i.PrivateEntry,
 	)
 	return i, err
+}
+
+const memberConnected = `-- name: MemberConnected :one
+SELECT EXISTS(SELECT 1 FROM app.live_presence p JOIN app.live_lock_admissions a ON a.participant_sid=p.participant_sid AND a.room_id=p.room_id WHERE p.room_id=$1 AND p.account_id=$2 AND p.ended_at IS NULL AND a.revision=$3)
+`
+
+type MemberConnectedParams struct {
+	RoomID    string
+	AccountID string
+	Revision  int64
+}
+
+func (q *Queries) MemberConnected(ctx context.Context, arg MemberConnectedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, memberConnected, arg.RoomID, arg.AccountID, arg.Revision)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const memberFlags = `-- name: MemberFlags :exec
@@ -1261,6 +1529,46 @@ func (q *Queries) Members(ctx context.Context, roomID string) ([]AppLiveMember, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const observeMedia = `-- name: ObserveMedia :exec
+INSERT INTO app.live_media_observations(id,participant_sid,association_id,policy_id,observed_at,signature,violation_since,enforced) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+`
+
+type ObserveMediaParams struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	ObservedAt     pgtype.Timestamptz
+	Signature      string
+	ViolationSince pgtype.Timestamptz
+	Enforced       bool
+}
+
+func (q *Queries) ObserveMedia(ctx context.Context, arg ObserveMediaParams) error {
+	_, err := q.db.Exec(ctx, observeMedia,
+		arg.ID,
+		arg.ParticipantSid,
+		arg.AssociationID,
+		arg.PolicyID,
+		arg.ObservedAt,
+		arg.Signature,
+		arg.ViolationSince,
+		arg.Enforced,
+	)
+	return err
+}
+
+type ObserveMediaBatchParams struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	ObservedAt     pgtype.Timestamptz
+	Signature      string
+	ViolationSince pgtype.Timestamptz
+	Enforced       bool
 }
 
 const openPresence = `-- name: OpenPresence :many
@@ -1331,6 +1639,36 @@ func (q *Queries) OperationPreview(ctx context.Context, roomID string) ([]Operat
 		return nil, err
 	}
 	return items, nil
+}
+
+const ownMediaStatus = `-- name: OwnMediaStatus :one
+SELECT o.observed_at,o.signature,o.violation_since,o.enforced,o.policy_id FROM app.live_media_observations o JOIN app.live_presence p ON p.participant_sid=o.participant_sid WHERE p.room_id=$1 AND p.account_id=$2 AND p.ended_at IS NULL AND p.valid_until IS NULL ORDER BY o.observed_at DESC LIMIT 1
+`
+
+type OwnMediaStatusParams struct {
+	RoomID    string
+	AccountID string
+}
+
+type OwnMediaStatusRow struct {
+	ObservedAt     pgtype.Timestamptz
+	Signature      string
+	ViolationSince pgtype.Timestamptz
+	Enforced       bool
+	PolicyID       string
+}
+
+func (q *Queries) OwnMediaStatus(ctx context.Context, arg OwnMediaStatusParams) (OwnMediaStatusRow, error) {
+	row := q.db.QueryRow(ctx, ownMediaStatus, arg.RoomID, arg.AccountID)
+	var i OwnMediaStatusRow
+	err := row.Scan(
+		&i.ObservedAt,
+		&i.Signature,
+		&i.ViolationSince,
+		&i.Enforced,
+		&i.PolicyID,
+	)
+	return i, err
 }
 
 const pending = `-- name: Pending :one
@@ -1422,7 +1760,7 @@ func (q *Queries) PublishLivePolicy(ctx context.Context, arg PublishLivePolicyPa
 }
 
 const ready = `-- name: Ready :one
-SELECT to_regclass('app.live_presence') IS NOT NULL AND to_regclass('app.agencies') IS NOT NULL AND to_regclass('app.live_policies') IS NOT NULL AND to_regclass('app.live_account_restrictions') IS NOT NULL AND to_regclass('app.agency_activity_contexts') IS NOT NULL AND to_regclass('app.live_presence_account_sid') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.live_presence') AND tgname='live_presence_integrity' AND tgenabled<>'D')
+SELECT to_regclass('app.live_activity_evidence_versions') IS NOT NULL AND to_regclass('app.live_media_observations') IS NOT NULL AND to_regclass('app.live_lock_admissions') IS NOT NULL AND to_regclass('app.live_presence') IS NOT NULL AND to_regclass('app.agencies') IS NOT NULL AND to_regclass('app.live_policies') IS NOT NULL AND to_regclass('app.live_account_restrictions') IS NOT NULL AND to_regclass('app.agency_activity_contexts') IS NOT NULL AND to_regclass('app.live_presence_account_sid') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.live_presence') AND tgname='live_presence_integrity' AND tgenabled<>'D')
 `
 
 func (q *Queries) Ready(ctx context.Context) (pgtype.Bool, error) {
@@ -1455,6 +1793,40 @@ func (q *Queries) RecordEvent(ctx context.Context, arg RecordEventParams) error 
 		arg.ProviderAt,
 	)
 	return err
+}
+
+const recordMediaInterval = `-- name: RecordMediaInterval :exec
+INSERT INTO app.live_media_intervals(id,participant_sid,association_id,policy_id,started_at,ended_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING
+`
+
+type RecordMediaIntervalParams struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	StartedAt      pgtype.Timestamptz
+	EndedAt        pgtype.Timestamptz
+}
+
+func (q *Queries) RecordMediaInterval(ctx context.Context, arg RecordMediaIntervalParams) error {
+	_, err := q.db.Exec(ctx, recordMediaInterval,
+		arg.ID,
+		arg.ParticipantSid,
+		arg.AssociationID,
+		arg.PolicyID,
+		arg.StartedAt,
+		arg.EndedAt,
+	)
+	return err
+}
+
+type RecordMediaIntervalsParams struct {
+	ID             string
+	ParticipantSid string
+	AssociationID  string
+	PolicyID       string
+	StartedAt      pgtype.Timestamptz
+	EndedAt        pgtype.Timestamptz
 }
 
 const recordRestriction = `-- name: RecordRestriction :exec
@@ -1538,7 +1910,7 @@ func (q *Queries) Retry(ctx context.Context, arg RetryParams) error {
 }
 
 const room = `-- name: Room :one
-SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked FROM app.live_rooms WHERE id=$1
+SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked,locked,lock_actor_id,lock_changed_at,lock_revision FROM app.live_rooms WHERE id=$1
 `
 
 func (q *Queries) Room(ctx context.Context, id string) (AppLiveRoom, error) {
@@ -1559,6 +1931,10 @@ func (q *Queries) Room(ctx context.Context, id string) (AppLiveRoom, error) {
 		&i.Visibility,
 		&i.Announcement,
 		&i.SeatsLocked,
+		&i.Locked,
+		&i.LockActorID,
+		&i.LockChangedAt,
+		&i.LockRevision,
 	)
 	return i, err
 }
@@ -1596,6 +1972,39 @@ func (q *Queries) RoomHistory(ctx context.Context, arg RoomHistoryParams) ([]Roo
 			&i.Action,
 			&i.Reason,
 			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const roomMediaObservations = `-- name: RoomMediaObservations :many
+SELECT DISTINCT ON(o.participant_sid) o.id, o.participant_sid, o.association_id, o.policy_id, o.observed_at, o.signature, o.violation_since, o.enforced FROM app.live_media_observations o JOIN app.live_presence p ON p.participant_sid=o.participant_sid WHERE p.room_id=$1 AND p.ended_at IS NULL ORDER BY o.participant_sid,o.observed_at DESC LIMIT 501
+`
+
+func (q *Queries) RoomMediaObservations(ctx context.Context, roomID string) ([]AppLiveMediaObservation, error) {
+	rows, err := q.db.Query(ctx, roomMediaObservations, roomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AppLiveMediaObservation{}
+	for rows.Next() {
+		var i AppLiveMediaObservation
+		if err := rows.Scan(
+			&i.ID,
+			&i.ParticipantSid,
+			&i.AssociationID,
+			&i.PolicyID,
+			&i.ObservedAt,
+			&i.Signature,
+			&i.ViolationSince,
+			&i.Enforced,
 		); err != nil {
 			return nil, err
 		}
@@ -1645,7 +2054,7 @@ func (q *Queries) RoomState(ctx context.Context, arg RoomStateParams) error {
 }
 
 const rooms = `-- name: Rooms :many
-SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked FROM app.live_rooms WHERE id>$1 AND ($2::boolean OR state='open') ORDER BY id LIMIT $3
+SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked,locked,lock_actor_id,lock_changed_at,lock_revision FROM app.live_rooms WHERE id>$1 AND ($2::boolean OR state='open') ORDER BY id LIMIT $3
 `
 
 type RoomsParams struct {
@@ -1678,6 +2087,10 @@ func (q *Queries) Rooms(ctx context.Context, arg RoomsParams) ([]AppLiveRoom, er
 			&i.Visibility,
 			&i.Announcement,
 			&i.SeatsLocked,
+			&i.Locked,
+			&i.LockActorID,
+			&i.LockChangedAt,
+			&i.LockRevision,
 		); err != nil {
 			return nil, err
 		}
@@ -1713,7 +2126,7 @@ func (q *Queries) Save(ctx context.Context, arg SaveParams) error {
 }
 
 const sessionRoom = `-- name: SessionRoom :one
-SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked FROM app.live_rooms WHERE session_id=$1
+SELECT id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked,locked,lock_actor_id,lock_changed_at,lock_revision FROM app.live_rooms WHERE session_id=$1
 `
 
 func (q *Queries) SessionRoom(ctx context.Context, sessionID string) (AppLiveRoom, error) {
@@ -1734,6 +2147,10 @@ func (q *Queries) SessionRoom(ctx context.Context, sessionID string) (AppLiveRoo
 		&i.Visibility,
 		&i.Announcement,
 		&i.SeatsLocked,
+		&i.Locked,
+		&i.LockActorID,
+		&i.LockChangedAt,
+		&i.LockRevision,
 	)
 	return i, err
 }
@@ -1750,6 +2167,42 @@ type SetLiveBanParams struct {
 func (q *Queries) SetLiveBan(ctx context.Context, arg SetLiveBanParams) error {
 	_, err := q.db.Exec(ctx, setLiveBan, arg.AccountID, arg.Active)
 	return err
+}
+
+const setRoomLock = `-- name: SetRoomLock :one
+UPDATE app.live_rooms SET locked=$2,lock_actor_id=$3,lock_changed_at=clock_timestamp(),lock_revision=lock_revision+1 WHERE id=$1 RETURNING id,session_id,provider_sid,owner_id,kind,title,state,capacity,seats,created_at,closed_at,visibility,announcement,seats_locked,locked,lock_actor_id,lock_changed_at,lock_revision
+`
+
+type SetRoomLockParams struct {
+	ID          string
+	Locked      bool
+	LockActorID pgtype.Text
+}
+
+func (q *Queries) SetRoomLock(ctx context.Context, arg SetRoomLockParams) (AppLiveRoom, error) {
+	row := q.db.QueryRow(ctx, setRoomLock, arg.ID, arg.Locked, arg.LockActorID)
+	var i AppLiveRoom
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.ProviderSid,
+		&i.OwnerID,
+		&i.Kind,
+		&i.Title,
+		&i.State,
+		&i.Capacity,
+		&i.Seats,
+		&i.CreatedAt,
+		&i.ClosedAt,
+		&i.Visibility,
+		&i.Announcement,
+		&i.SeatsLocked,
+		&i.Locked,
+		&i.LockActorID,
+		&i.LockChangedAt,
+		&i.LockRevision,
+	)
+	return i, err
 }
 
 const startPresence = `-- name: StartPresence :exec

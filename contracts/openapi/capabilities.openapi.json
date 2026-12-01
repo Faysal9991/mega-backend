@@ -3183,7 +3183,9 @@
                 "room.admin.assign",
                 "room.moderator.assign",
                 "room.settings.update",
-                "room.moderation_history.read"
+                "room.moderation_history.read",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 32,
@@ -3210,7 +3212,9 @@
                 "room.admin.assign",
                 "room.moderator.assign",
                 "room.settings.update",
-                "room.moderation_history.read"
+                "room.moderation_history.read",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 32,
@@ -3237,7 +3241,9 @@
                 "room.admin.assign",
                 "room.moderator.assign",
                 "room.settings.update",
-                "room.moderation_history.read"
+                "room.moderation_history.read",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 32,
@@ -3264,7 +3270,9 @@
                 "room.admin.assign",
                 "room.moderator.assign",
                 "room.settings.update",
-                "room.moderation_history.read"
+                "room.moderation_history.read",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 32,
@@ -3291,7 +3299,9 @@
                 "room.admin.assign",
                 "room.moderator.assign",
                 "room.settings.update",
-                "room.moderation_history.read"
+                "room.moderation_history.read",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 32,
@@ -3407,7 +3417,9 @@
               "room.moderation_history.read",
               "benefit.badge",
               "benefit.entrance",
-              "packages.purchase"
+              "packages.purchase",
+              "room.lock",
+              "room.unlock"
             ]
           },
           "room_id": {
@@ -3547,7 +3559,9 @@
                     "room.moderation_history.read",
                     "benefit.badge",
                     "benefit.entrance",
-                    "packages.purchase"
+                    "packages.purchase",
+                    "room.lock",
+                    "room.unlock"
                   ]
                 },
                 "package_safe": {
@@ -3609,7 +3623,9 @@
                 "room.moderation_history.read",
                 "benefit.badge",
                 "benefit.entrance",
-                "packages.purchase"
+                "packages.purchase",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 45

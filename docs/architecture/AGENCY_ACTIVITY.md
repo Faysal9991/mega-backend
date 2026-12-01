@@ -46,3 +46,28 @@ Initial tests caught a fixture mistake: its eight-hour sessions began at 19:00 a
 The owner now authorizes the LiveKit/agency batch at 645c75c. `internal/modules/live/postgres.Repository` implements the trusted source and is injected into Wallet only with enabled, configured LiveKit. Disabled/untrusted configuration retains UnavailableSource. This pure calculator, its current-month policies, calendar/union behavior and Wallet transactional recheck are unchanged. See LIVE_AGENCY.md, ADR 0012 and LIVE_AGENCY_VERIFICATION.md; real SFU E2E and independent review remain pending.
 
 Owner-confirmed lifecycle follow-up (ADR 0013): the trusted source filters to the latest append-only agency activity context. Leave clears the current context; a new agency/rejoin starts qualifying days and minutes at zero, including in the same month. An uninterrupted same-agency classification change retains the context. Old completed intervals remain available to historical inspection; Wallet balances, ledgers and saved decisions are unchanged.
+
+## Media requirements and bounded daily source (ADR0017)
+
+After migration13's explicit epoch, presence alone establishes no new qualifying
+time. Live's append-only corroborated media intervals are clipped by association,
+context, restriction and signed late-event evidence. Older completed presence
+is retained only up to the epoch. Required source/mute state comes from trusted
+provider observations; missing/failing samples break continuity, and grace earns
+zero time. Bounded scans can undercount. Endpoint observations cannot detect all
+unreported mute/unmute cycles; this is an explicit review/production limitation.
+
+`DailyActivitySource` optionally accepts at most32 calculator-owned calendar
+windows. Live unions exact PostgreSQL ranges before returning exact per-date
+durations, avoiding the10,000 raw-session materialization ceiling for frequent
+observations. The pure calculator validates account/date/uniqueness/day-duration
+bounds and unchanged precise thresholds; other injected sources retain the
+original interval path. Live's per-account `VersionedActivitySource` revision is
+read before/after collection and rechecked by Wallet inside its financial gate.
+Late contradictory provider evidence cannot silently authorize a stale snapshot.
+
+Required-media source is fail-closed: a plain ListParticipants read never attests
+continuous mute/source coverage. The stock provider adapter returns no such
+attestation, so it cannot mint new required mic/camera intervals. Complete
+trusted fixtures test recovery/aggregation; actual continuous collection remains
+blocked. Unchanged TrackInfo.Version is not assumed to cover mute transitions.

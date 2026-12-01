@@ -77,7 +77,7 @@ func optional(t pgtype.Timestamptz) *time.Time {
 	return &v
 }
 func room(v livesql.AppLiveRoom) live.Room {
-	return live.Room{ID: v.ID, SessionID: v.SessionID, OwnerID: v.OwnerID, Kind: v.Kind, Title: v.Title, State: v.State, Capacity: v.Capacity, Seats: v.Seats, CreatedAt: v.CreatedAt.Time.UTC(), ClosedAt: optional(v.ClosedAt), Visibility: v.Visibility, Announcement: v.Announcement, SeatsLocked: v.SeatsLocked}
+	return live.Room{ID: v.ID, SessionID: v.SessionID, OwnerID: v.OwnerID, Kind: v.Kind, Title: v.Title, State: v.State, Capacity: v.Capacity, Seats: v.Seats, CreatedAt: v.CreatedAt.Time.UTC(), ClosedAt: optional(v.ClosedAt), Visibility: v.Visibility, Announcement: v.Announcement, SeatsLocked: v.SeatsLocked, Locked: v.Locked, LockActorID: textPointer(v.LockActorID), LockChangedAt: optional(v.LockChangedAt), LockRevision: v.LockRevision}
 }
 func member(v livesql.AppLiveMember) live.Member {
 	return live.Member{AccountID: v.AccountID, Role: v.Role, State: v.State, Muted: v.Muted, Seat: v.Seat.Int32, InvitedSeat: v.InvitedSeat.Int32, Hidden: v.Hidden, SelfSeated: v.SelfSeated, PrivateEntry: v.PrivateEntry}
@@ -184,6 +184,11 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in live.
 				return e
 			}
 		}
+		if in.Kind == "room.lock" || in.Kind == "room.unlock" {
+			if e := r.authorizeLock(ctx, tx, q, u, in); e != nil {
+				return e
+			}
+		}
 		prior, e := q.Existing(ctx, livesql.ExistingParams{ActorID: u.Actor(), Kind: in.Kind, Key: in.Key})
 		if e == nil {
 			if strings.HasPrefix(in.Kind, "room.") && in.Kind != "room.create" || strings.HasPrefix(in.Kind, "seat.") || strings.HasPrefix(in.Kind, "member.") {
@@ -259,7 +264,7 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in live.
 func (r *Repository) Sessions(ctx context.Context, id string, start, end time.Time) ([]agency.Session, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	rows, e := livesql.New(r.pool).Activity(ctx, livesql.ActivityParams{AccountID: id, EndedAt: ts(start), StartedAt: ts(end)})
+	rows, e := livesql.New(r.pool).Activity(ctx, livesql.ActivityParams{AccountID: id, PeriodStart: ts(start), PeriodEnd: ts(end)})
 	if e != nil {
 		return nil, e
 	}
@@ -297,5 +302,28 @@ func (r *Repository) effective(ctx context.Context, q *livesql.Queries) (live.Li
 	l.Capacity = p.Capacity
 	l.Seats = p.Seats
 	l.Compatibility = p.Compatibility
+	safety := p.Safety.Effective()
+	l.Safety = &safety
 	return l, nil
+}
+
+func textPointer(v pgtype.Text) *string {
+	if !v.Valid {
+		return nil
+	}
+	return &v.String
+}
+
+// Ordinary hosting is independent of agency qualification. A present agency
+// association still requires the approved compatibility and active agency.
+func hostingAllowed(ctx context.Context, q *livesql.Queries, tx pgx.Tx, id, kind string, l live.Limits) error {
+	_, e := q.Association(ctx, id)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	_, e = eligible(ctx, q, tx, id, kind, l)
+	return e
 }

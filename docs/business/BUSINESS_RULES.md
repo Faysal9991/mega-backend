@@ -46,3 +46,33 @@ The consolidated request at e94b765 approves arbitrary package names/codes, curr
 Global Moderator is staff authority, not an agency host classification or package. Invisible entry remains identified/auditable, excludes ordinary participant projections and forbids publishing; visible self-call participation remains capacity/occupancy/privilege checked. Global live bans affect participation only, preserving account/device state, financial history and completed verified activity. Explicit entry denials cut only their applicable live scope. Audio/video host classification, current-month withdrawal rules and agency context/history resets remain unchanged. ADR0015 specifies exact scope, package-safe actions and pending external/review acceptance.
 
 2026-11-26 owner review: globally live-banned accounts cannot exercise live room moderation or issue additional global live bans; no protected-owner exception is authorized. Room Admin defaults are kick/mute/seat removal/self-leave; close, role appointment and room ban require explicit audited policy or separately assigned global staff power. Removing a restriction restores eligibility/authority, not old memberships or verified activity. See architecture/AUTHORIZATION_SOURCE_REVIEW.md.
+
+## Owner-approved room lock and agency media rules (2026-12-01)
+
+ADR0017 implements ordinary audio/video hosting without agency qualification;
+ordinary own-room lock/unlock; protected configurable agency-host lock denial;
+explicit global moderator capabilities and hidden locked-room entry; premium
+tiers do not bypass admission. Existing provider connections remain; previously
+issued tokens require eventual provider removal and cannot be invalidated by
+PostgreSQL checks alone. Ownership/agency transitions retain lock history and
+re-evaluate current authority, including idempotent retries.
+
+Required unmuted microphone for audio_host and camera for video_host default to
+30-second warning grace. Protected policies can disable the requirement, set
+0–300s grace, or select warning/session removal, independently of hosting
+compatibility. Grace and unverifiable gaps earn no time. Required-media
+intervals need matching provider observations plus trusted continuous coverage;
+snapshots alone establish no qualifying duration. Verified recovery needs a new
+compliant pair with that coverage. Provider observation/content limits are
+explicit in ADR0017; an unmuted track proves neither human speech nor meaningful
+camera content. Historical pre-cutover records remain. Source daily range union
+preserves exact overlap/calendar arithmetic, current-month 15-day/120-minute
+thresholds and configurable policies; per-account evidence revisions reject
+stale withdrawal acceptance after late events. No ledger/rate/rounding changes.
+
+Continuity acceptance correction: two endpoint snapshots cannot establish that
+required media remained unmuted between reads. Stock LiveKit snapshots therefore
+award no new required-media intervals; continuous evidence is not fabricated.
+Only a trusted continuous collector may attest such windows; its integration is
+blocked pending a verified provider contract. Protected explicit requirement
+disablement permits presence evidence. Historical pre-cutover time remains.

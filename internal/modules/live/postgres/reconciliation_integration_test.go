@@ -15,6 +15,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/live/postgres/livesql"
 	platform "github.com/Faysal9991/mega-backend/internal/platform/postgres"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Verifies the provider receives its full independent budget after local SQL.
@@ -64,10 +65,12 @@ func TestIntegrationLiveReconciliationBatch(t *testing.T) {
 		cleanup, stop := context.WithTimeout(context.Background(), 30*time.Second)
 		defer stop()
 		for i, statement := range []string{
+			"DELETE FROM app.live_media_intervals WHERE participant_sid IN(SELECT participant_sid FROM app.live_presence WHERE account_id=ANY($1::text[]))",
+			"DELETE FROM app.live_media_observations WHERE participant_sid IN(SELECT participant_sid FROM app.live_presence WHERE account_id=ANY($1::text[]))",
 			"DELETE FROM app.live_presence WHERE account_id=ANY($1::text[])", "DELETE FROM app.live_operations WHERE room_id IN (SELECT id FROM app.live_rooms WHERE owner_id=ANY($1::text[]))", "DELETE FROM app.live_members WHERE account_id=ANY($1::text[])", "DELETE FROM app.live_rooms WHERE owner_id=ANY($1::text[])", "DELETE FROM app.agency_host_associations WHERE account_id=ANY($1::text[])", "DELETE FROM app.agencies WHERE id=ANY($1::text[])", "DELETE FROM app.access_audit WHERE actor=ANY($1::text[])", "DELETE FROM app.access_assignments WHERE account_id=ANY($1::text[])", "DELETE FROM app.identity_sessions WHERE account_id=ANY($1::text[])", "DELETE FROM app.live_account_restrictions WHERE account_id=ANY($1::text[])", "DELETE FROM app.profiles WHERE account_id=ANY($1::text[])", "DELETE FROM app.agency_activity_contexts WHERE account_id=ANY($1::text[]) OR agency_id=ANY($1::text[])", "DELETE FROM app.identity_accounts WHERE id=ANY($1::text[])", "DELETE FROM app.identity_installations WHERE id=ANY($1::text[])",
 		} {
 			if _, e := operator.Exec(cleanup, statement, ids); e != nil {
-				t.Errorf("tracked reconciliation cleanup step %d failed", i)
+				t.Errorf("tracked reconciliation cleanup step %d failed: %v", i, e)
 			}
 		}
 		if _, e := operator.Exec(cleanup, "DELETE FROM app.access_roles WHERE id=$1", roleID); e != nil {
@@ -128,6 +131,11 @@ func TestIntegrationLiveReconciliationBatch(t *testing.T) {
 	snapshotProvider := &controlledProvider{people: []live.Participant{{Identity: host, SID: presentSID}, {Identity: audience, SID: "PA_audience_" + audience}, {Identity: unknown, SID: "PA_unknown_" + unknown}}}
 	provider := &deadlineProbeProvider{controlledProvider: snapshotProvider, ttl: limits.ProviderTimeout}
 	if e := repo.Reconcile(ctx, credential, roomID, provider); e != nil {
+		var detail *pgconn.PgError
+		if errors.As(e, &detail) {
+			t.Logf("reconcile SQLSTATE=%s message=%s", detail.Code, detail.Message)
+		}
+		t.Logf("reconcile context_canceled=%t deadline=%t", errors.Is(e, context.Canceled), errors.Is(e, context.DeadlineExceeded))
 		t.Fatal(e)
 	}
 	q := livesql.New(pool)

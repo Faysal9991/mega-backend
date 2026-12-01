@@ -53,7 +53,7 @@ func discovery(ctx context.Context, q *livesql.Queries, u access.Unit, in live.Q
 			out.More = true
 			break
 		}
-		items = append(items, live.RankedRoom{Room: live.Room{ID: v.ID, SessionID: v.SessionID, OwnerID: v.OwnerID, Kind: v.Kind, Title: v.Title, State: v.State, Capacity: v.Capacity, Seats: v.Seats, CreatedAt: v.CreatedAt.Time, ClosedAt: optional(v.ClosedAt), Visibility: v.Visibility, Announcement: v.Announcement, SeatsLocked: v.SeatsLocked}, Priority: v.ListingPriority})
+		items = append(items, live.RankedRoom{Room: live.Room{ID: v.ID, SessionID: v.SessionID, OwnerID: v.OwnerID, Kind: v.Kind, Title: v.Title, State: v.State, Capacity: v.Capacity, Seats: v.Seats, CreatedAt: v.CreatedAt.Time, ClosedAt: optional(v.ClosedAt), Visibility: v.Visibility, Announcement: v.Announcement, SeatsLocked: v.SeatsLocked, Locked: v.Locked, LockActorID: textPointer(v.LockActorID), LockChangedAt: optional(v.LockChangedAt), LockRevision: v.LockRevision}, Priority: v.ListingPriority})
 	}
 	if out.More {
 		if cursor.Snapshot == "" {

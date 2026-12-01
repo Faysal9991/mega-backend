@@ -95,7 +95,7 @@ Earlier LiveKit/agency deferral statements are historical gates superseded only 
 | AGY-001 | Verified live time | implemented | Signed provider SID events, conservative start/verified completion, terminal tombstones, overlap/calendar calculation via existing agency package; no client duration; provider E2E/review pending |
 | AGY-002 | Full agency profile, applications, managers and audio/video classification | implemented | Agency/host routes; additive profile/workflow state; owner-ID compatibility; exclusive active association and effective history; scoped audit; ownership transfer and independent-host policy unresolved/denied |
 | AGY-003 | Wallet trusted activity-source integration | implemented | PostgreSQL completed-interval adapter injected into existing Wallet eligibility; unchanged current-month/timezone/15-day/120-minute configurable policy and transactional recheck; no new financial writer/rates/providers or review approval |
-| ROM-001 | Live room lifecycle, participation, roles, audio seats, bans/mute and reconnect evidence | implemented | Room APIs, unique seats/capacity, short token grants, pending provider intent/reconciliation; lock/password/host-handover are still unspecified, not claimed complete; real SFU/review pending |
+| ROM-001 | Live room lifecycle, participation, roles, audio seats, bans/mute and reconnect evidence | implemented | Room APIs, unique seats/capacity, short token grants, pending provider intent/reconciliation; room lock is covered by ROM-002 below; password/host-handover remain unspecified; real SFU/review pending |
 | MED-001 | LiveKit room provider backend and signed webhooks | implemented | Official SDK pinned; bounded APIs/signatures/dedup/order/retries; no clustering/provisioning, media uploads or production verification |
 | ADM-004 | Scoped agency/live administration | implemented | agencies.manage, existing agency.hosts.manage, live.rooms.moderate, live.activity.read, live.policies.manage; separate DTOs, atomic audit and policy CAS; no admin UI |
 
@@ -138,3 +138,28 @@ Agency audio_host/video_host remain independent classifications. Current-month 1
 CAP-001/MOD-002/ROM-001 focused source-review correction at 62975d5: mandatory global-live moderation restriction across instances/mutation/replay; limited owner-approved Room Admin seed defaults and current policy revocation; complete lock inventory, synthetic contention evidence and proposed finer-grained strategy. Status implemented; scoped review fixes have isolated PostgreSQL/race/API acceptance evidence in architecture/AUTHORIZATION_SOURCE_REVIEW.md; real providers/production review remain pending.
 
 CAP-001 phase1 optimization (baseline06a5560/ADR0016):11 narrow read projections use same-key shared authorization;109 routes remain exclusive, including all financial/mutation/uncertain paths. Permission/account/session/package/global-ban rules unchanged. Implemented; scoped isolated/shared protocol/authority/financial/API acceptance PASS in architecture/AUTHORIZATION_LOCK_PHASE1.md, independent review/real E2E remain gates.
+
+## Focused room lock / agency media step (2026-12-01)
+
+Owner request, baseline0b40753, ADR0017 and architecture/ROOM_LOCK_MEDIA_PLAN.md
+supersede the earlier room-lock/ordinary-host deferrals only for this scope.
+
+| ID | Capability | Status | Authority, evidence, side effects, dependencies and limits |
+| --- | --- | --- | --- |
+| ROM-002 | Dynamic room admission lock | implemented | Ordinary current owner or permitted global capability; protected agency restriction/bypass policy; immutable policy CAS, lock actor/time/revision, frozen connected SIDs, correlated audit/idempotency; backend join/token gates and durable provider removal/reconciliation; ownership/association/concurrency/rollback regression; self-hosted stale/refreshed-token transient exposure remains; real SFU and independent review pending |
+| AGY-004 | Required agency microphone/camera and verified recovery | blocked | Active audio_host/video_host plus trusted signed provider events/ListParticipants snapshots; configurable requirement/grace/warn-or-remove/compatibility; pause on unknown/muted/unpublished media, continuous-attested compliant-pair intervals, durable warnings/own status, recovery/reconnect; stock provider snapshots never award required-media minutes; trusted continuous collector contract unavailable; bounded source daily range union, epoch-preserved history and per-account financial evidence revision; no human-content inference; sampling limitations and real E2E/review remain gates |
+| ROM-001 | Ordinary audio/video hosting extension | implemented | Authenticated non-agency host allowed under current restrictions/capacity; creates no agency relationship or qualifying time; existing seat/room-role publishing retained; contracts and regressions in focused report; host handover/password/ownership-transfer APIs remain deferred |
+| AGY-003 | Current-month media source / acceptance extension | implemented | Historical source retained before explicit cutover; exact daily aggregate overlap union, business timezone/DST/cutoff, current agency context and versioned policy; late-event veto and revision recheck before reservation; Wallet remains sole writer; 15-day/120-minute initial thresholds unchanged |
+
+Focused acceptance evidence and remaining limitations are recorded only in
+architecture/ROOM_LOCK_MEDIA_VERIFICATION.md. No blanket verified/production
+status, architectural approval or deferred functionality completion is inferred.
+
+Finalization (2026-12-01): exact ownership/dependency guards permitted cleanup of
+three synthetic reconciliation accounts/profiles and exclusive test records;
+eleven financial tables and all other users/profiles were unchanged. Historical
+403/503 failures remain unresolved; a diagnostic pass alone is not resolution.
+ROM-002 remains implemented, AGY-004 blocked on trusted continuous collection,
+and independent review/real LiveKit E2E remain gates. Final commands/evidence and
+limits are in architecture/ROOM_LOCK_MEDIA_VERIFICATION.md; no new capability or
+blanket verification status is introduced.

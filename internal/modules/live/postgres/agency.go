@@ -47,6 +47,16 @@ func (r *Repository) agencyCommand(ctx context.Context, tx pgx.Tx, q *livesql.Qu
 			return out, e
 		}
 		p := *in.Policy
+		if p.Safety == nil && latest.ID != "" {
+			var previous live.Policy
+			if e := json.Unmarshal(latest.Config, &previous); e != nil {
+				return out, e
+			}
+			safety := previous.Safety.Effective()
+			p.Safety = &safety
+		}
+		safety := p.Safety.Effective()
+		p.Safety = &safety
 		p.ID = access.ID()
 		p.CreatedAt = time.Time{}
 		b, e := json.Marshal(p)

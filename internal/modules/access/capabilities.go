@@ -25,7 +25,7 @@ func RoomDefaults() map[string][]string {
 	return map[string][]string{"host": full, "admin": {"room.participant.kick", "room.participant.mute", "room.participant.seat_remove", "room.seat.self_leave"}, "co_host": slices.Clone(moderate), "moderator": slices.Clone(moderate), "audience": {"room.seat.self_leave"}}
 }
 func ModeratorDefaults() []string {
-	return []string{"room.enter", "room.enter.private", "room.join.hidden", "room.participant.kick", "room.participant.mute", "room.participant.seat_remove", "room.seat.self_join", "room.seat.self_leave", "live.participant.global_ban"}
+	return []string{"room.enter", "room.enter.private", "room.join.hidden", "room.lock", "room.unlock", "room.participant.kick", "room.participant.mute", "room.participant.seat_remove", "room.seat.self_join", "room.seat.self_leave", "live.participant.global_ban"}
 }
 func PackagePower(action string) bool {
 	for _, c := range Capabilities() {

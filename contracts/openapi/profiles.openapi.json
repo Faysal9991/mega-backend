@@ -4951,7 +4951,9 @@
                 "room.moderation_history.read",
                 "benefit.badge",
                 "benefit.entrance",
-                "packages.purchase"
+                "packages.purchase",
+                "room.lock",
+                "room.unlock"
               ]
             }
           },
@@ -5015,7 +5017,9 @@
                 "room.moderation_history.read",
                 "benefit.badge",
                 "benefit.entrance",
-                "packages.purchase"
+                "packages.purchase",
+                "room.lock",
+                "room.unlock"
               ]
             },
             "maxItems": 45,
@@ -5092,7 +5096,9 @@
                 "room.moderation_history.read",
                 "benefit.badge",
                 "benefit.entrance",
-                "packages.purchase"
+                "packages.purchase",
+                "room.lock",
+                "room.unlock"
               ]
             }
           }
@@ -5166,7 +5172,9 @@
                 "room.moderation_history.read",
                 "benefit.badge",
                 "benefit.entrance",
-                "packages.purchase"
+                "packages.purchase",
+                "room.lock",
+                "room.unlock"
               ]
             }
           },

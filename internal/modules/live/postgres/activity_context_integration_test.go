@@ -62,7 +62,11 @@ func TestIntegrationAgencyActivityContextReset(t *testing.T) {
 		t.Fatal(e)
 	}
 	at := clock.Time.UTC()
-	base := at.Add(-20 * time.Minute)
+	var epoch time.Time
+	if e := operator.QueryRow(ctx, "SELECT started_at FROM app.live_media_epoch WHERE singleton").Scan(&epoch); e != nil {
+		t.Fatal(e)
+	}
+	base := epoch.Add(-20 * time.Minute)
 	if _, e := operator.Exec(ctx, "INSERT INTO app.live_rooms(id,session_id,owner_id,kind,title,state,capacity,seats,created_at,closed_at) VALUES($1,$2,$3,'audio','Synthetic context history','closed',10,3,$4,$5)", roomID, sessionID, host, base, at); e != nil {
 		t.Fatal(e)
 	}

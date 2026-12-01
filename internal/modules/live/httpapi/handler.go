@@ -140,6 +140,7 @@ type policyPublish struct {
 	Seats         int               `json:"seats"`
 	Compatibility *compatibilityDTO `json:"compatibility"`
 	Reason        string            `json:"reason"`
+	Safety        *safetyDTO        `json:"safety"`
 }
 type reason struct {
 	Reason string `json:"reason"`
@@ -163,8 +164,11 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Patch("/admin/hosts/{target}/classification", h.command("host.classify"))
 	r.Get("/rooms", h.read("rooms", true))
 	r.Post("/rooms", h.command("room.create"))
+	r.Get("/rooms/{id}/media-status", h.read("media.status", false))
 	r.Get("/rooms/{id}/moderation-history", h.read("room.history", true))
 	r.Get("/rooms/{id}", h.read("room", false))
+	r.Post("/rooms/{id}/lock", h.command("room.lock"))
+	r.Post("/rooms/{id}/unlock", h.command("room.unlock"))
 	r.Post("/rooms/{id}/close", h.command("room.close"))
 	r.Get("/admin/live-participants/{id}/ban", h.read("global.ban", false))
 	r.Put("/live-participants/{target}/ban", h.command("live.ban"))
@@ -202,7 +206,7 @@ func (h *Handler) command(kind string, admin ...bool) http.HandlerFunc {
 			e = live.Fail(apperror.ValidationFailed)
 		} else {
 			decoder := h.decoder
-			if kind == "room.join" || kind == "live.ban" || kind == "room.settings" || kind == "seat.self_join" || kind == "seat.lock" || kind == "seat.unlock" {
+			if kind == "room.lock" || kind == "room.unlock" || kind == "policy.publish" || kind == "room.join" || kind == "live.ban" || kind == "room.settings" || kind == "seat.self_join" || kind == "seat.lock" || kind == "seat.unlock" {
 				decoder = h.strict
 			}
 			switch kind {
@@ -257,11 +261,15 @@ func (h *Handler) command(kind string, admin ...bool) http.HandlerFunc {
 				var b policyPublish
 				e = decoder.Decode(r, &b)
 				in.Reason = b.Reason
-				if (!b.Compatibility.valid() || b.PreviousID == nil) && e == nil {
+				if (!b.Compatibility.valid() || b.PreviousID == nil || b.Safety != nil && !b.Safety.valid()) && e == nil {
 					e = live.Fail(apperror.ValidationFailed)
 				}
 				if b.Compatibility.valid() && b.PreviousID != nil {
 					in.Policy = &live.Policy{PreviousID: *b.PreviousID, Capacity: b.Capacity, Seats: b.Seats, Compatibility: b.Compatibility.policy()}
+					if b.Safety != nil && b.Safety.valid() {
+						p := b.Safety.policy()
+						in.Policy.Safety = &p
+					}
 				}
 			case "agency.create":
 				var b agencyCreate
@@ -319,7 +327,7 @@ func (h *Handler) command(kind string, admin ...bool) http.HandlerFunc {
 				if b.Muted != nil {
 					in.Muted = *b.Muted
 				}
-			case "member.kick", "member.ban", "member.unban", "seat.remove", "manager.add", "manager.remove":
+			case "room.lock", "room.unlock", "member.kick", "member.ban", "member.unban", "seat.remove", "manager.add", "manager.remove":
 				var b reason
 				e = decoder.Decode(r, &b)
 				in.Reason = b.Reason
@@ -445,4 +453,35 @@ func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 		e = h.service.Ingest(ctx, event)
 	}
 	h.write(w, r, 200, "LIVE_EVENT_ACCEPTED", struct{}{}, e, response.Options{})
+}
+
+type mediaDTO struct {
+	Required     *bool  `json:"required"`
+	GraceSeconds *int   `json:"grace_seconds"`
+	Action       string `json:"action"`
+}
+type safetyDTO struct {
+	Lock *struct {
+		OrdinaryOwner     *bool `json:"ordinary_owner"`
+		AgencyHost        *bool `json:"agency_host"`
+		GlobalModerator   *bool `json:"global_moderator"`
+		AgencyGrantBypass *bool `json:"agency_grant_bypass"`
+	} `json:"lock"`
+	Audio *mediaDTO `json:"audio"`
+	Video *mediaDTO `json:"video"`
+}
+
+func (p *safetyDTO) valid() bool {
+	if p.Lock == nil || p.Lock.OrdinaryOwner == nil || p.Lock.AgencyHost == nil || p.Lock.GlobalModerator == nil || p.Lock.AgencyGrantBypass == nil {
+		return false
+	}
+	for _, m := range []*mediaDTO{p.Audio, p.Video} {
+		if m == nil || m.Required == nil || m.GraceSeconds == nil {
+			return false
+		}
+	}
+	return p.policy().Valid()
+}
+func (p *safetyDTO) policy() live.SafetyPolicy {
+	return live.SafetyPolicy{Lock: live.LockPolicy{OrdinaryOwner: *p.Lock.OrdinaryOwner, AgencyHost: *p.Lock.AgencyHost, GlobalModerator: *p.Lock.GlobalModerator, AgencyGrantBypass: *p.Lock.AgencyGrantBypass}, Audio: live.MediaRequirement{Required: *p.Audio.Required, GraceSeconds: *p.Audio.GraceSeconds, Action: p.Audio.Action}, Video: live.MediaRequirement{Required: *p.Video.Required, GraceSeconds: *p.Video.GraceSeconds, Action: p.Video.Action}}
 }

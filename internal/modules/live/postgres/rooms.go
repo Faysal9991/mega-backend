@@ -11,6 +11,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/live/postgres/livesql"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Queries, u access.Unit, in live.Command) (out live.Result, err error) {
@@ -26,7 +27,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		if e := canEnter(ctx, q, actor); e != nil {
 			return out, e
 		}
-		if _, e := eligible(ctx, q, tx, actor, in.Status, limits); e != nil {
+		if e := hostingAllowed(ctx, q, tx, actor, in.Status, limits); e != nil {
 			return out, e
 		}
 		v, e := q.CreateRoom(ctx, livesql.CreateRoomParams{ID: access.ID(), SessionID: access.ID(), OwnerID: actor, Kind: in.Status, Title: in.Name, Capacity: in.Capacity, Seats: in.Seats})
@@ -90,6 +91,19 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 	if v.State != "open" {
 		return out, live.Fail(apperror.Conflict)
 	}
+	if in.Kind == "room.lock" || in.Kind == "room.unlock" {
+		updated, e := q.SetRoomLock(ctx, livesql.SetRoomLockParams{ID: in.ID, Locked: in.Kind == "room.lock", LockActorID: pgtype.Text{String: actor, Valid: true}})
+		if e != nil {
+			return out, e
+		}
+		if updated.Locked {
+			if e = q.FreezeAdmissions(ctx, livesql.FreezeAdmissionsParams{RoomID: in.ID, Revision: updated.LockRevision}); e != nil {
+				return out, e
+			}
+		}
+		out.Data = room(updated)
+		return out, nil
+	}
 	if in.Kind == "room.settings" || in.Kind == "seat.lock" || in.Kind == "seat.unlock" {
 		title, announcement, visibility, locked := v.Title, v.Announcement, v.Visibility, v.SeatsLocked
 		if in.Kind == "room.settings" {
@@ -121,6 +135,15 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		return out, nil
 	}
 	if in.Kind == "room.join" {
+		if v.Locked {
+			allowed, e := lockedEntry(ctx, tx, q, v, actor, in.Hidden, "")
+			if e != nil {
+				return out, e
+			}
+			if !allowed {
+				return out, live.Fail(apperror.Forbidden)
+			}
+		}
 		if v.Visibility != "public" && !own && !(ae == nil && am.State == "active") && !effective.Allows("room.enter.private") {
 			return out, live.Fail(apperror.Forbidden)
 		}
@@ -163,7 +186,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 			if in.Hidden {
 				return out, live.Fail(apperror.Conflict)
 			}
-			if _, e := eligible(ctx, q, tx, actor, v.Kind, limits); e != nil {
+			if e := hostingAllowed(ctx, q, tx, actor, v.Kind, limits); e != nil {
 				return out, e
 			}
 		}
@@ -180,7 +203,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		return out, nil
 	}
 	if moderate && !admin && (own || am.Role == "co_host") && in.Kind != "room.leave" && in.Kind != "seat.release" {
-		if _, e := eligible(ctx, q, tx, actor, v.Kind, limits); e != nil {
+		if e := hostingAllowed(ctx, q, tx, actor, v.Kind, limits); e != nil {
 			return out, e
 		}
 	}
@@ -275,7 +298,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		if v.Kind != "audio" || in.Seat > v.Seats {
 			return out, live.Fail(apperror.ValidationFailed)
 		}
-		if _, e := eligible(ctx, q, tx, target, v.Kind, limits); e != nil {
+		if e := hostingAllowed(ctx, q, tx, target, v.Kind, limits); e != nil {
 			return out, e
 		}
 		next.InvitedSeat = in.Seat
@@ -286,7 +309,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		if v.Kind != "audio" || next.InvitedSeat == 0 {
 			return out, live.Fail(apperror.Conflict)
 		}
-		if _, e := eligible(ctx, q, tx, target, v.Kind, limits); e != nil {
+		if e := hostingAllowed(ctx, q, tx, target, v.Kind, limits); e != nil {
 			return out, e
 		}
 		next.Seat = next.InvitedSeat
@@ -302,7 +325,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 			return out, live.Fail(apperror.Forbidden)
 		}
 		if in.Role == "co_host" {
-			if _, e := eligible(ctx, q, tx, target, v.Kind, limits); e != nil {
+			if e := hostingAllowed(ctx, q, tx, target, v.Kind, limits); e != nil {
 				return out, e
 			}
 		}
@@ -379,6 +402,9 @@ func (r *Repository) Grant(ctx context.Context, c access.Credentials, id string)
 		if e != nil {
 			return e
 		}
+		if v.Locked && !(m.Hidden && u.Effective().Allows("room.join.hidden")) {
+			return live.Fail(apperror.Forbidden)
+		}
 		if m.State != "active" {
 			return live.Fail(apperror.Forbidden)
 		}
@@ -405,7 +431,7 @@ func (r *Repository) Grant(ctx context.Context, c access.Credentials, id string)
 			return live.Fail(apperror.Conflict)
 		}
 		if m.Role == "host" || m.Role == "co_host" || m.Seat.Valid && !m.SelfSeated {
-			if _, e := eligible(ctx, q, tx, u.Actor(), v.Kind, limits); e != nil {
+			if e := hostingAllowed(ctx, q, tx, u.Actor(), v.Kind, limits); e != nil {
 				return e
 			}
 		}

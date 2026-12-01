@@ -43,3 +43,79 @@ func (r iteratorForEnqueueMembers) Err() error {
 func (q *Queries) EnqueueMembers(ctx context.Context, arg []EnqueueMembersParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"app", "live_operations"}, []string{"id", "room_id", "kind", "target"}, &iteratorForEnqueueMembers{rows: arg})
 }
+
+// iteratorForObserveMediaBatch implements pgx.CopyFromSource.
+type iteratorForObserveMediaBatch struct {
+	rows                 []ObserveMediaBatchParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForObserveMediaBatch) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForObserveMediaBatch) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].ID,
+		r.rows[0].ParticipantSid,
+		r.rows[0].AssociationID,
+		r.rows[0].PolicyID,
+		r.rows[0].ObservedAt,
+		r.rows[0].Signature,
+		r.rows[0].ViolationSince,
+		r.rows[0].Enforced,
+	}, nil
+}
+
+func (r iteratorForObserveMediaBatch) Err() error {
+	return nil
+}
+
+func (q *Queries) ObserveMediaBatch(ctx context.Context, arg []ObserveMediaBatchParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"app", "live_media_observations"}, []string{"id", "participant_sid", "association_id", "policy_id", "observed_at", "signature", "violation_since", "enforced"}, &iteratorForObserveMediaBatch{rows: arg})
+}
+
+// iteratorForRecordMediaIntervals implements pgx.CopyFromSource.
+type iteratorForRecordMediaIntervals struct {
+	rows                 []RecordMediaIntervalsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForRecordMediaIntervals) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForRecordMediaIntervals) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].ID,
+		r.rows[0].ParticipantSid,
+		r.rows[0].AssociationID,
+		r.rows[0].PolicyID,
+		r.rows[0].StartedAt,
+		r.rows[0].EndedAt,
+	}, nil
+}
+
+func (r iteratorForRecordMediaIntervals) Err() error {
+	return nil
+}
+
+func (q *Queries) RecordMediaIntervals(ctx context.Context, arg []RecordMediaIntervalsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"app", "live_media_intervals"}, []string{"id", "participant_sid", "association_id", "policy_id", "started_at", "ended_at"}, &iteratorForRecordMediaIntervals{rows: arg})
+}

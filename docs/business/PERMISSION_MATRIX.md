@@ -92,3 +92,27 @@ capabilities.manage publishes immutable room role policy; direct overrides remai
 Global live restriction removes every room.* capability, legacy live.rooms.moderate and live.participant.global_ban, including for protected owners; current persisted restriction is checked before mutation/replay. Normal APIs cannot restrict protected owners. Owner approved Room Admin defaults: kick/mute/seat-remove/self-leave only; close, role assignment and room bans require explicit audited policy/global staff assignment. Existing Host/co-host/room-moderator defaults are retained; global Moderator preset never implicitly grants room.close, room.admin.assign or room.participant.ban. Migration12 corrects only the original seed head, preserving custom policy.
 
 ADR0016 changes synchronization, not permissions:11 narrow read projections use shared advisory key772341909 with existing current-state account/session checks and compatible row locks; all mutation, policy, audit, financial and uncertain callbacks retain exclusive entry. No read-view mutation/upgrade or cached authority. See architecture/AUTHORIZATION_LOCK_PHASE1.md for classification and acceptance evidence.
+
+## Room admission lock and agency media (2026-12-01, ADR0017)
+
+| Action | Default authority | Protected constraints |
+| --- | --- | --- |
+| Lock/unlock own live | Ordinary authenticated current owner | Account/install/global live restrictions and explicit denies; active agency host denied for both audio/video |
+| Cross-room lock/unlock | Explicit global `room.lock` / `room.unlock` capability | Current protected Live lock policy must allow the actor category; neither room roles nor package powers create cross-room authority |
+| Agency host lock override | Disabled | Protected `agency_host` allows own-room category; `agency_grant_bypass` separately permits allowed global capabilities to bypass agency restriction; direct grants alone cannot |
+| Enter locked room | Existing provider SIDs; new authorized hidden Global Moderator | New entry requires `hidden=true`, current global and resource hidden capabilities and provider hidden evidence; all premium tiers otherwise denied; ordinary token issuance denied while locked |
+| Publish media | Ordinary or agency host under existing publishing policy | Ordinary live creates no agency relationship/minutes; agency compatibility remains separate |
+| Configure safety/media | `live.policies.manage` | Existing immutable policy CAS, strict fields, durable correlated audit, supported warning/removal actions and 0–300s grace; omission preserves previous safety |
+| Read media warning | Own active room member | Own status only; observations expire to unverified; no client track/duration authority |
+
+New Moderator preset roles include lock/unlock capabilities; existing roles are
+preserved. Hidden participants cannot publish. Lock keeps existing connected
+participants and history. Physical removal of stale-token/new unadmitted SIDs is
+eventual; self-hosted provider admission is not atomically controlled by SQL.
+ADR0016 shared-read protocol is unchanged. Actual checks and limits are in
+architecture/ROOM_LOCK_MEDIA_VERIFICATION.md; independent review remains pending.
+
+Required-media qualification remains blocked on trusted continuous evidence.
+Stock provider snapshots are not such proof and award zero new required mic/camera
+minutes. Current-state enforcement still applies; protected explicit requirement
+disablement is separate from an automatic bypass. See ADR0017.

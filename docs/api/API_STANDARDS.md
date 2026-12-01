@@ -62,3 +62,13 @@ Concrete new paths and strict DTOs are in contracts/openapi/profiles.openapi.jso
 Delivery batch contracts are in delivery.openapi.json, fixtures/delivery*.json and validate_delivery.py. New request DTOs opt into canonical snake_case keys; older decoding behavior is retained. Delivery JSON bodies cap at32 KiB and lists at50. int64 prices/quantities are exact JSON integers with overflow checks. Live-gift success reports committed finances and unconfirmed delivery; history exposes provider acceptance separately from receipt. Presigned upload URLs are short-lived secrets for one server-owned private key and must not be logged. Token registration returns only an acknowledgment. Banner/animated-file uploads are unsupported; optional null catalog reference/description fields clear them deliberately.
 
 Consolidated capabilities/package APIs use the existing envelopes, strict canonical snake_case/non-null command decoding, bounded50-item lists and safe scoped admin DTOs. Current powers, package administration, purchases/immutable periods, direct overrides, global moderation and actual ranked discovery are in capabilities.openapi.json and the extended live/wallet contracts. Financial/admin package commands require a single actor/operation-bound Idempotency-Key; read/policy CAS/direct override and staff preset creation retain their documented semantics. Existing Live command zero-field fingerprints remain stable. New room projection fields are additive; older immutable command outcomes may omit them. /rooms now uses opaque actor-bound priority/snapshot cursors; clients restart on LIVE_LIST_RESTART_REQUIRED (409) instead of assuming stable ordering through priority/visibility/time changes. No frontend or legacy adapter was added.
+
+Room lock/media extension (ADR0017): POST `/api/v1/rooms/{id}/lock` and `/unlock`
+require Idempotency-Key plus reason; GET `/api/v1/rooms/{id}/media-status` returns
+own diagnostic warning state. Existing protected `/admin/live-policies` adds
+strict `safety.lock`, `safety.audio`, `safety.video` configuration; omitted safety
+preserves the prior effective version. Current Room projections include locked,
+lock_actor_id, lock_changed_at and lock_revision. Historical command outcomes
+may omit additive fields. Lock denial uses FORBIDDEN; policy CAS uses CONFLICT;
+malformed/unsupported policy uses VALIDATION_FAILED; pending provider state is
+never proof of physical admission enforcement. See live.openapi.json and ADR0017.

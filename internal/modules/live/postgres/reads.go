@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/Faysal9991/mega-backend/internal/modules/access"
@@ -36,6 +37,40 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in live.Que
 		q := livesql.New(tx)
 		limit := int32(in.Limit + 1)
 		switch in.Kind {
+		case "media.status":
+			m, e := q.Member(ctx, livesql.MemberParams{RoomID: in.ID, AccountID: u.Actor()})
+			if e != nil {
+				return e
+			}
+			if m.State != "active" {
+				return live.Fail(apperror.Forbidden)
+			}
+			v, e := q.OwnMediaStatus(ctx, livesql.OwnMediaStatusParams{RoomID: in.ID, AccountID: u.Actor()})
+			if errors.Is(e, pgx.ErrNoRows) {
+				out.Data = live.MediaStatus{State: "unverified"}
+				return nil
+			}
+			if e != nil {
+				return e
+			}
+			clock, e := q.Clock(ctx)
+			if e != nil {
+				return e
+			}
+			state := "compliant"
+			if strings.HasPrefix(v.Signature, "observed|") {
+				state = "unverified"
+			}
+			if v.Signature == "" {
+				state = "interrupted"
+				if v.Enforced {
+					state = "enforced"
+				}
+			}
+			if clock.Time.Sub(v.ObservedAt.Time) > live.MediaEvidenceWindow {
+				state = "unverified"
+			}
+			out.Data = live.MediaStatus{State: state, ObservedAt: optional(v.ObservedAt), ViolationSince: optional(v.ViolationSince), PolicyID: v.PolicyID}
 		case "global.ban":
 			if _, e := q.AccountActive(ctx, in.ID); e != nil {
 				return e
@@ -84,6 +119,8 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in live.Que
 				return e
 			}
 			p.CreatedAt = v.CreatedAt.Time.UTC()
+			safety := p.Safety.Effective()
+			p.Safety = &safety
 			out.Data = p
 		case "rooms":
 			var e error

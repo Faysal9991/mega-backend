@@ -83,5 +83,41 @@
         "provider_state": "pending"
       }
     }
+  },
+  {
+    "schema": "Reason",
+    "body": {
+      "reason": "Owner requested room lock"
+    }
+  },
+  {
+    "schema": "SafetyPolicy",
+    "body": {
+      "lock": {
+        "ordinary_owner": true,
+        "agency_host": false,
+        "global_moderator": true,
+        "agency_grant_bypass": false
+      },
+      "audio": {
+        "required": true,
+        "grace_seconds": 30,
+        "action": "warn"
+      },
+      "video": {
+        "required": true,
+        "grace_seconds": 0,
+        "action": "remove_participant"
+      }
+    }
+  },
+  {
+    "schema": "MediaStatus",
+    "body": {
+      "state": "unverified",
+      "observed_at": null,
+      "violation_since": null,
+      "policy_id": ""
+    }
   }
 ]

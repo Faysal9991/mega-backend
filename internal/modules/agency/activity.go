@@ -141,7 +141,7 @@ type Result struct {
 // Source failure is represented as ineligible, never as zero verified activity
 // that can be mistaken for a successful authority check. Cancellation propagates.
 func Eligibility(ctx context.Context, source ActivitySource, accountID string, policy Policy, now time.Time) (Result, error) {
-	result, _, err := period(policy, now)
+	result, location, err := period(policy, now)
 	if err != nil {
 		return result, err
 	}
@@ -153,6 +153,20 @@ func Eligibility(ctx context.Context, source ActivitySource, accountID string, p
 	}
 	if source == nil {
 		return unavailable(result), nil
+	}
+	if daily, ok := source.(DailyActivitySource); ok {
+		windows, e := activityWindows(result, location)
+		if e != nil {
+			return result, e
+		}
+		days, e := daily.DailyActivity(ctx, accountID, windows)
+		if ctx.Err() != nil {
+			return unavailable(result), ctx.Err()
+		}
+		if e != nil {
+			return unavailable(result), nil
+		}
+		return calculateDaily(accountID, policy, result, windows, days)
 	}
 	sessions, err := source.Sessions(ctx, accountID, result.PeriodStart, result.PeriodEnd)
 	if err != nil {

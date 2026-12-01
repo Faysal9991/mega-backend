@@ -48,3 +48,11 @@ assert not check('RoomCreate').is_valid({'title':'Room','room_type':'video','cap
 assert not check('RoomCreate').is_valid({'title':'Room','room_type':'audio','capacity':10.0,'seats':1})
 assert not check('AgencyCreate').is_valid({'name':'অ'*43})
 assert not check('PolicyPublish').is_valid({'previous_policy_id':None,'capacity':10,'seats':5,'compatibility':{},'reason':'invalid'})
+
+for action in ('lock','unlock'):
+    operation=spec['paths']['/rooms/{id}/'+action]['post']
+    assert operation['requestBody']['content']['application/json']['schema']['$ref'].endswith('/Reason')
+    assert operation['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/room_'+action+'Envelope')
+for invalid in ({'required':True,'grace_seconds':-1,'action':'warn'}, {'required':True,'grace_seconds':301,'action':'warn'}, {'required':True,'grace_seconds':30,'action':'mute'}, {'grace_seconds':30,'action':'warn'}):
+    assert not check('MediaRequirement').is_valid(invalid)
+print('Room admission lock, protected media policy and own warning status: PASS')

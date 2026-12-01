@@ -48,3 +48,10 @@ Live/agency endpoints reuse registered VALIDATION_FAILED, UNAUTHENTICATED, FORBI
 Delivery endpoints reuse existing stable VALIDATION_FAILED/INVALID_JSON/UNAUTHENTICATED/FORBIDDEN/NOT_FOUND/CONFLICT/RATE_LIMITED/SERVICE_UNAVAILABLE and Wallet financial codes; no provider error strings escape. Delivery outbox diagnostics (not HTTP authorization/financial codes) include PROVIDER_UNAVAILABLE, PROVIDER_REJECTED, RETRY_EXHAUSTED, INVALID_INTENT, INVALID_REGISTRATION, BINDING_OR_PREFERENCE_INACTIVE, ROOM_CLOSED, ROOM_SYNCHRONIZING and object/asset errors. Generic endpoint success is DELIVERY_REQUEST_COMPLETED; POST room gifts explicitly separates financial_status=committed from delivery_status=not_confirmed.
 
 Consolidated discovery adds LIVE_LIST_RESTART_REQUIRED (409): the actor-bound list snapshot expired or a relevant revision/term boundary changed; restart with no cursor. Package purchase reuses FINANCIAL_CONFIGURATION_REQUIRED for missing/inactive authoritative pricing/accounting, INSUFFICIENT_DIAMONDS for available-fund failure, CONFLICT for version/fingerprint/term-quota conflicts, FORBIDDEN for protected powers/denials and SERVICE_UNAVAILABLE for unavailable authority. New generic success is CAPABILITY_RESOURCE_COMPLETED; a purchase reports financial_status=committed only after the atomic Wallet transaction commits, with immutable starts_at/expires_at (renewal may be scheduled). Migration diagnostics retain private inspection and print only safe operation/deadline/SQLSTATE categories.
+
+Room/media extension reuses existing codes: FORBIDDEN for protected agency lock,
+nonowner/cross-room and locked ordinary entry/token denial; CONFLICT for policy
+predecessor or stale financial evidence; VALIDATION_FAILED for unsupported safety
+configuration. LIVE_RESOURCE_FETCHED carries own `media-status` diagnostics;
+LIVE_COMMAND_ACCEPTED lock results describe backend authority, not completed
+physical provider enforcement. No new error-code alias is introduced.

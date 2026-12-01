@@ -17,8 +17,10 @@ import (
 
 // Flush claims just one ordered intent. A bounded provider call runs with no
 // PostgreSQL transaction/connection held. Failed/ambiguous calls stay retryable.
+// The bounded overall budget includes configured database work and an independent
+// provider budget. An earlier caller deadline always wins.
 func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, r.limits.DatabaseTimeout+r.limits.ProviderTimeout+2*time.Second)
 	defer cancel()
 	q := livesql.New(r.pool)
 	op, e := q.Claim(ctx, livesql.ClaimParams{RoomID: id, LeaseToken: access.ID()})
@@ -57,6 +59,10 @@ func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) erro
 		}
 	case "close":
 		e = call(func(remote context.Context) error { return p.Close(remote, room(v)) })
+	case "remove":
+		e = call(func(remote context.Context) error {
+			return p.Participant(remote, room(v), live.Member{AccountID: op.Target, State: "left"})
+		})
 	case "participant":
 		m := livesql.AppLiveMember{AccountID: op.Target, State: "left"}
 		state, readErr := q.DesiredParticipant(ctx, livesql.DesiredParticipantParams{RoomID: id, AccountID: op.Target})
@@ -65,7 +71,7 @@ func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) erro
 		} else {
 			if readErr == nil {
 				m = livesql.AppLiveMember{RoomID: state.RoomID, AccountID: state.AccountID, Role: state.Role, State: state.State, Muted: state.Muted, Seat: state.Seat, InvitedSeat: state.InvitedSeat, UpdatedAt: state.UpdatedAt, Hidden: state.Hidden, SelfSeated: state.SelfSeated, PrivateEntry: state.PrivateEntry}
-				if !state.AccountActive || live.CanPublish(room(v), member(m)) && !m.SelfSeated && (!state.AgencyActive || !limits.Compatibility.Allows(state.Classification, v.Kind)) {
+				if !state.AccountActive || live.CanPublish(room(v), member(m)) && !m.SelfSeated && (state.Classification != "" && (!state.AgencyActive || !limits.Compatibility.Allows(state.Classification, v.Kind))) {
 					m.State = "left"
 				}
 			}
@@ -74,6 +80,11 @@ func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) erro
 					if e := accesssql.New(tx).LockSecurity(ctx); e != nil {
 						return e
 					}
+					current, e := livesql.New(tx).Room(ctx, id)
+					if e != nil {
+						return e
+					}
+					v = current
 					effective, e := accesspg.Resolve(ctx, tx, m.AccountID, id)
 					if e != nil {
 						return e
@@ -84,6 +95,15 @@ func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) erro
 					}
 					if banned || !effective.Allows("room.enter") || m.Hidden && !effective.Allows("room.join.hidden") {
 						m.State = "left"
+					}
+					if v.Locked && m.State == "active" {
+						allowed, e := lockedEntry(ctx, tx, livesql.New(tx), v, m.AccountID, m.Hidden, "")
+						if e != nil {
+							return e
+						}
+						if !allowed {
+							m.State = "left"
+						}
 					}
 					if m.SelfSeated && !effective.Allows("room.seat.self_join") {
 						m.Seat = pgtype.Int4{}
@@ -147,7 +167,7 @@ func (r *Repository) Flush(ctx context.Context, id string, p live.Provider) erro
 	return nil
 }
 func (r *Repository) Reconcile(ctx context.Context, c access.Credentials, id string, p live.Provider) error {
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 3*r.limits.DatabaseTimeout+2*r.limits.ProviderTimeout+2*time.Second)
 	defer cancel()
 	var v live.Room
 	// Reconciliation is a privileged mutation, authorized/audited before calls.
@@ -169,17 +189,28 @@ func (r *Repository) Reconcile(ctx context.Context, c access.Credentials, id str
 	if e := r.Flush(ctx, id, p); e != nil {
 		return e
 	}
+	sampleStart, e := livesql.New(r.pool).Clock(ctx)
+	if e != nil {
+		return safe(e)
+	}
+	version, e := policyIdentity(ctx, livesql.New(r.pool))
+	if e != nil {
+		return safe(e)
+	}
 	remote, done := context.WithTimeout(ctx, r.limits.ProviderTimeout)
 	snapshot, e := p.Snapshot(remote, v)
 	done()
 	if e != nil {
+		if failure := r.observeSnapshot(ctx, id, live.Snapshot{}, sampleStart.Time, version); failure != nil {
+			return failure
+		}
 		return live.Fail(apperror.ServiceUnavailable)
 	}
 	participants := snapshot.Participants
 	if len(participants) > 500 {
 		return live.Fail(apperror.ServiceUnavailable)
 	}
-	return safe(r.guard.Authorized(ctx, c, live.RoomModerate, false, "", func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
+	e = r.guard.Authorized(ctx, c, live.RoomModerate, false, "", func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
 		q := livesql.New(tx)
 		current, e := q.Room(ctx, id)
 		if e != nil {
@@ -216,26 +247,18 @@ func (r *Repository) Reconcile(ctx context.Context, c access.Credentials, id str
 
 		// Provider snapshots never establish past duration. New join evidence is
 		// required to restart qualifying activity after an abandoned connection.
-		active, e := q.Members(ctx, id)
-		if e != nil {
-			return e
-		}
-		members := make(map[string]bool, len(active))
-		for _, m := range active {
-			members[m.AccountID] = true
-		}
-		corrections := []livesql.EnqueueMembersParams{}
-		for _, p := range participants {
-			if !members[p.Identity] && live.Text(p.Identity, 128) {
-				corrections = append(corrections, livesql.EnqueueMembersParams{ID: access.ID(), RoomID: id, Kind: "participant", Target: p.Identity})
-			}
-		}
-		if _, e := q.EnqueueMembers(ctx, corrections); e != nil {
-			return e
-		}
+		// observeSnapshot owns snapshot admission corrections, avoiding a
+		// second intent for the same unknown connection.
 
 		return audit(ctx, u, id, "room.reconciled", "Verified provider snapshot; unverifiable gaps abandoned")
-	}))
+	})
+	if e != nil {
+		return safe(e)
+	}
+	if snapshot.Exists {
+		return r.observeSnapshot(ctx, id, snapshot, sampleStart.Time, version)
+	}
+	return nil
 }
 
 func (r *Repository) FlushSession(ctx context.Context, session string, p live.Provider) error {
@@ -243,5 +266,8 @@ func (r *Repository) FlushSession(ctx context.Context, session string, p live.Pr
 	if e != nil {
 		return safe(e)
 	}
-	return r.Flush(ctx, v.ID, p)
+	if e := r.Flush(ctx, v.ID, p); e != nil {
+		return e
+	}
+	return r.ObserveRoom(ctx, v.ID, p)
 }

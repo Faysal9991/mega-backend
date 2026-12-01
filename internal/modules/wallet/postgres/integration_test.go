@@ -58,6 +58,33 @@ func (s verifiedActivityFixture) Sessions(_ context.Context, account string, sta
 	}
 	return sessions, nil
 }
+
+// Synthetic source with PostgreSQL evidence revision, used to verify the
+// financial acceptance race independently of the wall-clock day of the month.
+type revisionActivityFixture struct{ q *walletsql.Queries }
+
+func (s revisionActivityFixture) ActivityRevision(ctx context.Context, id string) (int64, error) {
+	return s.q.ActivityEvidenceRevision(ctx, id)
+}
+func (revisionActivityFixture) Sessions(_ context.Context, id string, start, end time.Time) ([]agency.Session, error) {
+	if end.Sub(start) < 2*time.Minute {
+		return nil, nil
+	}
+	return []agency.Session{{ID: "recent-verified-evidence", AccountID: id, Start: end.Add(-2 * time.Minute), End: end.Add(-time.Minute)}}, nil
+}
+
+type beforeEvidenceGuard struct {
+	FinancialGuard
+	before func() error
+}
+
+func (g beforeEvidenceGuard) Financial(ctx context.Context, c access.Credentials, p string, o bool, target string, fn func(context.Context, pgx.Tx, access.Unit) error) error {
+	if e := g.before(); e != nil {
+		return e
+	}
+	return g.FinancialGuard.Financial(ctx, c, p, o, target, fn)
+}
+
 func financeConfig(t *testing.T, prefix, role string) config.DatabaseConfig {
 	t.Helper()
 	if os.Getenv("BIHO_INTEGRATION_ACK") != "biho_live_test" {
@@ -867,6 +894,26 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 		execute(engine, sc, cancelRemaining)
 		if getBalance(engine, sc) != beforeConcurrent {
 			t.Fatal("concurrent withdrawal cleanup did not conserve funds")
+		}
+	})
+	t.Run("late_provider_evidence_revalidated_before_reservation", func(t *testing.T) {
+		activity := agency.Policy{Scope: agency.AudioHost, Timezone: "UTC", Period: agency.CurrentCalendarMonth, MinimumQualifyingDays: 1, MinimumDailyLiveMinutes: 1}
+		savePolicy(wallet.Policy{Kind: "activity", Scope: agency.AudioHost, Enabled: true, Activity: &activity})
+		trusted, e := New(other, revisionActivityFixture{q: walletsql.New(other)})
+		if e != nil {
+			t.Fatal(e)
+		}
+		trusted.guard = beforeEvidenceGuard{FinancialGuard: trusted.guard, before: func() error {
+			_, e := operator.Exec(ctx, "WITH gate AS MATERIALIZED(SELECT pg_advisory_xact_lock(772341909)) INSERT INTO app.live_activity_evidence_versions(account_id,revision) SELECT $1,1 FROM gate ON CONFLICT(account_id) DO UPDATE SET revision=app.live_activity_evidence_versions.revision+1", host)
+			return e
+		}}
+		before := getBalance(engine, hc)
+		request := command("withdrawal")
+		request.Amount = 5
+		_, e = wallet.New(trusted).Execute(ctx, hc, request)
+		expect(e, apperror.Conflict)
+		if getBalance(engine, hc) != before {
+			t.Fatal("stale evidence reserved funds")
 		}
 	})
 	t.Run("agency_verified_activity_and_policy_binding", func(t *testing.T) {
