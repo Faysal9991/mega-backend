@@ -1,5 +1,7 @@
 -- name: LockSecurity :exec
 SELECT pg_advisory_xact_lock(772341909);
+-- name: LockSecurityShared :exec
+SELECT pg_advisory_xact_lock_shared(772341909);
 -- name: Owners :many
 SELECT account_id FROM app.access_owners ORDER BY account_id LIMIT 2;
 -- name: Bootstrap :exec

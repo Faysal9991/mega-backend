@@ -71,3 +71,8 @@ DELETE FROM app.identity_sessions WHERE id IN (SELECT s.id FROM app.identity_ses
 
 -- name: SetRestriction :exec
 UPDATE app.identity_accounts SET status=CASE WHEN $2::boolean THEN 'restricted' ELSE 'active' END WHERE id=$1;
+
+-- name: ReadInstallation :one
+SELECT restricted FROM app.identity_installations WHERE id=$1 FOR SHARE;
+-- name: ReadAccount :one
+SELECT a.id,a.status,p.display_name,a.contact_email,p.avatar_url FROM app.identity_accounts a JOIN app.profiles p ON p.account_id=a.id WHERE a.id=$1 FOR SHARE OF a;

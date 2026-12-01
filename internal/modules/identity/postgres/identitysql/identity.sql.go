@@ -447,6 +447,42 @@ func (q *Queries) Rate(ctx context.Context, scopeHash string) (int32, error) {
 	return attempts, err
 }
 
+const readAccount = `-- name: ReadAccount :one
+SELECT a.id,a.status,p.display_name,a.contact_email,p.avatar_url FROM app.identity_accounts a JOIN app.profiles p ON p.account_id=a.id WHERE a.id=$1 FOR SHARE OF a
+`
+
+type ReadAccountRow struct {
+	ID           string
+	Status       string
+	DisplayName  string
+	ContactEmail string
+	AvatarUrl    string
+}
+
+func (q *Queries) ReadAccount(ctx context.Context, id string) (ReadAccountRow, error) {
+	row := q.db.QueryRow(ctx, readAccount, id)
+	var i ReadAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.DisplayName,
+		&i.ContactEmail,
+		&i.AvatarUrl,
+	)
+	return i, err
+}
+
+const readInstallation = `-- name: ReadInstallation :one
+SELECT restricted FROM app.identity_installations WHERE id=$1 FOR SHARE
+`
+
+func (q *Queries) ReadInstallation(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, readInstallation, id)
+	var restricted bool
+	err := row.Scan(&restricted)
+	return restricted, err
+}
+
 const refreshSession = `-- name: RefreshSession :one
 SELECT s.id,s.account_id,s.installation_id,s.revoked,s.expires_at,t.consumed FROM app.identity_refresh_tokens t JOIN app.identity_sessions s ON s.id=t.session_id WHERE t.token_hash=$1
 `

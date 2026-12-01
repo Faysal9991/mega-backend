@@ -212,6 +212,29 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		return v
 	}
 	oc, mc2, uc := creds[owner], creds[mod], creds[user]
+	t.Run("phase1 concurrent moderators", func(t *testing.T) {
+		errors := make(chan error, 2)
+		var wg sync.WaitGroup
+		for _, v := range []struct {
+			repo         *livepg.Repository
+			c            access.Credentials
+			room, target string
+		}{{lr, mc2, room1, user}, {other, oc, room2, second}} {
+			wg.Go(func() {
+				in := command("member.mute", v.room, v.target)
+				in.Muted = true
+				_, e := v.repo.Execute(ctx, v.c, in)
+				errors <- e
+			})
+		}
+		wg.Wait()
+		close(errors)
+		for e := range errors {
+			if e != nil {
+				t.Fatal("concurrent moderation", e)
+			}
+		}
+	})
 	t.Run("review live restriction across HTTP instances", func(t *testing.T) {
 		testReviewLiveRestriction(t, ctx, operator, pool, app, limits, creds, rooms, owner, mod, user)
 	})

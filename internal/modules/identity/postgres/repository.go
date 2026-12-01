@@ -304,3 +304,25 @@ func newEventID() string {
 	}
 	return hex.EncodeToString(b[:])
 }
+
+// ReadInstallation never creates or touches a row. SHARE conflicts with the
+// existing EnsureInstallation UPSERT used by login/logout/security mutations.
+func (s *Security) ReadInstallation(ctx context.Context, id string) error {
+	restricted, e := s.s.q.ReadInstallation(ctx, id)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return apperror.New(apperror.Unauthenticated, e)
+	}
+	if e != nil {
+		return e
+	}
+	if restricted {
+		return apperror.New(apperror.Forbidden, nil)
+	}
+	return nil
+}
+
+// ReadAccount follows the existing installation-before-sorted-accounts order.
+func (s *Security) ReadAccount(ctx context.Context, id string) (identity.Account, error) {
+	a, e := s.s.q.ReadAccount(ctx, id)
+	return identity.Account{ID: a.ID, Status: a.Status, DisplayName: a.DisplayName, Email: a.ContactEmail, Avatar: a.AvatarUrl}, mapped(e)
+}

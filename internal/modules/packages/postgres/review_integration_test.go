@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,9 +35,15 @@ import (
 
 // Two independently composed module HTTP servers, repositories and pools share
 // only PostgreSQL. No provider network, process-global authority cache or mock guard.
-func reviewHTTP(t *testing.T, ctx context.Context, first *pgxpool.Pool, cfg config.DatabaseConfig, limits live.Limits) ([2]*httptest.Server, [2]*pgxpool.Pool) {
+func reviewHTTP(t *testing.T, ctx context.Context, first *pgxpool.Pool, cfg config.DatabaseConfig, limits live.Limits, trace ...pgx.QueryTracer) ([2]*httptest.Server, [2]*pgxpool.Pool) {
 	t.Helper()
 	second, e := platform.Open(ctx, cfg)
+	if e == nil && len(trace) > 0 {
+		second.Close()
+		pc := first.Config()
+		pc.ConnConfig.Tracer = trace[0]
+		second, e = pgxpool.NewWithConfig(ctx, pc)
+	}
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -206,8 +213,24 @@ func testReviewLiveRestriction(t *testing.T, ctx context.Context, operator *pgx.
 	request(1, owner, "PUT", banPath, `{"banned":false,"reason":"Synthetic restricted owner"}`, access.ID(), 403)
 }
 
+type reviewQueryCounter struct{ queries atomic.Int64 }
+
+func (c *reviewQueryCounter) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+	c.queries.Add(1)
+	return ctx
+}
+func (c *reviewQueryCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
 func testReviewLockBenchmark(t *testing.T, ctx context.Context, operator *pgx.Conn, pool *pgxpool.Pool, cfg config.DatabaseConfig, limits live.Limits, creds map[string]access.Credentials, actors []string) {
-	servers, pools := reviewHTTP(t, ctx, pool, cfg, limits)
+	counter := &reviewQueryCounter{}
+	pc := pool.Config()
+	pc.ConnConfig.Tracer = counter
+	measured, e := pgxpool.NewWithConfig(ctx, pc)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer measured.Close()
+	servers, pools := reviewHTTP(t, ctx, measured, cfg, limits, counter)
 	client := &http.Client{Timeout: 30 * time.Second}
 	defer client.CloseIdleConnections()
 	for _, concurrency := range []int{1, 4, 8} {
@@ -218,6 +241,7 @@ func testReviewLockBenchmark(t *testing.T, ctx context.Context, operator *pgx.Co
 				t.Fatal("benchmark warmup", status, e)
 			}
 		}
+		queriesBefore := counter.queries.Load()
 		before := [2]*pgxpool.Stat{pools[0].Stat(), pools[1].Stat()}
 		sampleCtx, cancel := context.WithCancel(ctx)
 		type observation struct {
@@ -301,7 +325,7 @@ func testReviewLockBenchmark(t *testing.T, ctx context.Context, operator *pgx.Co
 			canceled += after.CanceledAcquireCount() - before[i].CanceledAcquireCount()
 		}
 		p95 := durations[int(math.Ceil(.95*float64(n)))-1]
-		t.Logf("SYNTHETIC_LOCK_HTTP n=%d concurrency=%d instances=2 pool_max_each=%d p50_ms=%.2f p95_ms=%.2f p99_ms=%.2f throughput_rps=%.3f errors=%d lock_samples=%d peak_lock_waiters=%d max_observed_lock_wait_ms=%.2f pool_empty_acquires=%d pool_wait_total_ms=%.2f pool_canceled=%d", n, concurrency, cfg.MaxConns, float64(durations[(n-1)/2])/float64(time.Millisecond), float64(p95)/float64(time.Millisecond), float64(durations[n-1])/float64(time.Millisecond), float64(n)/elapsed.Seconds(), failures, o.samples, o.peak, o.maxWait*1000, empty, float64(poolWait)/float64(time.Millisecond), canceled)
+		t.Logf("SYNTHETIC_LOCK_HTTP n=%d concurrency=%d instances=2 pool_max_each=%d p50_ms=%.2f p95_ms=%.2f p99_ms=%.2f throughput_rps=%.3f errors=%d lock_samples=%d peak_lock_waiters=%d max_observed_lock_wait_ms=%.2f pool_empty_acquires=%d pool_wait_total_ms=%.2f pool_canceled=%d queries=%d queries_per_request=%.2f", n, concurrency, cfg.MaxConns, float64(durations[(n-1)/2])/float64(time.Millisecond), float64(p95)/float64(time.Millisecond), float64(durations[n-1])/float64(time.Millisecond), float64(n)/elapsed.Seconds(), failures, o.samples, o.peak, o.maxWait*1000, empty, float64(poolWait)/float64(time.Millisecond), canceled, counter.queries.Load()-queriesBefore, float64(counter.queries.Load()-queriesBefore)/n)
 		// Overload errors are measurements, not an invented latency/SLO assertion.
 		// Warm-up verifies functional access; report failures in every load case.
 		if o.err != nil {

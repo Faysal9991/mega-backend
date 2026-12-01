@@ -87,18 +87,22 @@ type Audit struct {
 	Actor, Target, Action, Reason, Correlation string
 	Fields                                     []string
 }
-type Unit interface {
+type ReadUnit interface {
 	Actor() string
 	Effective() Effective
 	Profile(context.Context, string) (profiles.Profile, error)
-	UpdateProfile(context.Context, string, profiles.Patch) (profiles.Profile, error)
 	User(context.Context, string) (User, error)
 	Private(context.Context, string) (Private, error)
 	Directory(context.Context, string, int) ([]User, error)
 	Roles(context.Context) ([]Role, error)
+	Assignments(context.Context, string) ([]string, error)
+}
+
+type Unit interface {
+	ReadUnit
+	UpdateProfile(context.Context, string, profiles.Patch) (profiles.Profile, error)
 	PutRole(context.Context, Role, bool) error
 	DeleteRole(context.Context, string) error
-	Assignments(context.Context, string) ([]string, error)
 	Assign(context.Context, string, []string) error
 	Restrict(context.Context, string, bool) error
 	Audit(context.Context, Audit) error
@@ -106,6 +110,12 @@ type Unit interface {
 type Repository interface {
 	Within(context.Context, Credentials, string, bool, string, func(Unit) error) error
 }
+
+// ReadRepository is opt-in. Legacy repositories/guards remain exclusive.
+type ReadRepository interface {
+	WithinRead(context.Context, Credentials, string, bool, string, func(ReadUnit) error) error
+}
+
 type Service struct{ repo Repository }
 
 func New(repo Repository) (*Service, error) {
@@ -120,8 +130,18 @@ func (s *Service) within(ctx context.Context, c Credentials, permission string, 
 	}
 	return Safe(s.repo.Within(ctx, c, permission, owner, target, fn))
 }
+func (s *Service) read(ctx context.Context, c Credentials, permission string, owner bool, target string, fn func(ReadUnit) error) error {
+	if target != "" && !ValidID(target) {
+		return Failure(apperror.ValidationFailed)
+	}
+	if r, ok := s.repo.(ReadRepository); ok {
+		return Safe(r.WithinRead(ctx, c, permission, owner, target, fn))
+	}
+	return Safe(s.repo.Within(ctx, c, permission, owner, target, func(u Unit) error { return fn(u) }))
+}
+
 func (s *Service) Profile(ctx context.Context, c Credentials, id string) (out profiles.Profile, err error) {
-	err = s.within(ctx, c, "", false, id, func(u Unit) error {
+	err = s.read(ctx, c, "", false, id, func(u ReadUnit) error {
 		if id == "" {
 			id = u.Actor()
 		}
@@ -135,7 +155,7 @@ func (s *Service) Profile(ctx context.Context, c Credentials, id string) (out pr
 // Permissions preserves the established staff projection; Powers exposes the
 // complete effective capabilities, including implicit public actions.
 func (s *Service) Permissions(ctx context.Context, c Credentials) (out Effective, err error) {
-	err = s.within(ctx, c, "", false, "", func(u Unit) error {
+	err = s.read(ctx, c, "", false, "", func(u ReadUnit) error {
 		out = u.Effective()
 		if !out.Owner {
 			out.Permissions = slices.DeleteFunc(slices.Clone(out.Permissions), func(p string) bool { return p == "room.enter" || p == "packages.purchase" })
@@ -145,18 +165,18 @@ func (s *Service) Permissions(ctx context.Context, c Credentials) (out Effective
 	return
 }
 func (s *Service) User(ctx context.Context, c Credentials, id string) (out User, err error) {
-	err = s.within(ctx, c, UsersRead, false, id, func(u Unit) error { var e error; out, e = u.User(ctx, id); return e })
+	err = s.read(ctx, c, UsersRead, false, id, func(u ReadUnit) error { var e error; out, e = u.User(ctx, id); return e })
 	return
 }
 func (s *Service) Private(ctx context.Context, c Credentials, id string) (out Private, err error) {
-	err = s.within(ctx, c, PrivateRead, false, id, func(u Unit) error { var e error; out, e = u.Private(ctx, id); return e })
+	err = s.read(ctx, c, PrivateRead, false, id, func(u ReadUnit) error { var e error; out, e = u.Private(ctx, id); return e })
 	return
 }
 func (s *Service) Directory(ctx context.Context, c Credentials, cursor string, limit int) (out Page, err error) {
 	if limit < 1 || limit > 100 || cursor != "" && !ValidID(cursor) {
 		return out, Failure(apperror.ValidationFailed)
 	}
-	err = s.within(ctx, c, UsersRead, false, "", func(u Unit) error {
+	err = s.read(ctx, c, UsersRead, false, "", func(u ReadUnit) error {
 		rows, e := u.Directory(ctx, cursor, limit+1)
 		if e != nil {
 			return e
@@ -240,7 +260,7 @@ func (s *Service) SetRestriction(ctx context.Context, c Credentials, id string, 
 	})
 }
 func (s *Service) Roles(ctx context.Context, c Credentials) (out []Role, err error) {
-	err = s.within(ctx, c, "", true, "", func(u Unit) error { var e error; out, e = u.Roles(ctx); return e })
+	err = s.read(ctx, c, "", true, "", func(u ReadUnit) error { var e error; out, e = u.Roles(ctx); return e })
 	return
 }
 func (s *Service) PutRole(ctx context.Context, c Credentials, id, name string, permissions []string, create bool, reason, correlation string) (out Role, err error) {
@@ -286,7 +306,7 @@ func (s *Service) DeleteRole(ctx context.Context, c Credentials, id, reason, cor
 	})
 }
 func (s *Service) Assignments(ctx context.Context, c Credentials, id string) (out []string, err error) {
-	err = s.within(ctx, c, "", true, id, func(u Unit) error { var e error; out, e = u.Assignments(ctx, id); return e })
+	err = s.read(ctx, c, "", true, id, func(u ReadUnit) error { var e error; out, e = u.Assignments(ctx, id); return e })
 	return
 }
 func (s *Service) Assign(ctx context.Context, c Credentials, id string, roles []string, reason, correlation string) error {

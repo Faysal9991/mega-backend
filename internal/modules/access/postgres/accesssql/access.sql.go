@@ -343,6 +343,15 @@ func (q *Queries) LockSecurity(ctx context.Context) error {
 	return err
 }
 
+const lockSecurityShared = `-- name: LockSecurityShared :exec
+SELECT pg_advisory_xact_lock_shared(772341909)
+`
+
+func (q *Queries) LockSecurityShared(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockSecurityShared)
+	return err
+}
+
 const owners = `-- name: Owners :many
 SELECT account_id FROM app.access_owners ORDER BY account_id LIMIT 2
 `

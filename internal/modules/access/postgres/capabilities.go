@@ -140,14 +140,32 @@ func (r *Repository) Powers(ctx context.Context, c access.Credentials, room stri
 	if room != "" && !access.ValidID(room) {
 		return out, access.Failure(apperror.ValidationFailed)
 	}
-	err = r.Authorized(ctx, c, "", false, "", func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
+	err = r.read(ctx, c, "", false, "", func(u *unit) error {
 		var e error
-		out, e = Resolve(ctx, tx, u.Actor(), room)
+		// Keep the fresh clock-sensitive resolution after security row locks;
+		// only the owner list is invariant under this transaction's shared gate.
+		out, e = resolveWithOwners(ctx, u.transaction, u.Actor(), room, u.owners)
 		return e
 	})
 	return
 }
 func (r *Repository) CapabilityPolicy(ctx context.Context, c access.Credentials, in *access.PolicyChange) (out any, err error) {
+	if in == nil {
+		err = r.read(ctx, c, "capabilities.manage", false, "", func(u *unit) error {
+			v, e := accesssql.New(u.transaction).CapabilityPolicy(ctx, u.Actor())
+			if e != nil {
+				return e
+			}
+			var roles map[string][]string
+			if e = json.Unmarshal(v.Roles, &roles); e != nil {
+				return e
+			}
+			out = map[string]any{"policy_id": v.PolicyID, "revision": v.Revision, "roles": roles}
+			return nil
+		})
+		return out, mapError(err)
+	}
+
 	if in != nil {
 		defaults := access.RoomDefaults()
 		if !access.ValidID(in.Previous) || !access.ValidReason(in.Reason) || len(in.Roles) != len(defaults) {
@@ -171,14 +189,6 @@ func (r *Repository) CapabilityPolicy(ctx context.Context, c access.Credentials,
 		v, e := q.CapabilityPolicy(ctx, u.Actor())
 		if e != nil {
 			return e
-		}
-		if in == nil {
-			var roles map[string][]string
-			if e = json.Unmarshal(v.Roles, &roles); e != nil {
-				return e
-			}
-			out = map[string]any{"policy_id": v.PolicyID, "revision": v.Revision, "roles": roles}
-			return nil
 		}
 		if v.PolicyID != in.Previous {
 			return access.Failure(apperror.Conflict)

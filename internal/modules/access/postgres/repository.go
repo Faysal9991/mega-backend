@@ -45,6 +45,7 @@ type unit struct {
 	actor              string
 	effective          access.Effective
 	owners             []string
+	readOnly           bool
 	privilegedMutation bool
 	auditWritten       bool
 }
@@ -63,6 +64,11 @@ func mapError(e error) error {
 	return access.Safe(e)
 }
 func (r *Repository) Within(ctx context.Context, c access.Credentials, permission string, owner bool, target string, fn func(access.Unit) error) error {
+	return r.within(ctx, c, permission, owner, target, false, fn)
+}
+
+// within chooses the lock once, before any authoritative reads. No upgrade.
+func (r *Repository) within(ctx context.Context, c access.Credentials, permission string, owner bool, target string, readOnly bool, fn func(access.Unit) error) error {
 	if fn == nil {
 		return access.Failure(apperror.ServiceUnavailable)
 	}
@@ -88,14 +94,30 @@ func (r *Repository) Within(ctx context.Context, c access.Credentials, permissio
 	if attempts > 120 {
 		return access.Failure(apperror.RateLimited)
 	}
-	e = r.transactions.Within(ctx, pgx.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	options := pgx.TxOptions{}
+	if readOnly {
+		options.IsoLevel = pgx.ReadCommitted
+	}
+	e = r.transactions.Within(ctx, options, func(ctx context.Context, tx pgx.Tx) error {
 		q := accesssql.New(tx)
-		if e := q.LockSecurity(ctx); e != nil {
-			return e
+		var lockError error
+		if readOnly {
+			lockError = q.LockSecurityShared(ctx)
+		} else {
+			lockError = q.LockSecurity(ctx)
+		}
+		if lockError != nil {
+			return lockError
 		}
 		security := identitypg.BindSecurity(tx)
-		if e := security.Installation(ctx, c.Installation); e != nil {
-			return e
+		var installationError error
+		if readOnly {
+			installationError = security.ReadInstallation(ctx, c.Installation)
+		} else {
+			installationError = security.Installation(ctx, c.Installation)
+		}
+		if installationError != nil {
+			return installationError
 		}
 		actual, e := security.Access(ctx, identity.Digest(c.Access), c.Installation)
 		if e != nil {
@@ -124,8 +146,14 @@ func (r *Repository) Within(ctx context.Context, c access.Credentials, permissio
 		}
 		slices.Sort(ids)
 		for _, id := range ids {
-			if _, e := security.Account(ctx, id); e != nil {
-				return e
+			if readOnly {
+				if _, e := security.ReadAccount(ctx, id); e != nil {
+					return e
+				}
+			} else {
+				if _, e := security.Account(ctx, id); e != nil {
+					return e
+				}
 			}
 		}
 		if _, e := security.Access(ctx, identity.Digest(c.Access), c.Installation); e != nil {
@@ -134,7 +162,7 @@ func (r *Repository) Within(ctx context.Context, c access.Credentials, permissio
 			}
 			return e
 		}
-		u := &unit{transaction: tx, q: q, security: security, profiles: profilepg.Bind(tx), actor: actual.Account.ID, effective: effective, owners: owners}
+		u := &unit{readOnly: readOnly, transaction: tx, q: q, security: security, profiles: profilepg.Bind(tx), actor: actual.Account.ID, effective: effective, owners: owners}
 		if e := fn(u); e != nil {
 			return e
 		}
@@ -151,6 +179,10 @@ func (u *unit) Profile(ctx context.Context, id string) (profiles.Profile, error)
 	return u.profiles.Read(ctx, id)
 }
 func (u *unit) UpdateProfile(ctx context.Context, id string, p profiles.Patch) (profiles.Profile, error) {
+	if u.readOnly {
+		return profiles.Profile{}, access.Failure(apperror.Forbidden)
+	}
+
 	if id != u.actor {
 		if e := u.require(access.ProfileUpdate); e != nil {
 			return profiles.Profile{}, e
@@ -210,6 +242,10 @@ func (u *unit) Roles(ctx context.Context) ([]access.Role, error) {
 	return out, nil
 }
 func (u *unit) PutRole(ctx context.Context, r access.Role, create bool) error {
+	if u.readOnly {
+		return access.Failure(apperror.Forbidden)
+	}
+
 	u.privilegedMutation = true
 	if !u.effective.Owner {
 		return access.Failure(apperror.Forbidden)
@@ -247,6 +283,10 @@ func (u *unit) PutRole(ctx context.Context, r access.Role, create bool) error {
 	return nil
 }
 func (u *unit) DeleteRole(ctx context.Context, id string) error {
+	if u.readOnly {
+		return access.Failure(apperror.Forbidden)
+	}
+
 	u.privilegedMutation = true
 	if !u.effective.Owner {
 		return access.Failure(apperror.Forbidden)
@@ -268,6 +308,10 @@ func (u *unit) Assignments(ctx context.Context, id string) ([]string, error) {
 	return rows, nil
 }
 func (u *unit) Assign(ctx context.Context, id string, roles []string) error {
+	if u.readOnly {
+		return access.Failure(apperror.Forbidden)
+	}
+
 	u.privilegedMutation = true
 	if !u.effective.Owner {
 		return access.Failure(apperror.Forbidden)
@@ -289,6 +333,10 @@ func (u *unit) Assign(ctx context.Context, id string, roles []string) error {
 	return nil
 }
 func (u *unit) Restrict(ctx context.Context, id string, restricted bool) error {
+	if u.readOnly {
+		return access.Failure(apperror.Forbidden)
+	}
+
 	u.privilegedMutation = true
 	if e := u.require(access.Restrict); e != nil {
 		return e
@@ -306,6 +354,10 @@ func newID() string {
 	return hex.EncodeToString(b[:])
 }
 func (u *unit) Audit(ctx context.Context, a access.Audit) error {
+	if u.readOnly {
+		return access.Failure(apperror.Forbidden)
+	}
+
 	if a.Actor != u.actor {
 		return access.Failure(apperror.Forbidden)
 	}
