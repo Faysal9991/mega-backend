@@ -136,7 +136,7 @@ func (q *Queries) AssetReferenced(ctx context.Context, assetID string) (pgtype.B
 
 const claim = `-- name: Claim :one
 UPDATE app.delivery_outbox SET state='running',attempts=attempts+1,lease_id=$1,lease_until=clock_timestamp()+interval '60 seconds',updated_at=clock_timestamp()
-WHERE id=(SELECT id FROM app.delivery_outbox WHERE topic=ANY($2::text[]) AND available_at<=clock_timestamp() AND attempts<10 AND (state='pending' OR state='running' AND lease_until<clock_timestamp()) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 1)
+WHERE id=(SELECT candidate.id FROM app.delivery_outbox candidate WHERE candidate.topic=ANY($2::text[]) AND candidate.available_at<=clock_timestamp() AND candidate.attempts<10 AND (candidate.state='pending' OR candidate.state='running' AND candidate.lease_until<clock_timestamp()) AND (candidate.topic<>'room_comment' OR NOT EXISTS(SELECT 1 FROM app.delivery_outbox prior JOIN app.live_comment_events earlier ON earlier.id=prior.aggregate_id JOIN app.live_comment_events current ON current.id=candidate.aggregate_id WHERE prior.topic='room_comment' AND prior.state IN('pending','running') AND earlier.room_id=current.room_id AND earlier.session_id=current.session_id AND earlier.sequence<current.sequence)) ORDER BY candidate.available_at,candidate.id FOR UPDATE OF candidate SKIP LOCKED LIMIT 1)
 RETURNING id,topic,aggregate_id,payload,attempts,lease_id
 `
 
@@ -440,6 +440,15 @@ func (q *Queries) Enqueue(ctx context.Context, arg EnqueueParams) error {
 		arg.AvailableAt,
 		arg.Payload,
 	)
+	return err
+}
+
+const expireCommentOutbox = `-- name: ExpireCommentOutbox :exec
+UPDATE app.delivery_outbox SET state='skipped',error_code='EVENT_EXPIRED',lease_until=NULL WHERE id IN(SELECT id FROM app.delivery_outbox WHERE topic='room_comment' AND created_at<statement_timestamp()-interval '24 hours' AND (state='pending' OR state='running' AND lease_until<statement_timestamp()) ORDER BY created_at LIMIT 1000)
+`
+
+func (q *Queries) ExpireCommentOutbox(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, expireCommentOutbox)
 	return err
 }
 
@@ -893,12 +902,30 @@ func (q *Queries) Preferences(ctx context.Context, accountID string) (AppNotific
 	return i, err
 }
 
+const pruneCommentOutbox = `-- name: PruneCommentOutbox :exec
+SELECT app.prune_expired_comment_outbox(NULL,1000)
+`
+
+func (q *Queries) PruneCommentOutbox(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, pruneCommentOutbox)
+	return err
+}
+
 const pruneRevokedBindings = `-- name: PruneRevokedBindings :exec
 DELETE FROM app.push_devices d WHERE d.account_id=$1 AND NOT EXISTS(SELECT 1 FROM app.identity_sessions s WHERE s.id=d.session_id AND NOT s.revoked AND s.expires_at>clock_timestamp())
 `
 
 func (q *Queries) PruneRevokedBindings(ctx context.Context, accountID string) error {
 	_, err := q.db.Exec(ctx, pruneRevokedBindings, accountID)
+	return err
+}
+
+const pruneRoomCommentOutbox = `-- name: PruneRoomCommentOutbox :exec
+SELECT app.prune_expired_comment_outbox($1,10000)
+`
+
+func (q *Queries) PruneRoomCommentOutbox(ctx context.Context, targetRoom string) error {
+	_, err := q.db.Exec(ctx, pruneRoomCommentOutbox, targetRoom)
 	return err
 }
 
@@ -995,7 +1022,7 @@ func (q *Queries) QueuePush(ctx context.Context, id string) error {
 }
 
 const ready = `-- name: Ready :one
-SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
+SELECT to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
 `
 
 func (q *Queries) Ready(ctx context.Context) (pgtype.Bool, error) {

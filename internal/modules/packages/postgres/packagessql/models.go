@@ -314,6 +314,40 @@ type AppLiveCommand struct {
 	Result      []byte
 }
 
+type AppLiveCommentCommand struct {
+	ActorID     string
+	RoomID      string
+	SessionID   string
+	Key         string
+	Fingerprint string
+	Result      []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+type AppLiveCommentEvent struct {
+	ID        string
+	RoomID    string
+	SessionID string
+	Sequence  int64
+	Kind      string
+	SenderID  string
+	CommentID pgtype.Text
+	TargetID  string
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppLiveCommentMute struct {
+	RoomID    string
+	SessionID string
+	AccountID string
+}
+
+type AppLiveCommentStream struct {
+	RoomID    string
+	SessionID string
+	Revision  int64
+}
+
 type AppLiveDiscoveryHead struct {
 	Singleton bool
 	Revision  int64
@@ -440,6 +474,20 @@ type AppLiveRoom struct {
 	LockActorID   pgtype.Text
 	LockChangedAt pgtype.Timestamptz
 	LockRevision  int64
+}
+
+type AppLiveRoomComment struct {
+	ID        string
+	RoomID    string
+	SessionID string
+	SenderID  string
+	Body      string
+	Visuals   []byte
+	Deleted   bool
+	EventID   string
+	Sequence  int64
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 type AppNotification struct {

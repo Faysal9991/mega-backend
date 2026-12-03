@@ -4967,7 +4967,9 @@
                 "benefit.entrance",
                 "packages.purchase",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             }
           },
@@ -5033,7 +5035,9 @@
                 "benefit.entrance",
                 "packages.purchase",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 45,
@@ -5112,7 +5116,9 @@
                 "benefit.entrance",
                 "packages.purchase",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             }
           }
@@ -5188,7 +5194,9 @@
                 "benefit.entrance",
                 "packages.purchase",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             }
           },

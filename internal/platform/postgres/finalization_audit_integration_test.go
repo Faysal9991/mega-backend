@@ -36,7 +36,15 @@ func TestIntegrationFinalizationAudit(t *testing.T) {
 		t.Fatal(safeFailure("read-only audit", e))
 	}
 	defer tx.Rollback(context.Background())
-	for _, name := range []string{"wallet_accounts", "economy_policies", "economy_commands", "wallet_operations", "wallet_entries", "wallet_withdrawals", "wallet_withdrawal_events", "room_gifts", "package_purchases", "package_profit", "package_financial_policies", "identity_accounts", "profiles", "package_catalog", "package_visual_versions", "package_admin_grants", "package_grant_operations", "delivery_assets", "live_rooms"} {
+	names := []string{"wallet_accounts", "economy_policies", "economy_commands", "wallet_operations", "wallet_entries", "wallet_withdrawals", "wallet_withdrawal_events", "room_gifts", "package_purchases", "package_profit", "package_financial_policies", "identity_accounts", "profiles", "package_catalog", "package_visual_versions", "package_admin_grants", "package_grant_operations", "delivery_assets", "live_rooms"}
+	var commentsInstalled bool
+	if e = tx.QueryRow(ctx, "SELECT to_regclass('app.live_comment_events') IS NOT NULL").Scan(&commentsInstalled); e != nil {
+		t.Fatal(safeFailure("comment schema audit", e))
+	}
+	if commentsInstalled {
+		names = append(names, "live_comment_streams", "live_room_comments", "live_comment_events", "live_comment_commands", "live_comment_mutes")
+	}
+	for _, name := range names {
 		rows, e := tx.Query(ctx, "SELECT to_jsonb(t)::text FROM app."+name+" t ORDER BY to_jsonb(t)::text LIMIT 10001")
 		if e != nil {
 			t.Fatal(safeFailure("bounded audit read", e))

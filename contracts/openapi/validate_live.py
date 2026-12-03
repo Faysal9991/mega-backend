@@ -56,3 +56,9 @@ for action in ('lock','unlock'):
 for invalid in ({'required':True,'grace_seconds':-1,'action':'warn'}, {'required':True,'grace_seconds':301,'action':'warn'}, {'required':True,'grace_seconds':30,'action':'mute'}, {'grace_seconds':30,'action':'warn'}):
     assert not check('MediaRequirement').is_valid(invalid)
 print('Room admission lock, protected media policy and own warning status: PASS')
+
+for fixture in json.loads((root/'fixtures/room_comments.json').read_text()):check(fixture['schema']).validate(fixture['body'])
+base={'session_id':'a'*32,'text':'বাংলা 🙂'}
+for bad in (dict(base,actor_id='b'*32),dict(base,visuals=[]),dict(base,text=None),dict(base,text='x'*401),dict(base,text='x\nspam')):assert not check('CommentSubmit').is_valid(bad)
+assert not check('CommentMute').is_valid({'session_id':'a'*32,'reason':'missing decision'})
+print('Comment requests/events, Unicode bounds, strict styling and SVGA references PASS')

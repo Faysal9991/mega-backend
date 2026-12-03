@@ -54,6 +54,23 @@ func LoadLive(lookup LookupEnv) (LiveConfig, error) {
 			*v.dst = n
 		}
 	}
+	out.Limits.CommentBurst, out.Limits.CommentPerMinute = 5, 30
+	for _, v := range []struct {
+		name string
+		dst  *int
+	}{{"LIVE_COMMENT_BURST", &out.Limits.CommentBurst}, {"LIVE_COMMENT_PER_MINUTE", &out.Limits.CommentPerMinute}} {
+		if raw, ok := lookup(v.name); ok {
+			n, e := strconv.Atoi(raw)
+			if e != nil || n < 1 || n > 1000 {
+				return out, invalid(v.name, "must be1–1000")
+			}
+			*v.dst = n
+		}
+	}
+	if out.Limits.CommentBurst > 100 || out.Limits.CommentPerMinute < out.Limits.CommentBurst {
+		return out, invalid("LIVE_COMMENT_BURST", "invalid burst/minute relationship")
+	}
+
 	for _, v := range []struct {
 		name string
 		dst  *bool
@@ -78,6 +95,7 @@ func LoadLive(lookup LookupEnv) (LiveConfig, error) {
 }
 
 type LiveLimits struct {
+	CommentBurst, CommentPerMinute      int
 	Capacity, Seats                     int
 	TokenTTL, ProviderTimeout, EventAge time.Duration
 	DatabaseTimeout                     time.Duration

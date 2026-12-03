@@ -27,7 +27,7 @@ func TestIntegrationPackageVisualSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 16 {
+	if v, e := m.Version(ctx); e != nil || v != 18 {
 		t.Fatal("schema16", e)
 	}
 	const fixture = "b1b01500000000000000000000000001"
@@ -101,7 +101,7 @@ func TestIntegrationUnusedPackageVisualUpgrade(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent15", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 16 {
+	if v, e := m.Version(ctx); e != nil || v != 18 {
 		t.Fatal("latest version", e)
 	}
 	var indexed bool
@@ -153,6 +153,9 @@ func TestIntegrationSVGASchema(t *testing.T) {
 	}
 	if v, e := m.Version(ctx); e != nil || v != 16 {
 		t.Fatal("retained schema16 lost", e)
+	}
+	if e = m.Up(ctx); e != nil {
+		t.Fatal("restore latest", e)
 	}
 	var permitted bool
 	if e = m.db.QueryRowContext(ctx, "SELECT has_column_privilege('biho_live_test_app','app.delivery_assets','processing_profile','UPDATE') AND has_column_privilege('biho_live_test_app','app.delivery_assets','overlay_eligible','UPDATE')").Scan(&permitted); e != nil || !permitted {

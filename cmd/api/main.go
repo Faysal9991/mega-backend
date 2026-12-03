@@ -76,7 +76,7 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 		}
 
 		var source agency.ActivitySource
-		limits := live.Limits{DatabaseTimeout: liveConfig.Limits.DatabaseTimeout, Capacity: liveConfig.Limits.Capacity, Seats: liveConfig.Limits.Seats, TokenTTL: liveConfig.Limits.TokenTTL, ProviderTimeout: liveConfig.Limits.ProviderTimeout, EventAge: liveConfig.Limits.EventAge, Compatibility: live.Compatibility(liveConfig.Limits.Compatibility)}
+		limits := live.Limits{Comments: live.CommentLimits{Burst: liveConfig.Limits.CommentBurst, PerMinute: liveConfig.Limits.CommentPerMinute}, DatabaseTimeout: liveConfig.Limits.DatabaseTimeout, Capacity: liveConfig.Limits.Capacity, Seats: liveConfig.Limits.Seats, TokenTTL: liveConfig.Limits.TokenTTL, ProviderTimeout: liveConfig.Limits.ProviderTimeout, EventAge: liveConfig.Limits.EventAge, Compatibility: live.Compatibility(liveConfig.Limits.Compatibility)}
 		liveRepo, err := livepg.New(pool, limits)
 		if err != nil {
 			pool.Close()

@@ -33,3 +33,9 @@ func Notify(ctx context.Context, db deliverysql.DBTX, account, kind, reference s
 	}
 	return q.QueuePush(ctx, id)
 }
+
+// PruneExpiredComments applies only the comment stream's explicit24h retention,
+// never gifts, financial effects or an active provider lease.
+func PruneExpiredComments(ctx context.Context, db deliverysql.DBTX, room string) error {
+	return deliverysql.New(db).PruneRoomCommentOutbox(ctx, room)
+}

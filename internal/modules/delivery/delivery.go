@@ -157,6 +157,9 @@ type Push struct{ Token, Kind, EventID, Template string }
 type PushProvider interface {
 	Send(context.Context, Push) error
 }
+type CommentProvider interface {
+	SendComment(context.Context, string, []byte) error
+}
 type RoomProvider interface {
 	SendGift(context.Context, string, []byte) error
 }

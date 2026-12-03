@@ -134,3 +134,15 @@ Active explicit global benefit.badge/benefit.entrance denies suppress those
 effective visual categories under existing protected-owner precedence. Package
 visual metadata cannot bypass those same premium-power restrictions. ADR0019
 changes format validation only; no new staff permission is introduced.
+
+
+Live Comments (ADR0020, owner-approved2026-12-03): `room.comment.mute` and
+`room.comment.delete` are dedicated, non-package-safe and absent from every staff
+role preset, including Room Admin and Global Moderator. Assign/revoke through
+existing trusted capability administration. Protected App Owner authority and
+target hierarchy remain. Every mutation and retry resolves current scoped power
+and global live ban. Comment mute changes only room/session text-posting ability;
+delete creates an audited tombstone without kicks/bans. Microphone mute never
+suppresses text. Active nonhidden members with current entry authority may submit
+and read recent same-session history; muted members may read. No caller style
+or arbitrary LiveKit data proves package or comment authority.

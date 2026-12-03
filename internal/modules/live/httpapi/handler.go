@@ -147,6 +147,10 @@ type reason struct {
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	r.Post("/rooms/{id}/comments", h.commentCommand("comment.created"))
+	r.Get("/rooms/{id}/comments", h.commentHistory)
+	r.Delete("/rooms/{id}/comments/{target}", h.commentCommand("comment.deleted"))
+	r.Put("/rooms/{id}/comment-mutes/{target}", h.commentCommand("comment.muted"))
 	r.Get("/admin/live-policies", h.read("policy", false))
 	r.Post("/admin/live-policies", h.command("policy.publish"))
 	r.Get("/agencies/{id}", h.read("agency", false))

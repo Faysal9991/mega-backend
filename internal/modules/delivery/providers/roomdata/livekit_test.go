@@ -13,6 +13,11 @@ import (
 )
 
 func TestServerOnlyBoundedGiftData(t *testing.T) {
+	for _, topic := range []string{"room.gift.v1", "biho.room.comment.v1"} {
+		t.Run(topic, func(t *testing.T) { testRoomData(t, topic) })
+	}
+}
+func testRoomData(t *testing.T, topic string) {
 	called := false
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		called = true
@@ -24,7 +29,7 @@ func TestServerOnlyBoundedGiftData(t *testing.T) {
 		if e = proto.Unmarshal(b, &request); e != nil {
 			t.Error(e)
 		}
-		if request.Room != "immutable-session" || request.Kind != livekit.DataPacket_RELIABLE || request.GetTopic() != "room.gift.v1" || string(request.Data) != `{"event_id":"synthetic"}` {
+		if request.Room != "immutable-session" || request.Kind != livekit.DataPacket_RELIABLE || request.GetTopic() != topic || string(request.Data) != `{"event_id":"synthetic"}` {
 			t.Error("unsafe data projection")
 		}
 		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
@@ -36,16 +41,20 @@ func TestServerOnlyBoundedGiftData(t *testing.T) {
 	}))
 	defer server.Close()
 	p := NewLiveKit(server.URL, "synthetic-key", "synthetic-server-secret-for-unit-test")
-	if e := p.SendGift(context.Background(), "immutable-session", []byte(`{"event_id":"synthetic"}`)); e != nil || !called {
+	send := p.SendGift
+	if topic == "biho.room.comment.v1" {
+		send = p.SendComment
+	}
+	if e := send(context.Background(), "immutable-session", []byte(`{"event_id":"synthetic"}`)); e != nil || !called {
 		t.Fatal("SDK data send", e)
 	}
 	called = false
-	if e := p.SendGift(context.Background(), "s", make([]byte, 4097)); e == nil || called {
+	if e := send(context.Background(), "s", make([]byte, 4097)); e == nil || called {
 		t.Fatal("payload bound")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if e := p.SendGift(ctx, "s", []byte("{}")); e == nil {
+	if e := send(ctx, "s", []byte("{}")); e == nil {
 		t.Fatal("cancellation ignored")
 	}
 }

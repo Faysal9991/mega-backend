@@ -284,3 +284,15 @@ existing adapter passed an opt-in authenticated create/readback/empty snapshot/
 close/idempotence smoke test with exact synthetic-room cleanup. No media track,
 trusted collector, Redis/configuration or Garage acceptance is implied; details
 and secret-handling checks are in the same package verification report.
+
+
+## Owner-authorized Live Room Comments — 2026-12-03
+
+Baseline3976374, prior batch committed separately and clean at start. Implement
+only focused Live comments, dedicated default-deny moderation, current package
+visual references, bounded history/tombstones and existing Delivery/LiveKit
+publication. Plan ROOM_COMMENTS_PLAN.md; decision ADR0020; actual acceptance in
+ROOM_COMMENTS_VERIFICATION.md. Migrations17–18 only; no changes to1–16. Existing
+room/admin/Moderator presets, microphone mute, Wallet and continuity rules remain.
+No commit/push/deploy or infrastructure/UI/socket expansion. Independent review
+pending; unresolved prior availability/provider gates remain visible.

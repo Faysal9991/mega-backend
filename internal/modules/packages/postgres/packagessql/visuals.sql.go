@@ -60,6 +60,60 @@ func (q *Queries) EffectiveVisuals(ctx context.Context, accountID string) ([]str
 	return items, nil
 }
 
+const effectiveVisualsBatch = `-- name: EffectiveVisualsBatch :many
+WITH terms AS MATERIALIZED (
+ SELECT e.account_id,e.package_id,max(e.expires_at) AS active_until FROM app.package_entitlements e
+ WHERE e.account_id=ANY($1::text[]) AND e.starts_at<=statement_timestamp() AND e.expires_at>statement_timestamp()
+ AND NOT EXISTS(SELECT 1 FROM app.package_revocations r WHERE r.entitlement_id=e.id)
+ GROUP BY e.account_id,e.package_id
+), eligible AS (
+ SELECT terms.account_id,p.id,h.version_id,v.priority,v.bubble_color,terms.active_until FROM terms
+ JOIN app.package_catalog p ON p.id=terms.package_id
+ JOIN app.package_versions c ON c.id=p.current_version AND c.active
+ JOIN app.package_visual_heads h ON h.package_id=p.id JOIN app.package_visual_versions v ON v.id=h.version_id
+ WHERE EXISTS(SELECT 1 FROM app.identity_accounts a WHERE a.id=terms.account_id AND a.status='active')
+), choices AS (
+ SELECT e.account_id,e.id,e.version_id,e.priority,a.category,a.asset_id,e.bubble_color,e.active_until FROM eligible e JOIN app.package_visual_assets a ON a.version_id=e.version_id
+ UNION ALL SELECT account_id,id,version_id,priority,'bubble_color','',bubble_color,active_until FROM eligible WHERE bubble_color<>''
+), chosen AS (
+ SELECT DISTINCT ON(c.account_id,c.category) c.account_id, c.id, c.version_id, c.priority, c.category, c.asset_id, c.bubble_color, c.active_until FROM choices c LEFT JOIN app.delivery_assets a ON a.id=c.asset_id
+ WHERE (c.category='bubble_color' OR a.state='ready')
+ AND (c.category NOT IN('badge','entrance') OR EXISTS(SELECT 1 FROM app.access_owners owner WHERE owner.account_id=c.account_id) OR NOT EXISTS(SELECT 1 FROM app.access_overrides override WHERE override.account_id=c.account_id AND override.room_id='' AND override.action=CASE c.category WHEN 'badge' THEN 'benefit.badge' ELSE 'benefit.entrance' END AND NOT override.allowed AND override.expires_at>statement_timestamp()))
+ ORDER BY c.account_id,c.category,c.priority DESC,c.id ASC
+)
+SELECT c.account_id,jsonb_build_object('category',c.category,'package_id',c.id,'visual_version_id',c.version_id,'priority',c.priority,'valid_until',to_char(c.active_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+ 'bubble_color',CASE WHEN c.category='bubble_color' THEN c.bubble_color ELSE '' END,
+ 'asset_id',c.asset_id,'asset_version',COALESCE(a.id,''),'format',COALESCE(a.format,'color'),'processing_profile',COALESCE(a.processing_profile,''),'fps',COALESCE(a.fps,0),'embedded_images',COALESCE(a.embedded_images,0),'decoded_pixels',COALESCE(a.decoded_pixels,0),'overlay_eligible',COALESCE(a.overlay_eligible,false),
+ 'url',COALESCE(a.public_url,''),'thumbnail_url',CASE WHEN a.public_url<>'' AND a.approved_key<>'' AND a.thumbnail_key<>'' AND right(a.public_url,length(a.approved_key))=a.approved_key THEN left(a.public_url,length(a.public_url)-length(a.approved_key))||a.thumbnail_key ELSE '' END,'width',COALESCE(a.width,0),'height',COALESCE(a.height,0),
+ 'frame_count',COALESCE(a.frame_count,0),'duration_ms',COALESCE(a.duration_ms,0),'transparent',COALESCE(a.transparent,false))::text AS visual
+FROM chosen c LEFT JOIN app.delivery_assets a ON a.id=c.asset_id ORDER BY c.account_id,c.category
+`
+
+type EffectiveVisualsBatchRow struct {
+	AccountID string
+	Visual    string
+}
+
+func (q *Queries) EffectiveVisualsBatch(ctx context.Context, accountIds []string) ([]EffectiveVisualsBatchRow, error) {
+	rows, err := q.db.Query(ctx, effectiveVisualsBatch, accountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EffectiveVisualsBatchRow{}
+	for rows.Next() {
+		var i EffectiveVisualsBatchRow
+		if err := rows.Scan(&i.AccountID, &i.Visual); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const entitlementSource = `-- name: EntitlementSource :one
 SELECT source FROM app.package_entitlements WHERE id=$1
 `

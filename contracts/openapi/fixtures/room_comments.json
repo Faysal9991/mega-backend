@@ -1,0 +1,56 @@
+[
+  {
+    "schema": "CommentSubmit",
+    "body": {
+      "session_id": "cccccccccccccccccccccccccccccccc",
+      "text": "বাংলা 🙂"
+    }
+  },
+  {
+    "schema": "CommentMute",
+    "body": {
+      "session_id": "cccccccccccccccccccccccccccccccc",
+      "muted": false,
+      "reason": "Approved review"
+    }
+  },
+  {
+    "schema": "CommentModerate",
+    "body": {
+      "session_id": "cccccccccccccccccccccccccccccccc",
+      "reason": "Approved review"
+    }
+  },
+  {
+    "schema": "CommentEvent",
+    "body": {
+      "version": 1,
+      "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "room_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "session_id": "cccccccccccccccccccccccccccccccc",
+      "sequence": "9007199254740993",
+      "kind": "comment.created",
+      "sender_id": "dddddddddddddddddddddddddddddddd",
+      "server_timestamp": "2026-12-03T00:00:00Z",
+      "comment_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "text": "বাংলা 👨‍👩‍👧‍👦",
+      "visuals": [
+        {
+          "category": "comment_frame",
+          "asset_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "asset_version": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "format": "svga",
+          "processing_profile": "svga-2x-bitmap-v1",
+          "width": 16,
+          "height": 16,
+          "frame_count": 3,
+          "fps": 10,
+          "duration_ms": 300,
+          "transparent": true,
+          "overlay_eligible": true,
+          "valid_until": "2026-12-04T00:00:00Z"
+        }
+      ]
+    }
+  }
+]

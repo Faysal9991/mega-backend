@@ -4555,7 +4555,9 @@
                 "room.settings.update",
                 "room.moderation_history.read",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 32,
@@ -4584,7 +4586,9 @@
                 "room.settings.update",
                 "room.moderation_history.read",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 32,
@@ -4613,7 +4617,9 @@
                 "room.settings.update",
                 "room.moderation_history.read",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 32,
@@ -4642,7 +4648,9 @@
                 "room.settings.update",
                 "room.moderation_history.read",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 32,
@@ -4671,7 +4679,9 @@
                 "room.settings.update",
                 "room.moderation_history.read",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 32,
@@ -4789,7 +4799,9 @@
               "benefit.entrance",
               "packages.purchase",
               "room.lock",
-              "room.unlock"
+              "room.unlock",
+              "room.comment.mute",
+              "room.comment.delete"
             ]
           },
           "room_id": {
@@ -4931,7 +4943,9 @@
                     "benefit.entrance",
                     "packages.purchase",
                     "room.lock",
-                    "room.unlock"
+                    "room.unlock",
+                    "room.comment.mute",
+                    "room.comment.delete"
                   ]
                 },
                 "package_safe": {
@@ -4995,7 +5009,9 @@
                 "benefit.entrance",
                 "packages.purchase",
                 "room.lock",
-                "room.unlock"
+                "room.unlock",
+                "room.comment.mute",
+                "room.comment.delete"
               ]
             },
             "maxItems": 45

@@ -52,6 +52,7 @@ func (p Compatibility) Allows(host, room string) bool {
 }
 
 type Limits struct {
+	Comments                            CommentLimits
 	Capacity, Seats                     int
 	TokenTTL, ProviderTimeout, EventAge time.Duration
 	DatabaseTimeout                     time.Duration
@@ -60,6 +61,9 @@ type Limits struct {
 }
 
 func (p Limits) Validate() error {
+	if !p.Comments.Valid() {
+		return errors.New("live: invalid comment limits")
+	}
 	if p.Safety != nil && !p.Safety.Valid() {
 		return errors.New("live: invalid safety policy")
 	}

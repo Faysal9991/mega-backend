@@ -1,5 +1,5 @@
 -- name: Ready :one
-SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
+SELECT to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
 -- name: Clock :one
 SELECT clock_timestamp()::timestamptz AS now;
 -- name: Command :one
@@ -10,7 +10,7 @@ INSERT INTO app.delivery_commands(actor_id,kind,key,fingerprint,result) VALUES($
 INSERT INTO app.delivery_outbox(id,topic,aggregate_id,payload,available_at) VALUES($1,$2,$3,sqlc.arg(payload)::text::jsonb,$4) ON CONFLICT(topic,aggregate_id) DO NOTHING;
 -- name: Claim :one
 UPDATE app.delivery_outbox SET state='running',attempts=attempts+1,lease_id=$1,lease_until=clock_timestamp()+interval '60 seconds',updated_at=clock_timestamp()
-WHERE id=(SELECT id FROM app.delivery_outbox WHERE topic=ANY($2::text[]) AND available_at<=clock_timestamp() AND attempts<10 AND (state='pending' OR state='running' AND lease_until<clock_timestamp()) ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 1)
+WHERE id=(SELECT candidate.id FROM app.delivery_outbox candidate WHERE candidate.topic=ANY($2::text[]) AND candidate.available_at<=clock_timestamp() AND candidate.attempts<10 AND (candidate.state='pending' OR candidate.state='running' AND candidate.lease_until<clock_timestamp()) AND (candidate.topic<>'room_comment' OR NOT EXISTS(SELECT 1 FROM app.delivery_outbox prior JOIN app.live_comment_events earlier ON earlier.id=prior.aggregate_id JOIN app.live_comment_events current ON current.id=candidate.aggregate_id WHERE prior.topic='room_comment' AND prior.state IN('pending','running') AND earlier.room_id=current.room_id AND earlier.session_id=current.session_id AND earlier.sequence<current.sequence)) ORDER BY candidate.available_at,candidate.id FOR UPDATE OF candidate SKIP LOCKED LIMIT 1)
 RETURNING id,topic,aggregate_id,payload,attempts,lease_id;
 -- name: Ack :execrows
 UPDATE app.delivery_outbox SET state=$3,error_code=$4,available_at=clock_timestamp()+make_interval(secs=>sqlc.arg(delay_seconds)::integer),lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='running';
@@ -123,3 +123,9 @@ DELETE FROM app.push_devices d USING app.identity_sessions s,app.identity_accoun
 
 -- name: MediaPackageExists :one
 SELECT id FROM app.package_catalog WHERE id=$1;
+-- name: PruneRoomCommentOutbox :exec
+SELECT app.prune_expired_comment_outbox($1,10000);
+-- name: ExpireCommentOutbox :exec
+UPDATE app.delivery_outbox SET state='skipped',error_code='EVENT_EXPIRED',lease_until=NULL WHERE id IN(SELECT id FROM app.delivery_outbox WHERE topic='room_comment' AND created_at<statement_timestamp()-interval '24 hours' AND (state='pending' OR state='running' AND lease_until<statement_timestamp()) ORDER BY created_at LIMIT 1000);
+-- name: PruneCommentOutbox :exec
+SELECT app.prune_expired_comment_outbox(NULL,1000);

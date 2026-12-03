@@ -14,6 +14,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/access/postgres/accesssql"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres/deliverysql"
+	"github.com/Faysal9991/mega-backend/internal/modules/live/postgres/livesql"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -45,6 +46,9 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 	topics := []string{}
 	if d.Rooms != nil {
 		topics = append(topics, "gift")
+		if _, ok := d.Rooms.(delivery.CommentProvider); ok {
+			topics = append(topics, "room_comment")
+		}
 	}
 	if d.Push != nil {
 		topics = append(topics, "push")
@@ -142,6 +146,8 @@ func (d *Dispatcher) Step(ctx context.Context, topics []string) (bool, error) {
 func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (string, string, error) {
 	q := deliverysql.New(d.Repo.pool)
 	switch job.Topic {
+	case "room_comment":
+		return d.deliverComment(ctx, job)
 	case "gift":
 		var event struct {
 			Room    string `json:"room_id"`
@@ -284,6 +290,19 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 
 // Maintenance is bounded and does not scan global tokens in application memory.
 func (d *Dispatcher) Maintenance(ctx context.Context) error {
+	outbox := deliverysql.New(d.Repo.pool)
+	if e := outbox.ExpireCommentOutbox(ctx); e != nil {
+		return safe(e)
+	}
+	if e := outbox.PruneCommentOutbox(ctx); e != nil {
+		return safe(e)
+	}
+	comments := livesql.New(d.Repo.pool)
+	for _, prune := range []func(context.Context) error{comments.CommentMaintenanceEvents, comments.CommentMaintenanceRows, comments.CommentMaintenanceCommands, comments.CommentMaintenanceMutes} {
+		if e := prune(ctx); e != nil {
+			return safe(e)
+		}
+	}
 	q := deliverysql.New(d.Repo.pool)
 	if e := q.ExpireExhausted(ctx); e != nil {
 		return safe(e)

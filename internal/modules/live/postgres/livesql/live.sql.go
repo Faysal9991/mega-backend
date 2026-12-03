@@ -1760,7 +1760,7 @@ func (q *Queries) PublishLivePolicy(ctx context.Context, arg PublishLivePolicyPa
 }
 
 const ready = `-- name: Ready :one
-SELECT to_regclass('app.live_activity_evidence_versions') IS NOT NULL AND to_regclass('app.live_media_observations') IS NOT NULL AND to_regclass('app.live_lock_admissions') IS NOT NULL AND to_regclass('app.live_presence') IS NOT NULL AND to_regclass('app.agencies') IS NOT NULL AND to_regclass('app.live_policies') IS NOT NULL AND to_regclass('app.live_account_restrictions') IS NOT NULL AND to_regclass('app.agency_activity_contexts') IS NOT NULL AND to_regclass('app.live_presence_account_sid') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.live_presence') AND tgname='live_presence_integrity' AND tgenabled<>'D')
+SELECT to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND to_regclass('app.live_activity_evidence_versions') IS NOT NULL AND to_regclass('app.live_media_observations') IS NOT NULL AND to_regclass('app.live_lock_admissions') IS NOT NULL AND to_regclass('app.live_presence') IS NOT NULL AND to_regclass('app.agencies') IS NOT NULL AND to_regclass('app.live_policies') IS NOT NULL AND to_regclass('app.live_account_restrictions') IS NOT NULL AND to_regclass('app.agency_activity_contexts') IS NOT NULL AND to_regclass('app.live_presence_account_sid') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.live_presence') AND tgname='live_presence_integrity' AND tgenabled<>'D')
 `
 
 func (q *Queries) Ready(ctx context.Context) (pgtype.Bool, error) {

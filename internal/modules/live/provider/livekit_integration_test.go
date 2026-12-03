@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/roomdata"
 	"github.com/Faysal9991/mega-backend/internal/modules/live"
 	"github.com/livekit/protocol/livekit"
 	lksdk "github.com/livekit/server-sdk-go/v2"
@@ -51,7 +52,11 @@ func TestLiveKitIsolatedControlAPI(t *testing.T) {
 		t.Fatal("fixture identity unavailable")
 	}
 	id := hex.EncodeToString(raw[:])
-	room := live.Room{ID: id, SessionID: "biho-final-" + id, Kind: "audio", Capacity: 2}
+	var sessionRaw [16]byte
+	if _, e := rand.Read(sessionRaw[:]); e != nil {
+		t.Fatal("fixture session unavailable")
+	}
+	room := live.Room{ID: id, SessionID: hex.EncodeToString(sessionRaw[:]), Kind: "audio", Capacity: 2}
 	api := lksdk.NewRoomServiceClient(target, key, secret)
 	client := New(target, key, secret)
 	exists := func(ctx context.Context) (bool, error) {
@@ -99,6 +104,9 @@ func TestLiveKitIsolatedControlAPI(t *testing.T) {
 	if !snapshot.Exists || len(snapshot.Participants) != 0 || snapshot.MediaContinuityVerified {
 		t.Fatal("empty snapshot or fail-closed continuity mismatch")
 	}
+	payload, e := json.Marshal(live.CommentEvent{Version: 1, ID: id, RoomID: id, SessionID: room.SessionID, Sequence: "1", Kind: "comment.created", SenderID: id, At: time.Now().UTC(), CommentID: id, Text: "Synthetic বাংলা 🙂", Visuals: []live.CommentVisual{}})
+	fail("comment encoding", e)
+	fail("reliable comment SendData acceptance", roomdata.NewLiveKit(target, key, secret).SendComment(ctx, room.SessionID, payload))
 	fail("backend adapter close", client.Close(ctx, room))
 	fail("idempotent close", client.Close(ctx, room))
 	present, e := exists(ctx)
@@ -106,5 +114,5 @@ func TestLiveKitIsolatedControlAPI(t *testing.T) {
 	if present {
 		t.Fatal("synthetic room retained")
 	}
-	t.Log("PASS authenticated backend adapter create/readback/empty snapshot/close/idempotent close; snapshot does not attest media continuity; WebRTC tracks and trusted collector NOT TESTED")
+	t.Log("PASS authenticated backend adapter create/readback/empty snapshot/reliable comment SendData/close/idempotent close; snapshot does not attest media continuity; WebRTC tracks and trusted collector NOT TESTED")
 }

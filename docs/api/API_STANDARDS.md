@@ -94,3 +94,14 @@ per-frame composite holes. Endpoint-specific DTOs reject unsupported properties
 even when empty. Explicit zero starts_at fails validation; absent means immediate.
 Stored idempotent outcomes preserve exact int64 tokens. See ADR0018/0019 for
 playback requirements; no Live Comment transport is exposed.
+
+
+Live Comments: POST/GET `/rooms/{id}/comments`, DELETE
+`/rooms/{id}/comments/{target}`, PUT `/rooms/{id}/comment-mutes/{target}` under
+/api/v1. Every operation binds explicit current session_id. Writes require
+1–64-character printable ASCII Idempotency-Key; moderation requires reason.
+Accepted mutation202 uses LIVE_COMMAND_ACCEPTED; history200 uses
+LIVE_RESOURCE_FETCHED with standard meta.pagination and decimal sequence cursor.
+Dedicated strict DTO/event schemas in live.openapi.json; ADR0020 defines limits,
+privacy, retention and recovery. No new error code: existing401/403/409/422/429/503
+and safe envelopes apply. Event sequence is an int64 decimal string, never float.
