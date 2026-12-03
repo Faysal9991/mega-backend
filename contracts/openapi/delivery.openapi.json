@@ -3774,7 +3774,8 @@
               "chat_bubble_frame",
               "package_badge",
               "entrance_effect",
-              "vehicle_effect"
+              "vehicle_effect",
+              "withdrawal_method_logo"
             ]
           },
           "target_id": {
@@ -3845,12 +3846,32 @@
               }
             },
             "else": {
-              "properties": {
-                "content_type": {
-                  "enum": [
-                    "image/png",
-                    "image/jpeg"
-                  ]
+              "if": {
+                "properties": {
+                  "purpose": {
+                    "const": "withdrawal_method_logo"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "content_type": {
+                    "enum": [
+                      "image/png",
+                      "image/gif",
+                      "application/x-svga"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "content_type": {
+                    "enum": [
+                      "image/png",
+                      "image/jpeg"
+                    ]
+                  }
                 }
               }
             }
@@ -3936,7 +3957,8 @@
               }
             }
           }
-        ]
+        ],
+        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target."
       },
       "AttachRequest": {
         "type": "object",
@@ -4212,7 +4234,8 @@
               "chat_bubble_frame",
               "package_badge",
               "entrance_effect",
-              "vehicle_effect"
+              "vehicle_effect",
+              "withdrawal_method_logo"
             ]
           },
           "state": {

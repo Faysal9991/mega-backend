@@ -304,3 +304,10 @@ WEBSOCKET_NOTIFICATIONS_VERIFICATION.md. NTF-003/PRS-001 remain implemented pend
 independent review/external acceptance. Redis fanout optimization is optional and
 not implemented; durable PostgreSQL polling supplies replay/cross-instance correctness.
 No commit/push/deployment/infrastructure change authorized for this batch.
+
+2026-12-03: owner authorized Dynamic Withdrawal Methods at committed d9b409c;
+mandatory methods for all new requests, historical canonical retries preserved.
+WDR-002 implemented per WITHDRAWAL_METHODS_PLAN.md / ADR0022, evidence in
+WITHDRAWAL_METHODS_VERIFICATION.md. Fee charging beyond existing Wallet policy
+pending; no external settlement. Independent review deferred/pending, no new batch
+commit/push/deploy or infrastructure changes authorized.

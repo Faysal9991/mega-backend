@@ -125,3 +125,14 @@ for path, operations in spec["paths"].items():
         if method in ("post", "put"):
             assert any(p["name"] == "Idempotency-Key" and p["required"] for p in operation["parameters"]), path
 print("PASS: financial OpenAPI, shared HTTP fixtures, int64/strict DTO/catalog/policy boundaries and non-settling withdrawal contracts")
+
+for fixture in json.loads((root/'fixtures/withdrawal_methods.json').read_text()):
+ check(fixture['schema']).validate(fixture['body'])
+ assert not check(fixture['schema']).is_valid(dict(fixture['body'],script='forbidden'))
+assert not check('NewWithdrawalRequest').is_valid({'diamonds':5})
+assert not check('WithdrawalMethodRequest').is_valid({'display_name':'Custom','script':'run()'})
+print('PASS withdrawal-method contracts, mandatory new method/version fields, strict configuration and shared fixtures')
+
+method_fixture=json.loads((root/'fixtures/withdrawal_methods.json').read_text())[0]['body']
+assert not check('WithdrawalMethodRequest').is_valid(dict(method_fixture,slug='custom\n'))
+assert not check('NewWithdrawalRequest').is_valid({'diamonds':5,'method_id':'c'*32+'\n','method_version_id':'c'*32,'receiver_details':{'account':'01012345678'}})

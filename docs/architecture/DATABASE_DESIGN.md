@@ -118,3 +118,10 @@ only notifications UPDATE(read_at), no blanket notifications/outbox DELETE. Fixe
 search_path SECURITY DEFINER maintenance/fanout functions bound deletion/progress.
 Down19 refuses retained inbox/leases/fanout; assess DDL locks/backfill before any
 future deployment. No deployment or production database connection in this batch.
+
+Migration20 (ADR0022): withdrawal_methods stable ID/slug/current pointer, append-only
+withdrawal_method_versions with CAS linkage/logo FK/admin/reason, and insert-only
+withdrawal_receiver_snapshots FK to existing withdrawal/version, immutable config,
+AES-GCM ciphertext and masked JSON. No financial function/writer or ledger changes.
+Versions retain Media GC references. Runtime cannot update/delete snapshots/versions;
+prior withdrawals need no backfill. Down refuses retained state/capability assignments.

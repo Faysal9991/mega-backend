@@ -84,15 +84,17 @@ type Detail struct {
 	Policy    json.RawMessage `json:"policy_snapshot"`
 }
 type Withdrawal struct {
-	ID         string    `json:"withdrawal_id"`
-	AccountID  string    `json:"account_id"`
-	Amount     int64     `json:"diamonds"`
-	Fee        int64     `json:"fee_diamonds"`
-	Reserved   int64     `json:"reserved_diamonds"`
-	PolicyID   string    `json:"policy_id"`
-	State      string    `json:"state"`
-	Settlement string    `json:"settlement_status"`
-	CreatedAt  time.Time `json:"created_at"`
+	Method     *WithdrawalMethod `json:"method,omitempty"`
+	Receiver   map[string]string `json:"receiver_details,omitempty"`
+	ID         string            `json:"withdrawal_id"`
+	AccountID  string            `json:"account_id"`
+	Amount     int64             `json:"diamonds"`
+	Fee        int64             `json:"fee_diamonds"`
+	Reserved   int64             `json:"reserved_diamonds"`
+	PolicyID   string            `json:"policy_id"`
+	State      string            `json:"state"`
+	Settlement string            `json:"settlement_status"`
+	CreatedAt  time.Time         `json:"created_at"`
 }
 type Eligibility struct {
 	Eligible       bool           `json:"eligible"`
@@ -120,8 +122,8 @@ type PolicySummary struct {
 
 // Query is a closed set of bounded wallet projections; no raw SQL or caller actor IDs.
 type Query struct {
-	Kind, ID, Cursor, Filter string
-	Limit                    int
+	Kind, ID, Cursor, Filter, Correlation string
+	Limit                                 int
 }
 type ReadResult struct {
 	Data    any
@@ -132,8 +134,13 @@ type ReadResult struct {
 
 // Command is server-constructed by strict transport DTOs, never decoded directly.
 type Command struct {
-	RoomID                                                                           string `json:"RoomID,omitempty"`
-	SessionID                                                                        string `json:"SessionID,omitempty"`
+	MethodID                                                                         string            `json:"method_id,omitempty"`
+	MethodVersion                                                                    string            `json:"method_version_id,omitempty"`
+	Receiver                                                                         map[string]string `json:"receiver_details,omitempty"`
+	Method                                                                           *WithdrawalMethod `json:"withdrawal_method,omitempty"`
+	MethodPrevious                                                                   string            `json:"previous_method_version_id,omitempty"`
+	RoomID                                                                           string            `json:"RoomID,omitempty"`
+	SessionID                                                                        string            `json:"SessionID,omitempty"`
 	Kind, Target, ID, Key, Reason, Correlation, Reference, Action, GiftID, Direction string
 	Amount, Quantity                                                                 int64
 	Policy                                                                           *Policy
@@ -148,6 +155,9 @@ type Service struct{ repo Repository }
 func New(repo Repository) *Service   { return &Service{repo: repo} }
 func Error(code apperror.Code) error { return apperror.New(code, nil) }
 func (s *Service) Read(ctx context.Context, c access.Credentials, q Query) (ReadResult, error) {
+	if q.Kind == "review_detail" && !access.ValidCorrelation(q.Correlation) {
+		return ReadResult{}, Error(apperror.ValidationFailed)
+	}
 	if q.Limit == 0 {
 		q.Limit = 20
 	}
@@ -157,10 +167,10 @@ func (s *Service) Read(ctx context.Context, c access.Credentials, q Query) (Read
 	if q.Limit < 1 || q.Limit > 50 || q.Cursor != "" && !access.ValidID(q.Cursor) || q.ID != "" && !access.ValidID(q.ID) {
 		return ReadResult{}, Error(apperror.ValidationFailed)
 	}
-	if !slices.Contains([]string{"balance", "history", "transfers", "operation", "eligibility", "withdrawals", "withdrawal", "summary", "policies", "inspect", "reviews", "associations"}, q.Kind) {
+	if !slices.Contains([]string{"balance", "history", "transfers", "operation", "eligibility", "withdrawals", "withdrawal", "summary", "policies", "inspect", "reviews", "associations", "methods", "admin_methods", "review_detail"}, q.Kind) {
 		return ReadResult{}, Error(apperror.ValidationFailed)
 	}
-	if slices.Contains([]string{"operation", "withdrawal", "inspect", "associations"}, q.Kind) && !access.ValidID(q.ID) {
+	if slices.Contains([]string{"operation", "withdrawal", "inspect", "associations", "review_detail"}, q.Kind) && !access.ValidID(q.ID) {
 		return ReadResult{}, Error(apperror.ValidationFailed)
 	}
 	return s.repo.Read(ctx, c, q)
@@ -175,6 +185,9 @@ func (s *Service) Execute(ctx context.Context, c access.Credentials, in Command)
 			return nil, Error(apperror.ValidationFailed)
 		}
 	case "withdrawal":
+		if (in.MethodID != "" || in.MethodVersion != "" || in.Receiver != nil) && (!access.ValidID(in.MethodID) || !access.ValidID(in.MethodVersion) || in.Receiver == nil) {
+			return nil, Error(apperror.ValidationFailed)
+		}
 		if in.Amount < 1 {
 			return nil, Error(apperror.ValidationFailed)
 		}
@@ -188,6 +201,10 @@ func (s *Service) Execute(ctx context.Context, c access.Credentials, in Command)
 		}
 	case "transition":
 		if !access.ValidID(in.ID) || !slices.Contains([]string{"approve", "reject", "cancel"}, in.Action) || !access.ValidReason(in.Reason) {
+			return nil, Error(apperror.ValidationFailed)
+		}
+	case "withdrawal_method":
+		if in.Method == nil || in.Method.Validate() != nil || !access.ValidReason(in.Reason) || in.MethodPrevious != "" && !access.ValidID(in.MethodPrevious) {
 			return nil, Error(apperror.ValidationFailed)
 		}
 	case "policy":

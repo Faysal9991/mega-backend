@@ -1,0 +1,68 @@
+[
+  {
+    "schema": "WithdrawalMethodRequest",
+    "body": {
+      "display_name": "Custom provider",
+      "slug": "custom",
+      "min_diamonds": 1,
+      "max_diamonds": 100,
+      "display_order": 1,
+      "enabled": true,
+      "previous_method_version_id": "",
+      "reason": "Synthetic method test",
+      "receiver_fields": [
+        {
+          "key": "account",
+          "label": "Account",
+          "type": "digits",
+          "required": true,
+          "min_length": 11,
+          "max_length": 11
+        }
+      ]
+    }
+  },
+  {
+    "schema": "MethodSavedEnvelope",
+    "body": {
+      "success": true,
+      "code": "WITHDRAWAL_METHOD_SAVED",
+      "data": {
+        "display_name": "Custom provider",
+        "slug": "custom",
+        "min_diamonds": 1,
+        "max_diamonds": 100,
+        "display_order": 1,
+        "enabled": true,
+        "receiver_fields": [
+          {
+            "key": "account",
+            "label": "Account",
+            "type": "digits",
+            "required": true,
+            "min_length": 11,
+            "max_length": 11
+          }
+        ],
+        "method_id": "cccccccccccccccccccccccccccccccc",
+        "method_version_id": "cccccccccccccccccccccccccccccccc",
+        "description": "",
+        "logo_asset_id": "",
+        "fee_metadata": null,
+        "method_fee_status": "metadata_only"
+      },
+      "request_id": "wallet-fixture"
+    }
+  },
+  {
+    "schema": "NewWithdrawalRequest",
+    "body": {
+      "diamonds": 5,
+      "method_id": "cccccccccccccccccccccccccccccccc",
+      "method_version_id": "cccccccccccccccccccccccccccccccc",
+      "receiver_details": {
+        "account": "01012345678"
+      }
+    }
+  }
+]

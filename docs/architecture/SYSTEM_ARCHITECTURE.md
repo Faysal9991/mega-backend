@@ -131,3 +131,9 @@ current Identity reads precede private output; cross-instance user/install limit
 and own presence use database leases. PostgreSQL polling is the correctness path
 with Redis absent. Room comments/gifts/media remain LiveKit; no app-wide business
 command socket. Hijacked connections drain before shared pool shutdown.
+
+Dynamic methods (ADR0022) extend the existing Wallet service/financial guard and
+single writer. Method versions and private receiver snapshots share the reservation
+transaction. Only specific audited reviewers decrypt; lists/retry remain masked.
+Media validation/storage and Delivery/WS withdrawal events remain existing owners.
+No external payout adapter, second ledger, event bus or infrastructure component.

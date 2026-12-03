@@ -27,9 +27,11 @@ type Service interface {
 	Execute(context.Context, access.Credentials, wallet.Command) (any, error)
 }
 type Handler struct {
-	service   Service
-	responses *response.Writer
-	decoder   *validation.Decoder
+	service         Service
+	responses       *response.Writer
+	decoder         *validation.Decoder
+	methodDecoder   *validation.Decoder
+	withdrawDecoder *validation.Decoder
 }
 
 func New(service Service, logger *slog.Logger) (*Handler, error) {
@@ -44,7 +46,15 @@ func New(service Service, logger *slog.Logger) (*Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Handler{service: service, responses: responses, decoder: decoder}, nil
+	strict, e := validation.NewNonNullSnakeCaseDecoder(32 << 10)
+	if e != nil {
+		return nil, e
+	}
+	withdraw, e := validation.NewSnakeCaseDecoder(32 << 10)
+	if e != nil {
+		return nil, e
+	}
+	return &Handler{service: service, responses: responses, decoder: decoder, methodDecoder: strict, withdrawDecoder: withdraw}, nil
 }
 func credentials(r *http.Request) access.Credentials {
 	auths, installations := r.Header.Values("Authorization"), r.Header.Values("X-Installation-ID")
@@ -73,6 +83,11 @@ func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, code
 	}
 }
 func (h *Handler) Mount(r chi.Router) {
+	r.Get("/wallet/withdrawal-methods", h.read("methods", "WITHDRAWAL_METHODS_FETCHED", "", true))
+	r.Get("/admin/withdrawal-methods", h.read("admin_methods", "WITHDRAWAL_METHODS_FETCHED", "", true))
+	r.Post("/admin/withdrawal-methods", h.method)
+	r.Put("/admin/withdrawal-methods/{method_id}", h.method)
+	r.Get("/admin/withdrawals/{withdrawal_id}", h.read("review_detail", "WITHDRAWAL_FETCHED", "withdrawal_id", false))
 	r.Get("/wallet", h.read("balance", "WALLET_FETCHED", "", false))
 	r.Get("/wallet/transactions", h.read("history", "WALLET_TRANSACTIONS_FETCHED", "", true))
 	r.Get("/wallet/transactions/{operation_id}", h.read("operation", "WALLET_TRANSACTION_FETCHED", "operation_id", false))
@@ -125,6 +140,7 @@ func (h *Handler) read(kind, code, idParameter string, list bool) http.HandlerFu
 	return func(w http.ResponseWriter, r *http.Request) {
 		q, err := query(r, list)
 		q.Kind = kind
+		q.Correlation = requestmeta.ID(r.Context())
 		if idParameter != "" {
 			q.ID = chi.URLParam(r, idParameter)
 			if !access.ValidID(q.ID) {
@@ -190,12 +206,18 @@ func (h *Handler) transfer(w http.ResponseWriter, r *http.Request) {
 }
 
 type withdrawalRequest struct {
-	Diamonds *int64 `json:"diamonds"`
+	MethodID      string            `json:"method_id"`
+	MethodVersion string            `json:"method_version_id"`
+	Receiver      map[string]string `json:"receiver_details"`
+	Diamonds      *int64            `json:"diamonds"`
 }
 
 func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 	var body withdrawalRequest
-	err := h.decoder.Decode(r, &body)
+	err := h.withdrawDecoder.Decode(r, &body)
+	if r.URL.RawQuery != "" || r.URL.ForceQuery {
+		err = wallet.Error(apperror.ValidationFailed)
+	}
 	in, keyErr := command(r, "withdrawal")
 	if err == nil {
 		err = keyErr
@@ -205,6 +227,9 @@ func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 			err = wallet.Error(apperror.ValidationFailed)
 		} else {
 			in.Amount = *body.Diamonds
+			in.MethodID = body.MethodID
+			in.MethodVersion = body.MethodVersion
+			in.Receiver = body.Receiver
 		}
 	}
 	h.execute(w, r, 202, "WITHDRAWAL_REQUESTED", in, err)

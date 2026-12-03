@@ -21,6 +21,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/agency"
 	"github.com/Faysal9991/mega-backend/internal/modules/identity"
 	identitypg "github.com/Faysal9991/mega-backend/internal/modules/identity/postgres"
+	realtimepg "github.com/Faysal9991/mega-backend/internal/modules/realtime/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/wallet"
 	"github.com/Faysal9991/mega-backend/internal/modules/wallet/postgres/walletsql"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
@@ -206,6 +207,8 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	repo.WithReceiverKey([]byte(strings.Repeat("k", 32)))
+	repo2.WithReceiverKey([]byte(strings.Repeat("k", 32)))
 	engine, second := wallet.New(repo), wallet.New(repo2)
 	ir, e := identitypg.New(pool)
 	if e != nil {
@@ -216,7 +219,8 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 		t.Fatal(e)
 	}
 	nonce := access.ID()
-	var accountIDs, installationIDs, policyIDs, roleIDs []string
+	var accountIDs, installationIDs, policyIDs, roleIDs, methodIDs, methodAssets []string
+	var defaultMethod wallet.WithdrawalMethod
 	// Migrator-only teardown reverses ONLY this run's tracked financial postings
 	// before deleting fixtures; retained platform accounts remain reconciled.
 	defer func() {
@@ -230,6 +234,9 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 		defer tx.Rollback(cleanup)
 		statements := []string{
 			"UPDATE app.wallet_accounts a SET balance=(a.balance::numeric-d.delta)::bigint FROM (SELECT e.account_id,sum(e.delta::numeric) AS delta FROM app.wallet_entries e JOIN app.wallet_operations o ON o.id=e.operation_id WHERE o.actor_id=ANY($1::text[]) OR o.target_id=ANY($1::text[]) GROUP BY e.account_id) d WHERE a.id=d.account_id",
+			"DELETE FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id IN(SELECT id FROM app.wallet_withdrawals WHERE account_id=ANY($1::text[]))",
+			"UPDATE app.withdrawal_methods SET current_version_id=NULL WHERE id IN(SELECT method_id FROM app.withdrawal_method_versions WHERE actor_id=ANY($1::text[]))",
+			"DELETE FROM app.withdrawal_method_versions WHERE actor_id=ANY($1::text[])",
 			"DELETE FROM app.wallet_withdrawal_events WHERE actor_id=ANY($1::text[]) OR withdrawal_id IN (SELECT id FROM app.wallet_withdrawals WHERE account_id=ANY($1::text[]))",
 			"DELETE FROM app.wallet_withdrawals WHERE account_id=ANY($1::text[])",
 			"DELETE FROM app.wallet_entries WHERE operation_id IN (SELECT id FROM app.wallet_operations WHERE actor_id=ANY($1::text[]) OR target_id=ANY($1::text[]))",
@@ -251,6 +258,14 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 				t.Error("tracked financial fixture cleanup failed")
 				return
 			}
+		}
+		if _, e = tx.Exec(cleanup, "DELETE FROM app.withdrawal_methods WHERE id=ANY($1::text[])", methodIDs); e != nil {
+			t.Error("tracked method cleanup", e)
+			return
+		}
+		if _, e = tx.Exec(cleanup, "DELETE FROM app.delivery_assets WHERE id=ANY($1::text[])", methodAssets); e != nil {
+			t.Error("tracked method logo cleanup", e)
+			return
 		}
 		// Policy self-references require newest-first removal, not a global reset.
 		for i := len(policyIDs) - 1; i >= 0; i-- {
@@ -334,7 +349,13 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 	sequence := 0
 	command := func(kind string) wallet.Command {
 		sequence++
-		return wallet.Command{Kind: kind, Key: fmt.Sprintf("fixture-%s-%d", nonce, sequence), Correlation: "financial-fixture", Reason: "synthetic financial verification", Reference: "fixture-source"}
+		c := wallet.Command{Kind: kind, Key: fmt.Sprintf("fixture-%s-%d", nonce, sequence), Correlation: "financial-fixture", Reason: "synthetic financial verification", Reference: "fixture-source"}
+		if kind == "withdrawal" && defaultMethod.ID != "" {
+			c.MethodID = defaultMethod.ID
+			c.MethodVersion = defaultMethod.Version
+			c.Receiver = map[string]string{"account": "01000000000"}
+		}
+		return c
 	}
 	execute := func(service *wallet.Service, c access.Credentials, in wallet.Command) any {
 		t.Helper()
@@ -441,6 +462,278 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 			t.Fatal("issuance credit not visible across pools")
 		}
 	})
+
+	defaultDefinition := wallet.WithdrawalMethod{Name: "Synthetic default", Slug: "fixture_" + nonce[:12], Minimum: 1, Maximum: 100000, Enabled: true, Fields: []wallet.ReceiverField{{Key: "account", Label: "Account", Type: "digits", Required: true, Min: 11, Max: 11}}}
+	createDefault := command("withdrawal_method")
+	createDefault.Method = &defaultDefinition
+	defaultMethod = decodeFinance[wallet.WithdrawalMethod](t, execute(engine, oc, createDefault))
+	methodIDs = append(methodIDs, defaultMethod.ID)
+
+	t.Run("dynamic_withdrawal_methods", func(t *testing.T) {
+		definition := wallet.WithdrawalMethod{Name: "Custom Wallet বাংলা", Slug: "custom_" + nonce[:12], Description: "Synthetic custom provider", Minimum: 5, Maximum: 10, Enabled: true, FeeMetadata: &wallet.Fee{Fixed: 99, BPS: 100, Rounding: "ceil"}, Fields: []wallet.ReceiverField{{Key: "account", Label: "Account", Type: "digits", Required: true, Min: 11, Max: 11}, {Key: "holder", Label: "Holder", Type: "text", Min: 1, Max: 64}}}
+		create := command("withdrawal_method")
+		create.Method = &definition
+		_, e := engine.Execute(ctx, sc, create)
+		expect(e, apperror.Forbidden)
+		// Only explicit staff assignment adds the new non-package-safe capability.
+		ar, e := accesspg.New(pool)
+		if e != nil {
+			t.Fatal(e)
+		}
+		staff, e := access.New(ar)
+		if e != nil {
+			t.Fatal(e)
+		}
+		role, e := staff.PutRole(ctx, oc, "", "Methods fixture", []string{wallet.MethodsManage}, true, "Synthetic explicit assignment", "methods-role")
+		if e != nil {
+			t.Fatal(e)
+		}
+		roleIDs = append(roleIDs, role.ID)
+		if e = staff.Assign(ctx, oc, sender, []string{role.ID}, "Synthetic assignment", "methods-assign"); e != nil {
+			t.Fatal(e)
+		}
+		delegated := create
+		delegated.Method = &wallet.WithdrawalMethod{Name: "Delegated custom", Slug: "staff_" + nonce[:12], Minimum: 5, Maximum: 10, Enabled: true, Fields: definition.Fields}
+		saved := decodeFinance[wallet.WithdrawalMethod](t, execute(engine, sc, delegated))
+		methodIDs = append(methodIDs, saved.ID)
+		if e = staff.Assign(ctx, oc, sender, []string{}, "Synthetic revocation", "methods-revoke"); e != nil {
+			t.Fatal(e)
+		}
+		_, e = second.Execute(ctx, sc, delegated)
+		expect(e, apperror.Forbidden)
+		// Metadata fixtures only: actual binary validation is tested in Delivery.
+		logos := []string{access.ID(), access.ID(), access.ID(), access.ID()}
+		methodAssets = append(methodAssets, logos...)
+		for i, id := range logos {
+			state, purpose, actor := "ready", "withdrawal_method_logo", owner
+			if i == 1 {
+				state = "pending"
+			}
+			if i == 2 {
+				purpose = "avatar"
+			}
+			if i == 3 {
+				actor = recipient
+			}
+			if _, e = operator.Exec(ctx, "INSERT INTO app.delivery_assets(id,owner_id,target_id,purpose,object_key,declared_type,declared_size,checksum,state,approved_key,public_url,processing_profile,width,height) VALUES($1,$2,$2,$3,$1,'image/png',1,'synthetic metadata',$4,'synthetic-approved/'||$1,'https://media.example.invalid/'||$1||'.png','package-raster-v1',8,8)", id, actor, purpose, state); e != nil {
+				t.Fatal("logo metadata fixture", e)
+			}
+		}
+		for _, id := range logos[1:] {
+			bad := create
+			copy := definition
+			copy.Logo = id
+			bad.Method = &copy
+			bad.Key = access.ID()
+			_, e = engine.Execute(ctx, oc, bad)
+			expect(e, apperror.ValidationFailed)
+		}
+		definition.Logo = logos[0]
+		create.Method = &definition
+		current := decodeFinance[wallet.WithdrawalMethod](t, execute(engine, oc, create))
+		methodIDs = append(methodIDs, current.ID)
+		if current.LogoRender == nil || current.LogoRender.Format != "png" || current.FeeStatus != "metadata_only" {
+			t.Fatal("approved logo/fee metadata projection")
+		}
+		savePolicy(wallet.Policy{Kind: "withdrawal", Scope: "all", Enabled: true, ReviewOnly: true, Min: 1, Max: 100000, Fee: wallet.Fee{Fixed: 1, Rounding: "ceil"}})
+		makeRequest := func() wallet.Command {
+			c := command("withdrawal")
+			c.MethodID = current.ID
+			c.MethodVersion = current.Version
+			c.Amount = 5
+			c.Receiver = map[string]string{"account": "01012345678", "holder": "বাংলা নাম"}
+			return c
+		}
+		for _, amount := range []int64{4, 11} {
+			bad := makeRequest()
+			bad.Amount = amount
+			_, e = engine.Execute(ctx, sc, bad)
+			expect(e, apperror.ValidationFailed)
+		}
+		for _, receiver := range []map[string]string{{"unknown": "x"}, {"account": "invalid"}, {"account": "01012345678", "extra": "forbidden"}} {
+			bad := makeRequest()
+			bad.Receiver = receiver
+			_, e = engine.Execute(ctx, sc, bad)
+			expect(e, apperror.ValidationFailed)
+		}
+		missing := wallet.Command{Kind: "withdrawal", Amount: 5, Key: access.ID(), Correlation: "methods-missing"}
+		_, e = engine.Execute(ctx, sc, missing)
+		expect(e, apperror.ValidationFailed)
+		before := getBalance(engine, sc)
+		req := makeRequest()
+		w := decodeFinance[wallet.Withdrawal](t, execute(engine, sc, req))
+		if w.Fee != 1 || w.Reserved != 6 || w.Method == nil || w.Method.Version != current.Version || w.Receiver["account"] == req.Receiver["account"] {
+			t.Fatal("reservation/snapshot/privacy/metadata-only fee")
+		}
+		changed := req
+		changed.Receiver = map[string]string{"account": "01099999999"}
+		_, e = engine.Execute(ctx, sc, changed)
+		expect(e, apperror.Conflict)
+		// Current server stores ciphertext and masked command outcomes, no plaintext details.
+		var cipher []byte
+		var raw string
+		if e = operator.QueryRow(ctx, "SELECT receiver_cipher FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id=$1", w.ID).Scan(&cipher); e != nil || strings.Contains(string(cipher), req.Receiver["account"]) {
+			t.Fatal("plaintext receiver persisted", e)
+		}
+		if e = operator.QueryRow(ctx, "SELECT result::text FROM app.economy_commands WHERE actor_id=$1 AND kind='withdrawal' AND idempotency_key=$2", sender, req.Key).Scan(&raw); e != nil || strings.Contains(raw, req.Receiver["account"]) || strings.Contains(raw, req.Receiver["holder"]) {
+			t.Fatal("receiver leaked into retry record", e)
+		}
+		_, e = engine.Read(ctx, sc, wallet.Query{Kind: "review_detail", ID: w.ID, Correlation: "methods-read"})
+		expect(e, apperror.Forbidden)
+		full := decodeFinance[wallet.Withdrawal](t, read(engine, oc, wallet.Query{Kind: "review_detail", ID: w.ID, Correlation: "methods-review"}).Data)
+		if full.Receiver["account"] != req.Receiver["account"] {
+			t.Fatal("authorized reviewer cannot read necessary details")
+		}
+		// A legacy canonical retry remains backed by this real reservation, without new spending.
+		legacy := wallet.Command{Kind: "withdrawal", Amount: 5, Key: access.ID(), Correlation: "legacy-retry"}
+		hash, e := wallet.Fingerprint(wallet.CanonicalCommand(legacy))
+		if e != nil {
+			t.Fatal(e)
+		}
+		old := w
+		old.Method = nil
+		old.Receiver = nil
+		encoded, e := json.Marshal(old)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = operator.Exec(ctx, "INSERT INTO app.economy_commands(actor_id,kind,idempotency_key,fingerprint,result) VALUES($1,'withdrawal',$2,$3,$4::text::jsonb)", sender, legacy.Key, hash, string(encoded)); e != nil {
+			t.Fatal(e)
+		}
+		replay := decodeFinance[wallet.Withdrawal](t, execute(second, sc, legacy))
+		if replay.ID != w.ID || getBalance(engine, sc).Held != before.Held+6 {
+			t.Fatal("legacy retry reserved again")
+		}
+		update := command("withdrawal_method")
+		update.ID = current.ID
+		update.MethodPrevious = current.Version
+		disabled := current
+		disabled.Enabled = false
+		update.Method = &disabled
+		next := decodeFinance[wallet.WithdrawalMethod](t, execute(engine, oc, update))
+		if next.Version == current.Version {
+			t.Fatal("method update was not immutable")
+		}
+		conflict := update
+		conflict.Key = access.ID()
+		_, e = engine.Execute(ctx, oc, conflict)
+		expect(e, apperror.Conflict)
+		// Disable blocks new requests; stored snapshots, retry and review remain valid.
+		_, e = engine.Execute(ctx, sc, makeRequest())
+		expect(e, apperror.Conflict)
+		if again := decodeFinance[wallet.Withdrawal](t, execute(second, sc, req)); again.ID != w.ID || again.Method.Version != current.Version {
+			t.Fatal("disabled method changed a prior outcome")
+		}
+		approve := command("transition")
+		approve.ID = w.ID
+		approve.Action = "approve"
+		approved := decodeFinance[wallet.Withdrawal](t, execute(engine, oc, approve))
+		if approved.State != "approved" || approved.Settlement != notConfigured {
+			t.Fatal("approval became payment")
+		}
+		reject := command("transition")
+		reject.ID = w.ID
+		reject.Action = "reject"
+		execute(engine, oc, reject)
+		execute(second, oc, reject)
+		if getBalance(engine, sc) != before {
+			t.Fatal("rejection/replay changed conservation")
+		}
+		notifications, e := realtimepg.New(pool)
+		if e != nil {
+			t.Fatal(e)
+		}
+		inbox, e := notifications.Poll(ctx, sc, "", "", 50)
+		if e != nil {
+			t.Fatal(e)
+		}
+		data, e := json.Marshal(inbox)
+		if e != nil || strings.Contains(string(data), req.Receiver["account"]) || strings.Contains(string(data), "receiver_details") {
+			t.Fatal("notification leaked receiver details")
+		}
+		if len(inbox.Events) < 2 {
+			t.Fatal("withdrawal notifications missing")
+		}
+		// Reactivate with a new version, then race requests across independent pools.
+		enable := update
+		enable.Key = access.ID()
+		enable.MethodPrevious = next.Version
+		enabled := next
+		enabled.Enabled = true
+		enable.Method = &enabled
+		current = decodeFinance[wallet.WithdrawalMethod](t, execute(engine, oc, enable))
+		duplicate := makeRequest()
+		results := make(chan any, 2)
+		errs := make(chan error, 2)
+		var wg sync.WaitGroup
+		for _, service := range []*wallet.Service{engine, second} {
+			wg.Go(func() { v, e := service.Execute(ctx, sc, duplicate); results <- v; errs <- e })
+		}
+		wg.Wait()
+		close(results)
+		close(errs)
+		for e := range errs {
+			if e != nil {
+				t.Fatal("concurrent duplicate", e)
+			}
+		}
+		var same string
+		for result := range results {
+			value := decodeFinance[wallet.Withdrawal](t, result)
+			if same != "" && same != value.ID {
+				t.Fatal("duplicate created two reservations")
+			}
+			same = value.ID
+		}
+		cancel := command("transition")
+		cancel.ID = same
+		cancel.Action = "cancel"
+		execute(engine, sc, cancel)
+		credit(outsider, 6)
+		races := make(chan any, 2)
+		raceErr := make(chan error, 2)
+		for _, service := range []*wallet.Service{engine, second} {
+			request := makeRequest()
+			wg.Go(func() { v, e := service.Execute(ctx, xc, request); races <- v; raceErr <- e })
+		}
+		wg.Wait()
+		close(races)
+		close(raceErr)
+		ok, denied := 0, 0
+		for e := range raceErr {
+			if e == nil {
+				ok++
+			} else if apperror.Public(e).Code() == wallet.InsufficientFunds || apperror.Public(e).Code() == wallet.NotEligible {
+				denied++
+			} else {
+				t.Fatal("concurrent spend", e)
+			}
+		}
+		if ok != 1 || denied != 1 {
+			t.Fatal("concurrent spend accepted too many requests")
+		}
+		for v := range races {
+			if v != nil {
+				pending := decodeFinance[wallet.Withdrawal](t, v)
+				release := command("transition")
+				release.ID = pending.ID
+				release.Action = "cancel"
+				execute(engine, xc, release)
+			}
+		}
+		debit := command("adjust")
+		debit.Target = outsider
+		debit.Direction = "debit"
+		debit.Amount = 6
+		execute(engine, oc, debit)
+		if differences, e := walletsql.New(pool).Reconcile(ctx); e != nil || len(differences) != 0 {
+			t.Fatal("method flow ledger reconciliation", e)
+		}
+		// Restore the earlier test's unconfigured/disabled precondition using a new policy.
+		savePolicy(wallet.Policy{Kind: "withdrawal", Scope: "all", Enabled: false, ReviewOnly: true, Min: 1, Max: 100000, Fee: wallet.Fee{Fixed: 1, Rounding: "ceil"}})
+		t.Log("PASS custom/CAS/disable; explicit capability/revoked replay; READY purpose/owner checks; encrypted/masked/audited receiver; bounds/versions; no method fee charge; legacy/current duplicate retry; two-instance duplicate/overspend; review/release and private notification replay; zero reconciliation differences")
+	})
+
 	var initialPolicy wallet.Policy
 	t.Run("transfers_idempotency_ownership_and_policy_snapshots", func(t *testing.T) {
 		initialPolicy = savePolicy(wallet.Policy{Kind: "transfer", Scope: "all", Enabled: true, Min: 1, Max: 100000, Fee: wallet.Fee{Rounding: "ceil"}})
@@ -836,7 +1129,7 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 		}
 
 		var notificationCount int
-		if e := operator.QueryRow(ctx, "SELECT count(*) FROM app.notifications n JOIN app.wallet_withdrawal_events e ON e.id=n.reference WHERE n.account_id=$1 AND n.kind='withdrawal_'||e.resulting_state AND n.payload->>'settlement_state'='not_configured' AND n.payload->>'withdrawal_id'=e.withdrawal_id", sender).Scan(&notificationCount); e != nil || notificationCount != 3 {
+		if e := operator.QueryRow(ctx, "SELECT count(*) FROM app.notifications n JOIN app.wallet_withdrawal_events e ON e.id=n.reference WHERE n.account_id=$1 AND e.withdrawal_id=ANY($2::text[]) AND n.kind='withdrawal_'||e.resulting_state AND n.payload->>'settlement_state'='not_configured' AND n.payload->>'withdrawal_id'=e.withdrawal_id", sender, []string{w.ID, pending.ID}).Scan(&notificationCount); e != nil || notificationCount != 3 {
 			t.Fatal("transactional withdrawal notifications changed settlement or duplicated retry", e)
 		}
 		unsupported := withdrawalPolicy

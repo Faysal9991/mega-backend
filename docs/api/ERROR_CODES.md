@@ -55,3 +55,9 @@ predecessor or stale financial evidence; VALIDATION_FAILED for unsupported safet
 configuration. LIVE_RESOURCE_FETCHED carries own `media-status` diagnostics;
 LIVE_COMMAND_ACCEPTED lock results describe backend authority, not completed
 physical provider enforcement. No new error-code alias is introduced.
+
+Dynamic withdrawal methods reuse existing errors: VALIDATION_FAILED for schema/
+receiver/limit/new-method omissions, CONFLICT for stale/disabled configuration or
+mismatched retry, NOT_FOUND for missing method/withdrawal, FORBIDDEN for current
+capability denial, FINANCIAL_CONFIGURATION_REQUIRED for unavailable receiver key.
+No receiver values, configuration secrets or SQL details appear in errors.

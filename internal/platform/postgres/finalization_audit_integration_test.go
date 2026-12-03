@@ -52,6 +52,14 @@ func TestIntegrationFinalizationAudit(t *testing.T) {
 	if personalInstalled {
 		names = append(names, "ws_connections", "notifications", "push_devices", "notification_preferences")
 	}
+
+	var methodsInstalled bool
+	if e = tx.QueryRow(ctx, "SELECT to_regclass('app.withdrawal_receiver_snapshots') IS NOT NULL").Scan(&methodsInstalled); e != nil {
+		t.Fatal(safeFailure("method schema audit", e))
+	}
+	if methodsInstalled {
+		names = append(names, "withdrawal_methods", "withdrawal_method_versions", "withdrawal_receiver_snapshots")
+	}
 	for _, name := range names {
 		rows, e := tx.Query(ctx, "SELECT to_jsonb(t)::text FROM app."+name+" t ORDER BY to_jsonb(t)::text LIMIT 10001")
 		if e != nil {

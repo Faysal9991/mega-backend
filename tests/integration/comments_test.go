@@ -86,7 +86,7 @@ func TestIntegrationRoomComments(t *testing.T) {
 	}
 	v, e := m.Version(ctx)
 	m.Close()
-	if e != nil || v != 19 {
+	if e != nil || v != 20 {
 		t.Fatal("schema17")
 	}
 	p1, e := platform.Open(ctx, app)

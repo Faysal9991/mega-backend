@@ -121,3 +121,12 @@ presence resources. `validate_realtime.py` validates these and shared delivery
 notification schemas. Existing GET notifications now uses recipient commit order;
 expired/foreign/evicted cursors return409 instead of restarting silently. See ADR0021
 for proxy/native/lifetime/polling/retention and at-least-once semantics.
+
+Dynamic withdrawal methods: Wallet contract adds public/admin bounded catalog,
+versioned CAS create/update, mandatory NewWithdrawalRequest and explicit
+LegacyWithdrawalRetryRequest exception solely for stored canonical outcomes.
+fixtures/withdrawal_methods.json runs in validate_wallet.py and Go transport tests.
+Only specific audited review detail exposes plaintext; other projections are masked.
+Method fee metadata is not charged. Delivery upload adds withdrawal_method_logo
+through existing validators/storage. See ADR0022 for key injection/retention and
+migration20 rollback gates; real payout APIs remain excluded.

@@ -30,6 +30,12 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 	out, e := r.command(ctx, c, p, "media.intent", key, "Create private image upload", in, func(ctx context.Context, tx pgx.Tx, u access.Unit) (any, string, error) {
 		q := deliverysql.New(tx)
 		target := in.Target
+		if in.Purpose == "withdrawal_method_logo" {
+			if !has(u, "withdrawals.methods.manage") || target != "" && target != u.Actor() {
+				return nil, "", delivery.Fail(apperror.Forbidden)
+			}
+			target = u.Actor()
+		}
 		packageID := pgtype.Text{}
 		if delivery.PackagePurpose(in.Purpose) {
 			if _, e := q.MediaPackageExists(ctx, target); e != nil {
@@ -195,7 +201,7 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		data, e = r.store.Read(remote, original.ObjectKey, obj.ETag, delivery.MaxImageBytes)
 	}
 	if e == nil {
-		if delivery.PackagePurpose(original.Purpose) {
+		if delivery.PackagePurpose(original.Purpose) || original.Purpose == "withdrawal_method_logo" {
 			processed, e = delivery.ProcessPackageImage(data, original.DeclaredType, original.Checksum, original.Purpose)
 		} else {
 			processed, e = delivery.ProcessImage(data, original.DeclaredType, original.Checksum)
@@ -266,7 +272,7 @@ func (r *Repository) Attach(ctx context.Context, c access.Credentials, id, expec
 		if e != nil {
 			return nil, "", e
 		}
-		if v.State != "ready" || v.Purpose == "gift_thumbnail" || delivery.PackagePurpose(v.Purpose) {
+		if v.State != "ready" || v.Purpose == "gift_thumbnail" || v.Purpose == "withdrawal_method_logo" || delivery.PackagePurpose(v.Purpose) {
 			return nil, "", delivery.Fail(apperror.Conflict)
 		}
 		if v.Purpose == "avatar" {

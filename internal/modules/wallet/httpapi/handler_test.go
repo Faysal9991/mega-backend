@@ -80,6 +80,12 @@ func (f *fixtureRepository) Execute(_ context.Context, c access.Credentials, in 
 		return nil, err
 	}
 	switch in.Kind {
+	case "withdrawal_method":
+		m := *in.Method
+		m.ID = testResource
+		m.Version = testResource
+		m.FeeStatus = "metadata_only"
+		return m, nil
 	case "withdrawal", "transition":
 		out := pendingWithdrawal()
 		if in.Action == "approve" {

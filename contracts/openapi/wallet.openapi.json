@@ -6144,6 +6144,1552 @@
           }
         }
       }
+    },
+    "/api/v1/wallet/withdrawal-methods": {
+      "get": {
+        "operationId": "withdrawal_methods_list",
+        "description": "Authenticated enabled catalog; no receiver information.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded method catalog.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scoped authority or withdrawal not eligible.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, insufficient diamonds, or unconfigured financial workflow.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(?![\\s\\S])"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Security, audit, financial state, or verified activity unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/withdrawal-methods": {
+      "get": {
+        "operationId": "admin_withdrawal_methods_list",
+        "description": "withdrawals.methods.manage; current configurations with administrator/reason/timestamp, including disabled methods.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded method catalog.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMethodsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scoped authority or withdrawal not eligible.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, insufficient diamonds, or unconfigured financial workflow.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(?![\\s\\S])"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Security, audit, financial state, or verified activity unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "withdrawal_method_create",
+        "description": "withdrawals.methods.manage; explicit default-deny/non-package-safe, current authorization/audit/idempotency and version CAS. Saves configuration only; no money movement.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_.:-]+(?![\\s\\S])"
+            },
+            "description": "Actor/operation-scoped key bound to canonical request fingerprint. Same key with different input is 409; ambiguous commits are never silently retried."
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scoped authority or withdrawal not eligible.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, insufficient diamonds, or unconfigured financial workflow.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(?![\\s\\S])"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Security, audit, financial state, or verified activity unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Immutable method configuration saved; no reservation or payout.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodSavedEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalMethodRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/withdrawal-methods/{method_id}": {
+      "put": {
+        "operationId": "withdrawal_method_update",
+        "description": "withdrawals.methods.manage; explicit default-deny/non-package-safe, current authorization/audit/idempotency and version CAS. Saves configuration only; no money movement.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_.:-]+(?![\\s\\S])"
+            },
+            "description": "Actor/operation-scoped key bound to canonical request fingerprint. Same key with different input is 409; ambiguous commits are never silently retried."
+          },
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scoped authority or withdrawal not eligible.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, insufficient diamonds, or unconfigured financial workflow.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(?![\\s\\S])"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Security, audit, financial state, or verified activity unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Immutable method configuration saved; no reservation or payout.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodSavedEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalMethodRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/withdrawals/{withdrawal_id}": {
+      "get": {
+        "operationId": "withdrawal_review_receiver_details",
+        "description": "Existing withdrawals.review capability only. Specific receiver-detail read is durably audited; admin list/review mutation/retry remain masked. No paid/settled state.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "withdrawal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed financial result; pending/review states do not report provider settlement.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewerWithdrawalEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scoped authority or withdrawal not eligible.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, insufficient diamonds, or unconfigured financial workflow.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(?![\\s\\S])"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Security, audit, financial state, or verified activity unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Safe application error.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "common.openapi.json#/components/headers/RequestID"
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6685,20 +8231,15 @@
         ]
       },
       "WithdrawalRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "diamonds": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1,
-            "maximum": 9223372036854775807,
-            "x-integer-json-token": true
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/NewWithdrawalRequest"
+          },
+          {
+            "$ref": "#/components/schemas/LegacyWithdrawalRetryRequest"
           }
-        },
-        "required": [
-          "diamonds"
-        ]
+        ],
+        "description": "Owner requires method_id and method_version_id for every new request. The legacy alternative is solely a prior canonical retry, checked after current authentication. Method version mismatch/disabled returns409. Both method and existing policy limits apply. Existing Wallet policy alone determines charged fees."
       },
       "GiftRequest": {
         "type": "object",
@@ -7040,6 +8581,18 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC3339 instant; normalized to UTC."
+          },
+          "method": {
+            "$ref": "#/components/schemas/WithdrawalMethod"
+          },
+          "receiver_details": {
+            "type": "object",
+            "maxProperties": 8,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^\\*{4}.{0,2}$"
+            },
+            "description": "Masked details only. Historical withdrawals may omit method/receiver fields."
           }
         },
         "required": [
@@ -8071,6 +9624,654 @@
           },
           "data": {
             "$ref": "#/components/schemas/Association"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "LegacyWithdrawalRetryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diamonds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          }
+        },
+        "required": [
+          "diamonds"
+        ],
+        "description": "Accepted only for an already recorded canonical amount-only request/key; never creates a new reservation."
+      },
+      "NewWithdrawalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "diamonds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "method_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "method_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "receiver_details": {
+            "$ref": "#/components/schemas/ReceiverValues"
+          }
+        },
+        "required": [
+          "diamonds",
+          "method_id",
+          "method_version_id",
+          "receiver_details"
+        ],
+        "description": "Accepted only for an already recorded canonical amount-only request/key; never creates a new reservation."
+      },
+      "ReceiverValues": {
+        "type": "object",
+        "maxProperties": 8,
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "x-utf8-byte-length": {
+            "min": 1,
+            "max": 512
+          }
+        },
+        "description": "Only configured keys accepted. Max4096 bytes encoded JSON, no control/format characters or markup; Unicode rune bounds per field. Encrypted at rest; never in notification/audit/log payloads."
+      },
+      "ReceiverField": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "type",
+          "required",
+          "min_length",
+          "max_length"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 96
+            }
+          },
+          "type": {
+            "enum": [
+              "text",
+              "digits",
+              "phone"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "min_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 128,
+            "x-integer-json-token": true
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 128,
+            "x-integer-json-token": true
+          }
+        },
+        "description": "No scripts or regex. Min<=max; phone max16 with optional leading+ and ASCII digits, digits max64. Text max128 Unicode runes/512 bytes; labels reject controls/format characters/markup."
+      },
+      "MethodLogo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "url",
+          "format",
+          "width",
+          "height",
+          "frame_count",
+          "duration_ms",
+          "processing_profile"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "format": {
+            "enum": [
+              "png",
+              "gif",
+              "svga"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000
+          },
+          "processing_profile": {
+            "enum": [
+              "package-raster-v1",
+              "svga-2x-bitmap-v1"
+            ]
+          }
+        }
+      },
+      "WithdrawalMethodRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "slug",
+          "min_diamonds",
+          "max_diamonds",
+          "receiver_fields",
+          "display_order",
+          "enabled",
+          "previous_method_version_id",
+          "reason"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 128
+            }
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "x-utf8-byte-length": {
+              "min": 0,
+              "max": 1024
+            }
+          },
+          "logo_asset_id": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "min_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "max_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "fee_metadata": {
+            "$ref": "#/components/schemas/Fee"
+          },
+          "receiver_fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/ReceiverField"
+            }
+          },
+          "display_order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "previous_method_version_id": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "description": "withdrawals.methods.manage, default-deny/non-package-safe. Slug is immutable. Empty previous ID only on create; updates require current version (CAS). New logos must be READY exact-purpose uploads owned by assigning admin; retained approved logo can survive a change of admin. Fee is metadata only and not charged."
+      },
+      "WithdrawalMethod": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "slug",
+          "description",
+          "logo_asset_id",
+          "min_diamonds",
+          "max_diamonds",
+          "fee_metadata",
+          "receiver_fields",
+          "display_order",
+          "enabled",
+          "method_id",
+          "method_version_id",
+          "method_fee_status"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 128
+            }
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "x-utf8-byte-length": {
+              "min": 0,
+              "max": 1024
+            }
+          },
+          "logo_asset_id": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "min_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "max_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "fee_metadata": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Fee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receiver_fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/ReceiverField"
+            }
+          },
+          "display_order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "method_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "method_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "method_fee_status": {
+            "const": "metadata_only"
+          },
+          "logo": {
+            "$ref": "#/components/schemas/MethodLogo"
+          }
+        }
+      },
+      "AdminWithdrawalMethod": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "slug",
+          "description",
+          "logo_asset_id",
+          "min_diamonds",
+          "max_diamonds",
+          "fee_metadata",
+          "receiver_fields",
+          "display_order",
+          "enabled",
+          "method_id",
+          "method_version_id",
+          "method_fee_status",
+          "administrator_id",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "min": 1,
+              "max": 128
+            }
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "x-utf8-byte-length": {
+              "min": 0,
+              "max": 1024
+            }
+          },
+          "logo_asset_id": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{32})?(?![\\s\\S])"
+          },
+          "min_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "max_diamonds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "fee_metadata": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Fee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receiver_fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/ReceiverField"
+            }
+          },
+          "display_order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-integer-json-token": true
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "method_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "method_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "method_fee_status": {
+            "const": "metadata_only"
+          },
+          "logo": {
+            "$ref": "#/components/schemas/MethodLogo"
+          },
+          "administrator_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReviewerWithdrawal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "withdrawal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "diamonds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "fee_diamonds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "reserved_diamonds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 9223372036854775807,
+            "x-integer-json-token": true
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "settlement_status": {
+            "const": "not_configured"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 instant; normalized to UTC."
+          },
+          "method": {
+            "$ref": "#/components/schemas/WithdrawalMethod"
+          },
+          "receiver_details": {
+            "$ref": "#/components/schemas/ReceiverValues"
+          }
+        },
+        "required": [
+          "withdrawal_id",
+          "account_id",
+          "diamonds",
+          "fee_diamonds",
+          "reserved_diamonds",
+          "policy_id",
+          "state",
+          "settlement_status",
+          "created_at"
+        ]
+      },
+      "MethodsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "WITHDRAWAL_METHODS_FETCHED"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithdrawalMethod"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "AdminMethodsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "WITHDRAWAL_METHODS_FETCHED"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminWithdrawalMethod"
+            }
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "MethodSavedEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "WITHDRAWAL_METHOD_SAVED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WithdrawalMethod"
+          },
+          "request_id": {
+            "$ref": "common.openapi.json#/components/schemas/RequestID"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "ReviewerWithdrawalEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "WITHDRAWAL_FETCHED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReviewerWithdrawal"
           },
           "request_id": {
             "$ref": "common.openapi.json#/components/schemas/RequestID"

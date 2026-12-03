@@ -105,7 +105,10 @@ type Upload struct {
 
 func (u Upload) Validate() error {
 	sum, e := base64.StdEncoding.DecodeString(u.SHA256)
-	if e != nil || len(sum) != 32 || u.Size < 1 || u.Size > MaxImageBytes || (!PackagePurpose(u.Purpose) && (u.ContentType != "image/png" && u.ContentType != "image/jpeg" || u.Purpose != "avatar" && u.Purpose != "agency_logo" && u.Purpose != "gift_thumbnail") || PackagePurpose(u.Purpose) && (!PackageFormat(u.Purpose, u.ContentType) || !access.ValidID(u.Target))) {
+	if e != nil || len(sum) != 32 || u.Size < 1 || u.Size > MaxImageBytes || (u.Purpose != "withdrawal_method_logo" && !PackagePurpose(u.Purpose) && (u.ContentType != "image/png" && u.ContentType != "image/jpeg" || u.Purpose != "avatar" && u.Purpose != "agency_logo" && u.Purpose != "gift_thumbnail") || PackagePurpose(u.Purpose) && (!PackageFormat(u.Purpose, u.ContentType) || !access.ValidID(u.Target))) {
+		return Fail(apperror.ValidationFailed)
+	}
+	if u.Purpose == "withdrawal_method_logo" && (!PackageFormat(u.Purpose, u.ContentType) || u.Target != "" && !access.ValidID(u.Target)) {
 		return Fail(apperror.ValidationFailed)
 	}
 	return nil

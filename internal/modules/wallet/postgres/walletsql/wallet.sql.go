@@ -102,6 +102,20 @@ func (q *Queries) Clock(ctx context.Context) (pgtype.Timestamptz, error) {
 	return now, err
 }
 
+const createMethod = `-- name: CreateMethod :exec
+INSERT INTO app.withdrawal_methods(id,slug) VALUES($1,$2)
+`
+
+type CreateMethodParams struct {
+	ID   string
+	Slug string
+}
+
+func (q *Queries) CreateMethod(ctx context.Context, arg CreateMethodParams) error {
+	_, err := q.db.Exec(ctx, createMethod, arg.ID, arg.Slug)
+	return err
+}
+
 const currentAssociation = `-- name: CurrentAssociation :one
 SELECT id,account_id,agency_id,classification,effective_from,effective_until FROM app.agency_host_associations WHERE account_id=$1 AND effective_from<=clock_timestamp() AND (effective_until IS NULL OR effective_until>clock_timestamp()) ORDER BY effective_from DESC,id DESC LIMIT 1
 `
@@ -235,6 +249,37 @@ INSERT INTO app.wallet_accounts(id,owner_id,kind) VALUES('user:'||$1::text,$1,'u
 
 func (q *Queries) Initialize(ctx context.Context, accountID pgtype.Text) error {
 	_, err := q.db.Exec(ctx, initialize, accountID)
+	return err
+}
+
+const insertMethodVersion = `-- name: InsertMethodVersion :exec
+INSERT INTO app.withdrawal_method_versions(id,method_id,previous_id,config,logo_asset_id,enabled,display_order,actor_id,reason) VALUES($1,$2,NULLIF($7::text,''),$8::text::jsonb,NULLIF($9::text,''),$3,$4,$5,$6)
+`
+
+type InsertMethodVersionParams struct {
+	ID           string
+	MethodID     string
+	Enabled      bool
+	DisplayOrder int32
+	ActorID      string
+	Reason       string
+	PreviousID   string
+	Config       string
+	Logo         string
+}
+
+func (q *Queries) InsertMethodVersion(ctx context.Context, arg InsertMethodVersionParams) error {
+	_, err := q.db.Exec(ctx, insertMethodVersion,
+		arg.ID,
+		arg.MethodID,
+		arg.Enabled,
+		arg.DisplayOrder,
+		arg.ActorID,
+		arg.Reason,
+		arg.PreviousID,
+		arg.Config,
+		arg.Logo,
+	)
 	return err
 }
 
@@ -379,6 +424,113 @@ func (q *Queries) LatestPolicy(ctx context.Context, arg LatestPolicyParams) (Lat
 	return i, err
 }
 
+const method = `-- name: Method :one
+SELECT m.id,m.slug,m.current_version_id,v.config,v.actor_id,v.reason,v.created_at FROM app.withdrawal_methods m JOIN app.withdrawal_method_versions v ON v.id=m.current_version_id WHERE m.id=$1 FOR UPDATE OF m
+`
+
+type MethodRow struct {
+	ID               string
+	Slug             string
+	CurrentVersionID pgtype.Text
+	Config           []byte
+	ActorID          string
+	Reason           string
+	CreatedAt        pgtype.Timestamptz
+}
+
+func (q *Queries) Method(ctx context.Context, id string) (MethodRow, error) {
+	row := q.db.QueryRow(ctx, method, id)
+	var i MethodRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.CurrentVersionID,
+		&i.Config,
+		&i.ActorID,
+		&i.Reason,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const methodLogo = `-- name: MethodLogo :one
+SELECT id,public_url,format,width,height,frame_count,duration_ms,processing_profile FROM app.delivery_assets WHERE id=$1 AND state='ready' AND purpose='withdrawal_method_logo' AND ($2::text='' OR owner_id=$2 AND target_id=$2) AND approved_key<>'' AND public_url<>'' AND format IN('png','gif','svga') AND processing_profile IN('package-raster-v1','svga-2x-bitmap-v1') FOR SHARE
+`
+
+type MethodLogoParams struct {
+	ID      string
+	OwnerID string
+}
+
+type MethodLogoRow struct {
+	ID                string
+	PublicUrl         string
+	Format            string
+	Width             int32
+	Height            int32
+	FrameCount        int32
+	DurationMs        int32
+	ProcessingProfile string
+}
+
+func (q *Queries) MethodLogo(ctx context.Context, arg MethodLogoParams) (MethodLogoRow, error) {
+	row := q.db.QueryRow(ctx, methodLogo, arg.ID, arg.OwnerID)
+	var i MethodLogoRow
+	err := row.Scan(
+		&i.ID,
+		&i.PublicUrl,
+		&i.Format,
+		&i.Width,
+		&i.Height,
+		&i.FrameCount,
+		&i.DurationMs,
+		&i.ProcessingProfile,
+	)
+	return i, err
+}
+
+const methods = `-- name: Methods :many
+SELECT v.config,v.actor_id,v.reason,v.created_at FROM app.withdrawal_methods m JOIN app.withdrawal_method_versions v ON v.id=m.current_version_id WHERE (NOT $1::boolean OR v.enabled) AND ($2::text='' OR (v.display_order,m.id)>(SELECT old.display_order,anchor.id FROM app.withdrawal_methods anchor JOIN app.withdrawal_method_versions old ON old.id=anchor.current_version_id WHERE anchor.id=$2)) ORDER BY v.display_order,m.id LIMIT $3
+`
+
+type MethodsParams struct {
+	EnabledOnly bool
+	Cursor      string
+	PageLimit   int32
+}
+
+type MethodsRow struct {
+	Config    []byte
+	ActorID   string
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) Methods(ctx context.Context, arg MethodsParams) ([]MethodsRow, error) {
+	rows, err := q.db.Query(ctx, methods, arg.EnabledOnly, arg.Cursor, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MethodsRow{}
+	for rows.Next() {
+		var i MethodsRow
+		if err := rows.Scan(
+			&i.Config,
+			&i.ActorID,
+			&i.Reason,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const operation = `-- name: Operation :one
 SELECT id,kind,actor_id,target_id,amount,fee,COALESCE(policy_id,'')::text AS policy_id,reference,created_at,policy_snapshot FROM app.wallet_operations WHERE id=$1
 `
@@ -508,6 +660,23 @@ func (q *Queries) Post(ctx context.Context, arg PostParams) error {
 	return err
 }
 
+const receiver = `-- name: Receiver :one
+SELECT method_snapshot,receiver_cipher,masked_details FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id=$1
+`
+
+type ReceiverRow struct {
+	MethodSnapshot []byte
+	ReceiverCipher []byte
+	MaskedDetails  []byte
+}
+
+func (q *Queries) Receiver(ctx context.Context, withdrawalID string) (ReceiverRow, error) {
+	row := q.db.QueryRow(ctx, receiver, withdrawalID)
+	var i ReceiverRow
+	err := row.Scan(&i.MethodSnapshot, &i.ReceiverCipher, &i.MaskedDetails)
+	return i, err
+}
+
 const reconcile = `-- name: Reconcile :many
 SELECT a.id,a.balance,COALESCE(sum(e.delta),0)::text AS ledger_balance FROM app.wallet_accounts a LEFT JOIN app.wallet_entries e ON e.account_id=a.id GROUP BY a.id HAVING a.balance::numeric<>COALESCE(sum(e.delta::numeric),0) ORDER BY a.id LIMIT 100
 `
@@ -561,8 +730,31 @@ func (q *Queries) SaveCommand(ctx context.Context, arg SaveCommandParams) error 
 	return err
 }
 
+const saveReceiver = `-- name: SaveReceiver :exec
+INSERT INTO app.withdrawal_receiver_snapshots(withdrawal_id,method_version_id,method_snapshot,receiver_cipher,masked_details) VALUES($1,$2,$4::text::jsonb,$3,$5::text::jsonb)
+`
+
+type SaveReceiverParams struct {
+	WithdrawalID    string
+	MethodVersionID string
+	ReceiverCipher  []byte
+	MethodSnapshot  string
+	MaskedDetails   string
+}
+
+func (q *Queries) SaveReceiver(ctx context.Context, arg SaveReceiverParams) error {
+	_, err := q.db.Exec(ctx, saveReceiver,
+		arg.WithdrawalID,
+		arg.MethodVersionID,
+		arg.ReceiverCipher,
+		arg.MethodSnapshot,
+		arg.MaskedDetails,
+	)
+	return err
+}
+
 const schemaReady = `-- name: SchemaReady :one
-SELECT count(*)=8 AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_post(text,text[],bigint[])') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_operation_balanced()') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.wallet_operations') AND tgname='wallet_operation_conservation' AND tgenabled<>'D') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.agency_host_associations') AND tgname='agency_history_integrity' AND tgenabled<>'D') FROM unnest(ARRAY['app.economy_commands','app.wallet_accounts','app.wallet_entries','app.wallet_operations','app.economy_policies','app.agency_host_associations','app.wallet_withdrawals','app.wallet_withdrawal_events']) AS names(name) WHERE to_regclass(name) IS NOT NULL
+SELECT count(*)=8 AND to_regclass('app.withdrawal_receiver_snapshots') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_post(text,text[],bigint[])') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_operation_balanced()') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.wallet_operations') AND tgname='wallet_operation_conservation' AND tgenabled<>'D') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.agency_host_associations') AND tgname='agency_history_integrity' AND tgenabled<>'D') FROM unnest(ARRAY['app.economy_commands','app.wallet_accounts','app.wallet_entries','app.wallet_operations','app.economy_policies','app.agency_host_associations','app.wallet_withdrawals','app.wallet_withdrawal_events']) AS names(name) WHERE to_regclass(name) IS NOT NULL
 `
 
 func (q *Queries) SchemaReady(ctx context.Context) (pgtype.Bool, error) {
@@ -570,6 +762,20 @@ func (q *Queries) SchemaReady(ctx context.Context) (pgtype.Bool, error) {
 	var column_1 pgtype.Bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const switchMethodVersion = `-- name: SwitchMethodVersion :exec
+UPDATE app.withdrawal_methods SET current_version_id=$2 WHERE id=$1
+`
+
+type SwitchMethodVersionParams struct {
+	ID               string
+	CurrentVersionID pgtype.Text
+}
+
+func (q *Queries) SwitchMethodVersion(ctx context.Context, arg SwitchMethodVersionParams) error {
+	_, err := q.db.Exec(ctx, switchMethodVersion, arg.ID, arg.CurrentVersionID)
+	return err
 }
 
 const transition = `-- name: Transition :exec
@@ -603,18 +809,20 @@ func (q *Queries) Wallet(ctx context.Context, ownerID pgtype.Text) (WalletRow, e
 }
 
 const withdrawal = `-- name: Withdrawal :one
-SELECT id,account_id,amount,fee,reserved,policy_id,state,created_at FROM app.wallet_withdrawals WHERE id=$1 FOR UPDATE
+SELECT w.id,w.account_id,w.amount,w.fee,w.reserved,w.policy_id,w.state,w.created_at,coalesce(r.method_snapshot,'null'::jsonb) AS method_snapshot,coalesce(r.masked_details,'{}'::jsonb) AS masked_details FROM app.wallet_withdrawals w LEFT JOIN app.withdrawal_receiver_snapshots r ON r.withdrawal_id=w.id WHERE w.id=$1 FOR UPDATE OF w
 `
 
 type WithdrawalRow struct {
-	ID        string
-	AccountID string
-	Amount    int64
-	Fee       int64
-	Reserved  int64
-	PolicyID  string
-	State     string
-	CreatedAt pgtype.Timestamptz
+	ID             string
+	AccountID      string
+	Amount         int64
+	Fee            int64
+	Reserved       int64
+	PolicyID       string
+	State          string
+	CreatedAt      pgtype.Timestamptz
+	MethodSnapshot []byte
+	MaskedDetails  []byte
 }
 
 func (q *Queries) Withdrawal(ctx context.Context, id string) (WithdrawalRow, error) {
@@ -629,12 +837,14 @@ func (q *Queries) Withdrawal(ctx context.Context, id string) (WithdrawalRow, err
 		&i.PolicyID,
 		&i.State,
 		&i.CreatedAt,
+		&i.MethodSnapshot,
+		&i.MaskedDetails,
 	)
 	return i, err
 }
 
 const withdrawals = `-- name: Withdrawals :many
-SELECT id,account_id,amount,fee,reserved,policy_id,state,created_at FROM app.wallet_withdrawals WHERE ($1::text='' OR account_id=$1) AND id>$2::text ORDER BY id LIMIT $3
+SELECT w.id,w.account_id,w.amount,w.fee,w.reserved,w.policy_id,w.state,w.created_at,coalesce(r.method_snapshot,'null'::jsonb) AS method_snapshot,coalesce(r.masked_details,'{}'::jsonb) AS masked_details FROM app.wallet_withdrawals w LEFT JOIN app.withdrawal_receiver_snapshots r ON r.withdrawal_id=w.id WHERE ($1::text='' OR w.account_id=$1) AND w.id>$2::text ORDER BY w.id LIMIT $3
 `
 
 type WithdrawalsParams struct {
@@ -644,14 +854,16 @@ type WithdrawalsParams struct {
 }
 
 type WithdrawalsRow struct {
-	ID        string
-	AccountID string
-	Amount    int64
-	Fee       int64
-	Reserved  int64
-	PolicyID  string
-	State     string
-	CreatedAt pgtype.Timestamptz
+	ID             string
+	AccountID      string
+	Amount         int64
+	Fee            int64
+	Reserved       int64
+	PolicyID       string
+	State          string
+	CreatedAt      pgtype.Timestamptz
+	MethodSnapshot []byte
+	MaskedDetails  []byte
 }
 
 func (q *Queries) Withdrawals(ctx context.Context, arg WithdrawalsParams) ([]WithdrawalsRow, error) {
@@ -672,6 +884,8 @@ func (q *Queries) Withdrawals(ctx context.Context, arg WithdrawalsParams) ([]Wit
 			&i.PolicyID,
 			&i.State,
 			&i.CreatedAt,
+			&i.MethodSnapshot,
+			&i.MaskedDetails,
 		); err != nil {
 			return nil, err
 		}

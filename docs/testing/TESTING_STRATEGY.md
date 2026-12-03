@@ -115,3 +115,11 @@ commit-order replay/evicted cursor, package fanout and fake-FCM retry. Run guard
 migration19 unused down/up plus affected serialized DB tests and financial receipts;
 no production resets or unrelated historical403/503/fixture-timeout investigation.
 See WEBSOCKET_NOTIFICATIONS_VERIFICATION.md for actual results and limitations.
+
+Dynamic withdrawal methods: strict shared contract fixtures and receiver validation,
+READY purpose/uploader asset checks plus approved-reference retention; explicit
+capability/revoked replay; dedicated-key encryption/masking/audited review; mandatory
+new method/version with old canonical retry; disabled/snapshot/CAS/bounds; two pools
+race duplicate/overspend; existing review/release/not-paid and personal notifications.
+Guard schema20 unused down/up/retained refusal and financial before/after receipts.
+No independent review or historical availability investigation in this batch.

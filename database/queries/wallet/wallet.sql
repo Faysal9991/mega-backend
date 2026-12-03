@@ -31,9 +31,9 @@ SELECT id,account_id,agency_id,classification,effective_from,effective_until FRO
 -- name: InsertWithdrawal :exec
 INSERT INTO app.wallet_withdrawals(id,account_id,reserve_operation_id,amount,fee,reserved,policy_id,eligibility_snapshot,state) VALUES(sqlc.arg(id),sqlc.arg(account_id),sqlc.arg(reserve_operation_id),sqlc.arg(amount),sqlc.arg(fee),sqlc.arg(reserved),sqlc.arg(policy_id),sqlc.arg(eligibility_snapshot)::text::jsonb,'pending');
 -- name: Withdrawal :one
-SELECT id,account_id,amount,fee,reserved,policy_id,state,created_at FROM app.wallet_withdrawals WHERE id=$1 FOR UPDATE;
+SELECT w.id,w.account_id,w.amount,w.fee,w.reserved,w.policy_id,w.state,w.created_at,coalesce(r.method_snapshot,'null'::jsonb) AS method_snapshot,coalesce(r.masked_details,'{}'::jsonb) AS masked_details FROM app.wallet_withdrawals w LEFT JOIN app.withdrawal_receiver_snapshots r ON r.withdrawal_id=w.id WHERE w.id=$1 FOR UPDATE OF w;
 -- name: Withdrawals :many
-SELECT id,account_id,amount,fee,reserved,policy_id,state,created_at FROM app.wallet_withdrawals WHERE (sqlc.arg(account_id)::text='' OR account_id=sqlc.arg(account_id)) AND id>sqlc.arg(cursor)::text ORDER BY id LIMIT sqlc.arg(page_limit);
+SELECT w.id,w.account_id,w.amount,w.fee,w.reserved,w.policy_id,w.state,w.created_at,coalesce(r.method_snapshot,'null'::jsonb) AS method_snapshot,coalesce(r.masked_details,'{}'::jsonb) AS masked_details FROM app.wallet_withdrawals w LEFT JOIN app.withdrawal_receiver_snapshots r ON r.withdrawal_id=w.id WHERE (sqlc.arg(account_id)::text='' OR w.account_id=sqlc.arg(account_id)) AND w.id>sqlc.arg(cursor)::text ORDER BY w.id LIMIT sqlc.arg(page_limit);
 -- name: Transition :exec
 UPDATE app.wallet_withdrawals SET state=$2 WHERE id=$1;
 -- name: InsertWithdrawalEvent :exec
@@ -41,7 +41,7 @@ INSERT INTO app.wallet_withdrawal_events(id,withdrawal_id,actor_id,action,result
 -- name: Reconcile :many
 SELECT a.id,a.balance,COALESCE(sum(e.delta),0)::text AS ledger_balance FROM app.wallet_accounts a LEFT JOIN app.wallet_entries e ON e.account_id=a.id GROUP BY a.id HAVING a.balance::numeric<>COALESCE(sum(e.delta::numeric),0) ORDER BY a.id LIMIT 100;
 -- name: SchemaReady :one
-SELECT count(*)=8 AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_post(text,text[],bigint[])') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_operation_balanced()') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.wallet_operations') AND tgname='wallet_operation_conservation' AND tgenabled<>'D') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.agency_host_associations') AND tgname='agency_history_integrity' AND tgenabled<>'D') FROM unnest(ARRAY['app.economy_commands','app.wallet_accounts','app.wallet_entries','app.wallet_operations','app.economy_policies','app.agency_host_associations','app.wallet_withdrawals','app.wallet_withdrawal_events']) AS names(name) WHERE to_regclass(name) IS NOT NULL;
+SELECT count(*)=8 AND to_regclass('app.withdrawal_receiver_snapshots') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_post(text,text[],bigint[])') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('app.wallet_operation_balanced()') AND prosecdef) AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.wallet_operations') AND tgname='wallet_operation_conservation' AND tgenabled<>'D') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.agency_host_associations') AND tgname='agency_history_integrity' AND tgenabled<>'D') FROM unnest(ARRAY['app.economy_commands','app.wallet_accounts','app.wallet_entries','app.wallet_operations','app.economy_policies','app.agency_host_associations','app.wallet_withdrawals','app.wallet_withdrawal_events']) AS names(name) WHERE to_regclass(name) IS NOT NULL;
 
 -- name: Participant :one
 SELECT EXISTS(SELECT 1 FROM app.wallet_entries e JOIN app.wallet_accounts a ON a.id=e.account_id WHERE e.operation_id=$1 AND a.owner_id=$2);
@@ -57,3 +57,20 @@ SELECT EXISTS(SELECT 1 FROM app.package_financial_policies WHERE id='00000000000
 
 -- name: ActivityEvidenceRevision :one
 SELECT COALESCE((SELECT revision FROM app.live_activity_evidence_versions WHERE account_id=$1),0)::bigint AS revision;
+
+-- name: Method :one
+SELECT m.id,m.slug,m.current_version_id,v.config,v.actor_id,v.reason,v.created_at FROM app.withdrawal_methods m JOIN app.withdrawal_method_versions v ON v.id=m.current_version_id WHERE m.id=$1 FOR UPDATE OF m;
+-- name: Methods :many
+SELECT v.config,v.actor_id,v.reason,v.created_at FROM app.withdrawal_methods m JOIN app.withdrawal_method_versions v ON v.id=m.current_version_id WHERE (NOT sqlc.arg(enabled_only)::boolean OR v.enabled) AND (sqlc.arg(cursor)::text='' OR (v.display_order,m.id)>(SELECT old.display_order,anchor.id FROM app.withdrawal_methods anchor JOIN app.withdrawal_method_versions old ON old.id=anchor.current_version_id WHERE anchor.id=sqlc.arg(cursor))) ORDER BY v.display_order,m.id LIMIT sqlc.arg(page_limit);
+-- name: CreateMethod :exec
+INSERT INTO app.withdrawal_methods(id,slug) VALUES($1,$2);
+-- name: InsertMethodVersion :exec
+INSERT INTO app.withdrawal_method_versions(id,method_id,previous_id,config,logo_asset_id,enabled,display_order,actor_id,reason) VALUES($1,$2,NULLIF(sqlc.arg(previous_id)::text,''),sqlc.arg(config)::text::jsonb,NULLIF(sqlc.arg(logo)::text,''),$3,$4,$5,$6);
+-- name: SwitchMethodVersion :exec
+UPDATE app.withdrawal_methods SET current_version_id=$2 WHERE id=$1;
+-- name: MethodLogo :one
+SELECT id,public_url,format,width,height,frame_count,duration_ms,processing_profile FROM app.delivery_assets WHERE id=$1 AND state='ready' AND purpose='withdrawal_method_logo' AND (sqlc.arg(owner_id)::text='' OR owner_id=sqlc.arg(owner_id) AND target_id=sqlc.arg(owner_id)) AND approved_key<>'' AND public_url<>'' AND format IN('png','gif','svga') AND processing_profile IN('package-raster-v1','svga-2x-bitmap-v1') FOR SHARE;
+-- name: SaveReceiver :exec
+INSERT INTO app.withdrawal_receiver_snapshots(withdrawal_id,method_version_id,method_snapshot,receiver_cipher,masked_details) VALUES($1,$2,sqlc.arg(method_snapshot)::text::jsonb,$3,sqlc.arg(masked_details)::text::jsonb);
+-- name: Receiver :one
+SELECT method_snapshot,receiver_cipher,masked_details FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id=$1;

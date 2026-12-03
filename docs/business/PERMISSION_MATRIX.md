@@ -152,3 +152,10 @@ notifications/unread count/presence and ACK its notification IDs. No new staff o
 package capability; no subscription to another account and no business mutation
 on WSS. Account/device/session restrictions are authoritative throughout lifetime.
 Existing room moderation, protected-owner, package and financial powers unchanged.
+
+withdrawals.methods.manage (ADR0022) — explicit default-deny/non-package-safe;
+no staff preset additions, protected owner preserved. Media upload also requires
+media.manage; READY purpose/ownership is checked before assignment, previously
+approved same-method logos may be retained by another authorized editor.
+Existing withdrawals.review alone authorizes specific audited full receiver reads;
+ordinary history, retry, administrative list and review mutation remain masked.

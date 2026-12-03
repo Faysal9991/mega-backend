@@ -108,3 +108,22 @@ func TestGIFUnusedTransparentPaletteDoesNotClaimAlpha(t *testing.T) {
 		t.Fatal("unused palette entry reported as image transparency", e)
 	}
 }
+func TestWithdrawalLogoUsesExistingValidators(t *testing.T) {
+	pngData, mime, sum := picture(t, 16, 16, false)
+	v, e := ProcessPackageImage(pngData, mime, sum, "withdrawal_method_logo")
+	if e != nil || v.Format != "png" || v.Profile != "package-raster-v1" {
+		t.Fatal("withdrawal PNG validation", e)
+	}
+	gifData := animation(t, 2, 16, 16, 10)
+	if v, e = ProcessPackageImage(gifData, "image/gif", digest(gifData), "withdrawal_method_logo"); e != nil || v.Format != "gif" {
+		t.Fatal("withdrawal GIF validation", e)
+	}
+	for _, mime := range []string{"image/png", "image/gif", "application/x-svga"} {
+		if e := (Upload{Purpose: "withdrawal_method_logo", ContentType: mime, Size: 1, SHA256: digest([]byte{1})}).Validate(); e != nil {
+			t.Fatal("supported purpose MIME", e)
+		}
+	}
+	if _, e = ProcessPackageImage([]byte("bad svga"), "application/x-svga", digest([]byte("bad svga")), "withdrawal_method_logo"); e == nil {
+		t.Fatal("invalid SVGA accepted")
+	}
+}

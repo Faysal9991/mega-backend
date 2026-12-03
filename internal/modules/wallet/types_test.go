@@ -7,6 +7,7 @@ import (
 	"math"
 	"math/big"
 	"math/rand"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -321,7 +322,7 @@ func TestServiceQueriesOwnershipBoundaryAndErrorPropagation(t *testing.T) {
 	r = &fixtureWalletRepository{err: sentinel}
 	c := validCommand()
 	_, e = New(r).Execute(context.Background(), credentials, c)
-	if !errors.Is(e, sentinel) || r.credentials != credentials || r.command != c {
+	if !errors.Is(e, sentinel) || r.credentials != credentials || !reflect.DeepEqual(r.command, c) {
 		t.Fatal("service changed money command or hid ambiguous/error outcome")
 	}
 }

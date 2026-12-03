@@ -20,6 +20,8 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 	owner := false
 	target := in.Target
 	switch in.Kind {
+	case "withdrawal_method":
+		permission = wallet.MethodsManage
 	case "policy":
 		permission = wallet.PolicyWrite
 		owner = true
@@ -42,13 +44,13 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 			return nil, safe(err)
 		}
 	}
-	fingerprint, e := wallet.Fingerprint(wallet.CanonicalCommand(in))
-	if e != nil {
-		return nil, safe(e)
-	}
 	err = r.guard.Financial(ctx, c, permission, owner, target, func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
 		q := walletsql.New(tx)
 		actor := u.Actor()
+		fingerprint, e := r.commandFingerprint(in)
+		if e != nil {
+			return e
+		}
 		prior, e := q.ExistingCommand(ctx, walletsql.ExistingCommandParams{ActorID: actor, Kind: in.Kind, IdempotencyKey: in.Key})
 		if e == nil {
 			if prior.Fingerprint != fingerprint {
@@ -72,11 +74,22 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 		var total, fee int64
 		var operationID string
 		var approvedEligibility wallet.Eligibility
+		var selectedMethod *wallet.WithdrawalMethod
 		var catalogSnapshot GiftCatalogSnapshot
 		audit := false
 		fields := []string{}
 		action := in.Kind
 		switch in.Kind {
+		case "withdrawal_method":
+			m, e := saveMethod(ctx, q, actor, in)
+			if e != nil {
+				return e
+			}
+			out = m
+			audit = true
+			action = "withdrawal_method"
+			target = m.ID
+			fields = []string{"method_version:" + m.Version}
 		case "policy":
 			p = *in.Policy
 			previous, e := q.LatestPolicy(ctx, walletsql.LatestPolicyParams{Kind: p.Kind, Scope: p.Scope})
@@ -177,7 +190,10 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 				return e
 			}
 			v.State = desired
-			out = withdrawal(v)
+			out, e = withdrawal(v)
+			if e != nil {
+				return e
+			}
 			target = v.AccountID
 			audit = true
 			fields = []string{"withdrawal", in.ID, in.Action, "settlement_not_configured"}
@@ -321,6 +337,10 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 					}
 					return wallet.Error(wallet.NotEligible)
 				}
+				selectedMethod, e = resolveMethod(ctx, q, in)
+				if e != nil {
+					return e
+				}
 				p = withdrawalPolicy
 				approvedEligibility = eligibilityValue
 				if in.Amount < p.Min || in.Amount > p.Max {
@@ -389,11 +409,17 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in walle
 				if e := q.InsertWithdrawal(ctx, walletsql.InsertWithdrawalParams{ID: id, AccountID: actor, ReserveOperationID: operationID, Amount: in.Amount, Fee: fee, Reserved: total, PolicyID: p.ID, EligibilitySnapshot: string(snapshotRaw)}); e != nil {
 					return e
 				}
+				if e = r.saveReceiver(ctx, q, id, selectedMethod, in.Receiver); e != nil {
+					return e
+				}
 				stored, e := q.Withdrawal(ctx, id)
 				if e != nil {
 					return e
 				}
-				out = withdrawal(stored)
+				out, e = withdrawal(stored)
+				if e != nil {
+					return e
+				}
 			} else {
 				value, e := detail(ctx, q, operationID, actor, in.Kind == "adjust")
 				if e != nil {

@@ -707,6 +707,35 @@ type AppWalletWithdrawalEvent struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type AppWithdrawalMethod struct {
+	ID               string
+	Slug             string
+	CurrentVersionID pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+}
+
+type AppWithdrawalMethodVersion struct {
+	ID           string
+	MethodID     string
+	PreviousID   pgtype.Text
+	Config       []byte
+	LogoAssetID  pgtype.Text
+	Enabled      bool
+	DisplayOrder int32
+	ActorID      string
+	Reason       string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type AppWithdrawalReceiverSnapshot struct {
+	WithdrawalID    string
+	MethodVersionID string
+	MethodSnapshot  []byte
+	ReceiverCipher  []byte
+	MaskedDetails   []byte
+	CreatedAt       pgtype.Timestamptz
+}
+
 type AppWsConnection struct {
 	ID             string
 	AccountID      string

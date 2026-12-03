@@ -27,10 +27,11 @@ import (
 const notConfigured = "not_configured"
 
 type Repository struct {
-	pool   *pgxpool.Pool
-	guard  FinancialGuard
-	source agency.ActivitySource
-	gifts  RoomGifts
+	receiverKey []byte
+	pool        *pgxpool.Pool
+	guard       FinancialGuard
+	source      agency.ActivitySource
+	gifts       RoomGifts
 }
 
 func New(pool *pgxpool.Pool, source agency.ActivitySource) (*Repository, error) {
@@ -72,9 +73,17 @@ func (r *Repository) Ready(ctx context.Context) error {
 func op(id, kind, actor, target string, amount, fee int64, policy, ref string, created pgtype.Timestamptz) wallet.Operation {
 	return wallet.Operation{ID: id, Kind: kind, Actor: actor, Target: target, Amount: amount, Fee: fee, PolicyID: policy, Reference: ref, CreatedAt: created.Time.UTC()}
 }
-func withdrawal(v walletsql.WithdrawalRow) wallet.Withdrawal {
-	return wallet.Withdrawal{ID: v.ID, AccountID: v.AccountID, Amount: v.Amount, Fee: v.Fee, Reserved: v.Reserved, PolicyID: v.PolicyID, State: v.State, CreatedAt: v.CreatedAt.Time.UTC(), Settlement: notConfigured}
+func withdrawal(v walletsql.WithdrawalRow) (wallet.Withdrawal, error) {
+	out := wallet.Withdrawal{ID: v.ID, AccountID: v.AccountID, Amount: v.Amount, Fee: v.Fee, Reserved: v.Reserved, PolicyID: v.PolicyID, State: v.State, CreatedAt: v.CreatedAt.Time.UTC(), Settlement: notConfigured}
+	if e := json.Unmarshal(v.MethodSnapshot, &out.Method); e != nil {
+		return out, e
+	}
+	if e := json.Unmarshal(v.MaskedDetails, &out.Receiver); e != nil {
+		return out, e
+	}
+	return out, nil
 }
+
 func policy(ctx context.Context, q *walletsql.Queries, kind, scope string) (wallet.Policy, error) {
 	v, e := q.ActivePolicy(ctx, walletsql.ActivePolicyParams{Kind: kind, Scope: scope})
 	if e != nil {
@@ -144,11 +153,13 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in wallet.Q
 		}
 	}
 	switch in.Kind {
+	case "admin_methods":
+		permission = wallet.MethodsManage
 	case "policies":
 		permission = wallet.PolicyRead
 	case "inspect":
 		permission = wallet.OperationsRead
-	case "reviews":
+	case "reviews", "review_detail":
 		permission = wallet.ReviewPermission
 	case "associations":
 		permission = wallet.AssociationPermission
@@ -160,6 +171,34 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in wallet.Q
 		actor := u.Actor()
 		out.Limit = in.Limit
 		switch in.Kind {
+		case "methods", "admin_methods":
+			rows, e := q.Methods(ctx, walletsql.MethodsParams{EnabledOnly: in.Kind == "methods", Cursor: in.Cursor, PageLimit: int32(in.Limit + 1)})
+			if e != nil {
+				return e
+			}
+			items := []any{}
+			for i, row := range rows {
+				if i == in.Limit {
+					out.HasMore = true
+					break
+				}
+				var m wallet.WithdrawalMethod
+				if e = json.Unmarshal(row.Config, &m); e != nil {
+					return e
+				}
+				if in.Kind == "admin_methods" {
+					items = append(items, methodRecord{m, row.ActorID, row.Reason, row.CreatedAt.Time.UTC()})
+				} else {
+					items = append(items, m)
+				}
+				out.Next = m.ID
+			}
+			out.Data = items
+			return nil
+		case "review_detail":
+			v, e := r.reviewerDetail(ctx, q, u, in.ID, in.Correlation)
+			out.Data = v
+			return e
 		case "balance":
 			v, e := balance(ctx, q, actor)
 			out.Data = v
@@ -222,8 +261,8 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in wallet.Q
 			if v.AccountID != actor {
 				return wallet.Error(apperror.NotFound)
 			}
-			out.Data = withdrawal(v)
-			return nil
+			out.Data, e = withdrawal(v)
+			return e
 		case "withdrawals", "reviews":
 			filter := actor
 			if in.Kind == "reviews" {
@@ -235,7 +274,11 @@ func (r *Repository) Read(ctx context.Context, c access.Credentials, in wallet.Q
 			}
 			items := []wallet.Withdrawal{}
 			for _, v := range rows {
-				items = append(items, withdrawal(walletsql.WithdrawalRow(v)))
+				item, e := withdrawal(walletsql.WithdrawalRow(v))
+				if e != nil {
+					return e
+				}
+				items = append(items, item)
 			}
 			if len(items) > in.Limit {
 				out.HasMore = true

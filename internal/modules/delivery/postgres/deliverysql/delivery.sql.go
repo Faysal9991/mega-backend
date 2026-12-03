@@ -124,11 +124,11 @@ func (q *Queries) AssetQuota(ctx context.Context, ownerID string) (AssetQuotaRow
 }
 
 const assetReferenced = `-- name: AssetReferenced :one
-SELECT EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced
+SELECT EXISTS(SELECT 1 FROM app.withdrawal_method_versions WHERE logo_asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced
 `
 
-func (q *Queries) AssetReferenced(ctx context.Context, assetID string) (pgtype.Bool, error) {
-	row := q.db.QueryRow(ctx, assetReferenced, assetID)
+func (q *Queries) AssetReferenced(ctx context.Context, dollar_1 string) (pgtype.Bool, error) {
+	row := q.db.QueryRow(ctx, assetReferenced, dollar_1)
 	var referenced pgtype.Bool
 	err := row.Scan(&referenced)
 	return referenced, err
@@ -1053,7 +1053,7 @@ func (q *Queries) QueuePush(ctx context.Context, id string) error {
 }
 
 const ready = `-- name: Ready :one
-SELECT to_regclass('app.ws_connections') IS NOT NULL AND to_regprocedure('app.personal_realtime_maintenance()') IS NOT NULL AND to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
+SELECT to_regclass('app.withdrawal_method_versions') IS NOT NULL AND to_regclass('app.ws_connections') IS NOT NULL AND to_regprocedure('app.personal_realtime_maintenance()') IS NOT NULL AND to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
 `
 
 func (q *Queries) Ready(ctx context.Context) (pgtype.Bool, error) {

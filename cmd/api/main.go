@@ -120,6 +120,12 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			pool.Close()
 			return databaseRuntime{}, err
 		}
+		receiverKey, keyErr := config.LoadWalletReceiverKey(lookup)
+		if keyErr != nil {
+			pool.Close()
+			return databaseRuntime{}, keyErr
+		}
+		financial.WithReceiverKey(receiverKey)
 		financial.WithRoomGifts(deliveryRepo)
 		packageRepo, err := packagepg.New(pool, financial)
 		if err != nil {

@@ -103,3 +103,11 @@ require fresh snapshot. Online presence exposes only the authenticated user's ow
 aggregated valid leases, never other users. New package/withdrawal pushes reuse
 account_event opt-in and generic content; withdrawal notifications never indicate
 payout/settlement. Comment/gift room transport remains LiveKit.
+
+Dynamic withdrawal methods (owner decision2026-12-03, ADR0022): every new request
+requires current enabled method/version and validated structured receiver details;
+old canonical retries/records remain supported. Both method and existing policy
+limits apply; existing policy alone charges fees. Method fees are metadata-only,
+charging/precedence pending owner policy. Disabled/changed methods cannot alter
+saved pending snapshots or silently cancel holds. Receiver is encrypted, ordinary
+views masked, and specific full reviewer reads audited. Approval never means paid.
