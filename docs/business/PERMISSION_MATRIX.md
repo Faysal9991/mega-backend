@@ -129,3 +129,8 @@ Grant-specific revoke resources reject purchase/direct IDs and extension IDs;
 the existing general entitlement revoke route preserves explicit legacy behavior.
 Ordinary users read only their own grants/current terms and approved effective
 profile visuals; no private original keys/URLs/credentials are exposed.
+
+Active explicit global benefit.badge/benefit.entrance denies suppress those
+effective visual categories under existing protected-owner precedence. Package
+visual metadata cannot bypass those same premium-power restrictions. ADR0019
+changes format validation only; no new staff permission is introduced.

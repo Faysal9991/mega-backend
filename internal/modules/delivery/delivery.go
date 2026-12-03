@@ -73,22 +73,27 @@ func (g Gift) Validate() error {
 }
 
 type Asset struct {
-	ID           string    `json:"asset_id"`
-	Format       string    `json:"format"`
-	Version      string    `json:"asset_version"`
-	Frames       int32     `json:"frame_count"`
-	DurationMS   int32     `json:"duration_ms"`
-	Transparent  bool      `json:"transparent"`
-	PackageID    string    `json:"package_id,omitempty"`
-	Purpose      string    `json:"purpose"`
-	State        string    `json:"state"`
-	URL          string    `json:"url"`
-	ThumbnailURL string    `json:"thumbnail_url"`
-	Width        int32     `json:"width"`
-	Height       int32     `json:"height"`
-	Size         int64     `json:"size_bytes"`
-	ErrorCode    string    `json:"error_code"`
-	ExpiresAt    time.Time `json:"expires_at"`
+	ID                string    `json:"asset_id"`
+	Format            string    `json:"format"`
+	ProcessingProfile string    `json:"processing_profile"`
+	FPS               int32     `json:"fps"`
+	EmbeddedImages    int32     `json:"embedded_images"`
+	DecodedPixels     int64     `json:"decoded_pixels"`
+	OverlayEligible   bool      `json:"overlay_eligible"`
+	Version           string    `json:"asset_version"`
+	Frames            int32     `json:"frame_count"`
+	DurationMS        int32     `json:"duration_ms"`
+	Transparent       bool      `json:"transparent"`
+	PackageID         string    `json:"package_id,omitempty"`
+	Purpose           string    `json:"purpose"`
+	State             string    `json:"state"`
+	URL               string    `json:"url"`
+	ThumbnailURL      string    `json:"thumbnail_url"`
+	Width             int32     `json:"width"`
+	Height            int32     `json:"height"`
+	Size              int64     `json:"size_bytes"`
+	ErrorCode         string    `json:"error_code"`
+	ExpiresAt         time.Time `json:"expires_at"`
 }
 type Upload struct {
 	Purpose     string `json:"purpose"`

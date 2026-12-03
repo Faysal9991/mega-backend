@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/Faysal9991/mega-backend/internal/modules/delivery/svga"
 	"sort"
 
 	"github.com/Faysal9991/mega-backend/internal/modules/access"
@@ -32,9 +33,12 @@ func (r *Repository) saveVisuals(ctx context.Context, tx pgx.Tx, u access.Unit, 
 			}
 			return packages.VisualVersion{}, e
 		}
-		if a.Format != "png" && a.Format != "gif" || (category == "profile_frame" || category == "comment_frame" || category == "chat_bubble_frame") && (!a.Transparent || a.Format != "png") || category == "vehicle" || category == "entrance" && a.Format != "gif" {
+		overlay := category == "profile_frame" || category == "comment_frame" || category == "chat_bubble_frame"
+		validFormat := a.Format == "png" || a.Format == "gif" || a.Format == "svga" && a.ProcessingProfile == svga.Profile
+		if !validFormat || overlay && !(a.Format == "png" && a.Transparent || a.Format == "svga" && a.OverlayEligible) || category == "vehicle" && a.Format != "svga" || category == "entrance" && a.Format != "gif" && a.Format != "svga" {
 			return packages.VisualVersion{}, access.Failure(apperror.Conflict)
 		}
+
 	}
 	id := access.ID()
 	if e := q.InsertVisualVersion(ctx, packagessql.InsertVisualVersionParams{ID: id, PackageID: in.ID, PreviousID: text(v.Previous), Priority: v.Priority, BubbleColor: v.BubbleColor, ActorID: u.Actor(), Reason: in.Reason}); e != nil {

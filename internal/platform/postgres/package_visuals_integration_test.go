@@ -27,8 +27,8 @@ func TestIntegrationPackageVisualSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 15 {
-		t.Fatal("schema15", e)
+	if v, e := m.Version(ctx); e != nil || v != 16 {
+		t.Fatal("schema16", e)
 	}
 	const fixture = "b1b01500000000000000000000000001"
 	if _, e = m.db.ExecContext(ctx, "INSERT INTO app.identity_accounts(id) VALUES($1)", fixture); e != nil {
@@ -63,7 +63,10 @@ func TestIntegrationPackageVisualSchema(t *testing.T) {
 		t.Fatal("retained visual rollback accepted")
 	}
 	if v, e := m.Version(ctx); e != nil || v != 15 {
-		t.Fatal("refused rollback changed version", e)
+		t.Fatal("refused migration15 rollback changed version", e)
+	}
+	if e = m.Up(ctx); e != nil {
+		t.Fatal("restore schema16", e)
 	}
 	var immutable bool
 	if e = m.db.QueryRowContext(ctx, "SELECT bool_and(has_table_privilege('biho_live_test_app',name,'SELECT') AND has_table_privilege('biho_live_test_app',name,'INSERT') AND NOT has_table_privilege('biho_live_test_app',name,'UPDATE') AND NOT has_table_privilege('biho_live_test_app',name,'DELETE')) FROM unnest(ARRAY['app.package_visual_versions','app.package_visual_assets','app.package_admin_grants','app.package_grant_operations']) name").Scan(&immutable); e != nil || !immutable {
@@ -98,7 +101,7 @@ func TestIntegrationUnusedPackageVisualUpgrade(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent15", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 15 {
+	if v, e := m.Version(ctx); e != nil || v != 16 {
 		t.Fatal("latest version", e)
 	}
 	var indexed bool
@@ -108,5 +111,51 @@ func TestIntegrationUnusedPackageVisualUpgrade(t *testing.T) {
 	var allowed bool
 	if e = m.db.QueryRowContext(ctx, "SELECT has_column_privilege('biho_live_test_app','app.delivery_assets','format','UPDATE') AND has_column_privilege('biho_live_test_app','app.delivery_assets','frame_count','UPDATE') AND has_column_privilege('biho_live_test_app','app.delivery_assets','duration_ms','UPDATE') AND has_column_privilege('biho_live_test_app','app.delivery_assets','transparent','UPDATE')").Scan(&allowed); e != nil || !allowed {
 		t.Fatal("metadata writer grants", e)
+	}
+}
+
+func TestIntegrationSVGASchema(t *testing.T) {
+	cfg := followupSettings(t, "TEST_MIGRATION_", "biho_live_test_migrator")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	m, e := NewMigrator(cfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer m.Close()
+	var db, role string
+	if e = m.db.QueryRowContext(ctx, "SELECT current_database(),current_user").Scan(&db, &role); e != nil || db != cfg.Name || role != cfg.User {
+		t.Fatal("isolated identity guard")
+	}
+	if e = m.Up(ctx); e != nil {
+		t.Fatal(e)
+	}
+	const account = "b1b01600000000000000000000000001"
+	const asset = "b1b01600000000000000000000000002"
+	if _, e = m.db.ExecContext(ctx, "INSERT INTO app.identity_accounts(id) VALUES($1)", account); e != nil {
+		t.Fatal(e)
+	}
+	defer func() {
+		clean, done := context.WithTimeout(context.Background(), 15*time.Second)
+		defer done()
+		if _, e := m.db.ExecContext(clean, "DELETE FROM app.delivery_assets WHERE id=$1", asset); e != nil {
+			t.Error(e)
+		}
+		if _, e := m.db.ExecContext(clean, "DELETE FROM app.identity_accounts WHERE id=$1", account); e != nil {
+			t.Error(e)
+		}
+	}()
+	if _, e = m.db.ExecContext(ctx, "INSERT INTO app.delivery_assets(id,owner_id,target_id,purpose,object_key,declared_type,declared_size,checksum) VALUES($1,$2,$2,'avatar','synthetic-schema16/'||$1,'application/x-svga',1,'synthetic metadata')", asset, account); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = m.provider.DownTo(ctx, 15); e == nil {
+		t.Fatal("retained SVGA intent rollback accepted")
+	}
+	if v, e := m.Version(ctx); e != nil || v != 16 {
+		t.Fatal("retained schema16 lost", e)
+	}
+	var permitted bool
+	if e = m.db.QueryRowContext(ctx, "SELECT has_column_privilege('biho_live_test_app','app.delivery_assets','processing_profile','UPDATE') AND has_column_privilege('biho_live_test_app','app.delivery_assets','overlay_eligible','UPDATE')").Scan(&permitted); e != nil || !permitted {
+		t.Fatal("metadata write privileges", e)
 	}
 }

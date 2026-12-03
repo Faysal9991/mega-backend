@@ -73,8 +73,8 @@ func TestIntegrationRoomLockMedia(t *testing.T) {
 		t.Fatal(e)
 	}
 	version, e := migrator.Version(ctx)
-	if e != nil || version != 14 {
-		t.Fatal("migration14", e)
+	if e != nil || version != 16 {
+		t.Fatal("migration16", e)
 	}
 	if e := migrator.Close(); e != nil {
 		t.Fatal(e)

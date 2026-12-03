@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -142,7 +143,9 @@ func (r *Repository) Execute(ctx context.Context, c access.Credentials, in packa
 			if prior.Fingerprint != fingerprint {
 				return access.Failure(apperror.Conflict)
 			}
-			return json.Unmarshal(prior.Result, &out)
+			decoder := json.NewDecoder(bytes.NewReader(prior.Result))
+			decoder.UseNumber()
+			return decoder.Decode(&out)
 		}
 		if !errors.Is(e, pgx.ErrNoRows) {
 			return e

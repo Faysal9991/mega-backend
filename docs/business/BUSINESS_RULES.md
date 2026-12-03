@@ -83,8 +83,12 @@ visual category resolves independently from current active packages by visual
 priority descending then package ID ascending. Missing categories fall back;
 starts_at <= database statement time < expires_at and revocation/account status
 apply without jobs. Current visual policy changes affect subscribers without
-rewriting paid snapshots. Transparent overlays are PNG under package-raster-v1;
-full GIF animation is retained for logos/badges/entrance. SVGA stays blocked.
+rewriting paid snapshots. Transparent overlays support PNG under package-raster-v1 and the strict
+svga-2x-bitmap-v1 profile (ADR0019); full GIF animation is retained for
+logos/badges/entrance. SVGA vehicle/overlay animation retains its frames;
+unsupported audio/vector/mask/external-resource inputs fail closed. Active
+explicit global badge/entrance denies suppress those categories under existing
+protected-owner precedence.
 Free admin_grant terms coexist with purchases and do not join paid renewal queues;
 legacy direct and purchased queue semantics remain. Extensions append only their
 grant's segments after expiry or now, preserve prior evidence, and require a

@@ -258,3 +258,29 @@ extension implemented with scoped local/serial evidence in the report; independe
 SVGA acceptance remains blocked until a maintained safe validator and compatible
 profile are established. No frontend, comment/WebSocket transport, Rocket/Games,
 infrastructure, commit/push/deploy or production readiness is authorized.
+
+
+## Package completion follow-up — 2026-12-03
+
+At HEAD53e55da, owner authorized completing remaining package batch gaps and an
+independent reviewer agent. Replay precision, endpoint-specific empty-field
+validation, global badge/entrance deny projection and image alpha metadata are
+corrected. ADR0019 accepts only a bounded SVGA bitmap profile using the pinned
+maintained Protobuf runtime; migration16 is additive. Source review and actual
+headless Flutter decoder/widget evidence exist; fresh serial PostgreSQL and local
+verification results are recorded in PACKAGE_VISUALS_VERIFICATION.md. ENT-002,
+ENT-003 and MED-003 are implemented with the precise evidence/gates there.
+Final scoped backend acceptance for ENT-002/ENT-003 and strict-profile MED-003
+is verified by fresh serial PG/race, Flutter and review evidence in that report.
+Garage endpoints were subsequently supplied; approved isolated bucket/S3
+credentials remain missing, so real S3 E2E is blocked. Physical-device/load evidence remains NOT TESTED. Original 403/503
+and later fixture deadline evidence remain unresolved; successful reruns do not
+prove a cause or fix. AGY-004 trusted continuous collection remains blocked and
+provider snapshots never fabricate qualifying minutes. No infrastructure change,
+commit, push or deployment; stop after this batch.
+
+Owner subsequently supplied LiveKit test endpoint and API credentials. The
+existing adapter passed an opt-in authenticated create/readback/empty snapshot/
+close/idempotence smoke test with exact synthetic-room cleanup. No media track,
+trusted collector, Redis/configuration or Garage acceptance is implied; details
+and secret-handling checks are in the same package verification report.

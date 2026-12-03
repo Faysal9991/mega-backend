@@ -96,7 +96,7 @@ func asset(v deliverysql.AppDeliveryAsset) delivery.Asset {
 	if v.PublicUrl != "" && v.ApprovedKey != "" && v.ThumbnailKey != "" {
 		thumb = strings.TrimSuffix(v.PublicUrl, v.ApprovedKey) + v.ThumbnailKey
 	}
-	return delivery.Asset{Format: v.Format, Version: v.ID, Frames: v.FrameCount, DurationMS: v.DurationMs, Transparent: v.Transparent, PackageID: v.PackageID.String, ThumbnailURL: thumb, ID: v.ID, Purpose: v.Purpose, State: v.State, URL: v.PublicUrl, Width: v.Width, Height: v.Height, Size: v.SizeBytes, ErrorCode: v.ErrorCode, ExpiresAt: v.ExpiresAt.Time.UTC()}
+	return delivery.Asset{ProcessingProfile: v.ProcessingProfile, FPS: v.Fps, EmbeddedImages: v.EmbeddedImages, DecodedPixels: v.DecodedPixels, OverlayEligible: v.OverlayEligible, Format: v.Format, Version: v.ID, Frames: v.FrameCount, DurationMS: v.DurationMs, Transparent: v.Transparent, PackageID: v.PackageID.String, ThumbnailURL: thumb, ID: v.ID, Purpose: v.Purpose, State: v.State, URL: v.PublicUrl, Width: v.Width, Height: v.Height, Size: v.SizeBytes, ErrorCode: v.ErrorCode, ExpiresAt: v.ExpiresAt.Time.UTC()}
 }
 
 type Page = delivery.Page

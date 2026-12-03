@@ -84,9 +84,27 @@ func TestPackageRasterValidation(t *testing.T) {
 	if _, e := ProcessPackageImage(valid, "image/gif", digest(valid), "profile_frame"); e == nil {
 		t.Fatal("unsupported animated overlay")
 	}
-	for _, mime := range []string{"application/x-svga", "image/svg+xml", "application/octet-stream"} {
+	if _, e := ProcessPackageImage([]byte("SVGA"), "application/x-svga", digest([]byte("SVGA")), "vehicle_effect"); e == nil {
+		t.Fatal("unvalidated SVGA bytes approved")
+	}
+	for _, mime := range []string{"image/svg+xml", "application/octet-stream"} {
 		if (Upload{Purpose: "vehicle_effect", Target: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ContentType: mime, Size: 4, SHA256: digest([]byte("SVGA"))}).Validate() == nil {
 			t.Fatal("unvalidated SVGA upload accepted")
 		}
+	}
+}
+
+func TestGIFUnusedTransparentPaletteDoesNotClaimAlpha(t *testing.T) {
+	f := image.NewPaletted(image.Rect(0, 0, 8, 8), color.Palette{color.Transparent, color.White})
+	for i := range f.Pix {
+		f.Pix[i] = 1
+	}
+	var b bytes.Buffer
+	if e := gif.EncodeAll(&b, &gif.GIF{Image: []*image.Paletted{f, f}, Delay: []int{5, 5}}); e != nil {
+		t.Fatal(e)
+	}
+	result, e := ProcessPackageImage(b.Bytes(), "image/gif", digest(b.Bytes()), "package_logo")
+	if e != nil || result.Transparent {
+		t.Fatal("unused palette entry reported as image transparency", e)
 	}
 }

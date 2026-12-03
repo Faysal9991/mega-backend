@@ -85,5 +85,12 @@ and safe error codes remain. New profile detail/update package_visuals is option
 and omitted when empty; directory responses may omit it. Approved asset references
 carry format, immutable asset/visual versions, valid_until, dimensions and animation
 metadata; clients refresh entitlement selection and cache only approved binaries.
-Unsupported SVGA/vehicle uploads return validation failure. See ADR0018 for format
-and playback requirements; no Live Comment transport is exposed.
+ADR0019 adds only strict svga-2x-bitmap-v1 to package MIME/purpose contracts,
+including vehicles and supported transparent overlays. Unsupported SVGA profiles
+return validation failure; private pending intent never implies approval.
+Approved metadata includes processing_profile, fps, embedded_images, decoded_pixels
+and overlay_eligible. transparent reports alpha capability, not guaranteed
+per-frame composite holes. Endpoint-specific DTOs reject unsupported properties
+even when empty. Explicit zero starts_at fails validation; absent means immediate.
+Stored idempotent outcomes preserve exact int64 tokens. See ADR0018/0019 for
+playback requirements; no Live Comment transport is exposed.

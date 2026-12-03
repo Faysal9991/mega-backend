@@ -34,3 +34,5 @@ print('Package visuals/grants request/response fixtures and protected-field nega
 
 assert not check('PublishVisuals').is_valid({'visuals':{'assets':{'profile_frame':'a'*32+'\n'}},'reason':'test'})
 assert not check('PublishVisuals').is_valid({'visuals':{'bubble_color':'#AABBCC\n'},'reason':'test'})
+
+assert not check("GrantPackage").is_valid({"account_id":"a"*32,"reason":"test","grant":{"previous_operation_id":""}})

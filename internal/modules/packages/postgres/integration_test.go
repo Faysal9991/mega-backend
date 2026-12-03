@@ -465,6 +465,28 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 	celebrity := makePackage(t, "Celebrity", 90)
 	king := makePackage(t, "King", 1000)
 	queen := makePackage(t, "Queen", 50)
+	t.Run("exact catalog replay", func(t *testing.T) {
+		const price int64 = 9007199254740993
+		command := packages.Command{Kind: "save", Key: access.ID(), Reason: "Synthetic exact catalog retry", Definition: &packages.Definition{Code: "exact_" + access.ID()[:8], Name: "Synthetic exact price", Price: price, Duration: 3600, Powers: []string{}, Active: true}}
+		fresh, e := repo.Execute(ctx, oc, command)
+		if e != nil {
+			t.Fatal("exact catalog save", failureClass(e))
+		}
+		definition := fresh.(packages.Definition)
+		packageIDs = append(packageIDs, definition.ID)
+		repeated, e := repo.Execute(ctx, oc, command)
+		if e != nil {
+			t.Fatal("exact catalog retry", failureClass(e))
+		}
+		data, e := json.Marshal(repeated)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var replay packages.Definition
+		if e = json.Unmarshal(data, &replay); e != nil || replay.Price != price || replay.ID != definition.ID {
+			t.Fatal("idempotent catalog result lost int64 precision", e)
+		}
+	})
 	grantPackage := func(t *testing.T, p, account string) packages.Entitlement {
 		t.Helper()
 		v, e := repo.Execute(ctx, oc, packages.Command{Kind: "grant", ID: p, Target: account, Key: access.ID(), Reason: "Synthetic direct entitlement"})

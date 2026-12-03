@@ -11,11 +11,15 @@ import (
 )
 
 type ProcessedImage struct {
-	Main, Thumbnail    []byte
-	Width, Height      int
-	Format             string
-	Frames, DurationMS int
-	Transparent        bool
+	Main, Thumbnail     []byte
+	Width, Height       int
+	Format              string
+	Frames, DurationMS  int
+	Transparent         bool
+	Profile             string
+	FPS, EmbeddedImages int
+	DecodedPixels       int64
+	OverlayEligible     bool
 }
 
 func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
@@ -35,6 +39,7 @@ func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
 	if e != nil {
 		return bad()
 	}
+	mainTransparent := false
 	encode := func(max int) ([]byte, int, int, error) {
 		w, h := config.Width, config.Height
 		if w > max || h > max {
@@ -56,7 +61,11 @@ func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
 		b := img.Bounds()
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
-				dst.SetNRGBA(x, y, sampleNRGBA(img, b.Min.X+x*config.Width/w, b.Min.Y+y*config.Height/h))
+				pixel := sampleNRGBA(img, b.Min.X+x*config.Width/w, b.Min.Y+y*config.Height/h)
+				if max == 1024 && pixel.A < 255 {
+					mainTransparent = true
+				}
+				dst.SetNRGBA(x, y, pixel)
 			}
 		}
 		var out bytes.Buffer
@@ -71,7 +80,7 @@ func ProcessImage(data []byte, mime, checksum string) (ProcessedImage, error) {
 	if e != nil {
 		return bad()
 	}
-	return ProcessedImage{Main: main, Thumbnail: thumb, Width: w, Height: h, Format: "png", Frames: 1}, nil
+	return ProcessedImage{Main: main, Thumbnail: thumb, Width: w, Height: h, Format: "png", Frames: 1, Transparent: mainTransparent, Profile: "image-v1", EmbeddedImages: 1, DecodedPixels: int64(config.Width) * int64(config.Height)}, nil
 }
 
 // Avoid per-pixel interface boxing for the primary JPEG/PNG decoder outputs.

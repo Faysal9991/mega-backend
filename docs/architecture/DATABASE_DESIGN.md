@@ -96,3 +96,13 @@ predicates. Existing financial schema and history are unchanged. Runtime cannot
 update/delete visual/grant history. Down15 refuses retained configuration/grants/
 assets/permissions; only an unused migration may safely roll back to14. No reset
 of earlier schema/data is part of this batch.
+
+
+Migration16 (ADR0019) adds versioned Media processing profile, FPS, embedded image
+count, decoded pixels and proven overlay eligibility. Only validated package
+purposes accept the SVGA bitmap profile; runtime receives exact metadata column
+UPDATE privileges. Existing asset format/MIME/frame constraints expand to the
+strict profile, retaining all historical rows. Down refuses retained SVGA intent/
+asset or >120-frame data; no data deletion is a rollback mechanism. Immutable
+asset/visual history, wallet ownership, schema1–15 and Room continuity semantics
+remain unchanged.

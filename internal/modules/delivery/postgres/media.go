@@ -204,6 +204,10 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 	}
 	extension := "png"
 	mime := "image/png"
+	if processed.Format == "svga" {
+		extension = "svga"
+		mime = "application/x-svga"
+	}
 	if processed.Format == "gif" {
 		extension = "gif"
 		mime = "image/gif"
@@ -236,7 +240,7 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		if original.OwnerID != u.Actor() || original.Purpose != "avatar" && !has(u, delivery.MediaManage) {
 			return delivery.Fail(apperror.Forbidden)
 		}
-		n, e := q.FinishAsset(ctx, deliverysql.FinishAssetParams{ID: id, LeaseID: lease, ApprovedKey: mainKey, ThumbnailKey: thumbKey, PublicUrl: r.cfg.PublicURL + "/" + mainKey, Width: int32(processed.Width), Height: int32(processed.Height), SizeBytes: int64(len(processed.Main)), Format: processed.Format, FrameCount: int32(processed.Frames), DurationMs: int32(processed.DurationMS), Transparent: processed.Transparent})
+		n, e := q.FinishAsset(ctx, deliverysql.FinishAssetParams{ID: id, LeaseID: lease, ApprovedKey: mainKey, ThumbnailKey: thumbKey, PublicUrl: r.cfg.PublicURL + "/" + mainKey, Width: int32(processed.Width), Height: int32(processed.Height), SizeBytes: int64(len(processed.Main)), Format: processed.Format, FrameCount: int32(processed.Frames), DurationMs: int32(processed.DurationMS), Transparent: processed.Transparent, ProcessingProfile: processed.Profile, Fps: int32(processed.FPS), EmbeddedImages: int32(processed.EmbeddedImages), DecodedPixels: processed.DecodedPixels, OverlayEligible: processed.OverlayEligible})
 		if e != nil {
 			return e
 		}

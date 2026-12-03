@@ -28,12 +28,13 @@ WITH terms AS MATERIALIZED (
  UNION ALL SELECT id,version_id,priority,'bubble_color','',bubble_color,active_until FROM eligible WHERE bubble_color<>''
 ), chosen AS (
  SELECT DISTINCT ON(c.category) c.id, c.version_id, c.priority, c.category, c.asset_id, c.bubble_color, c.active_until FROM choices c LEFT JOIN app.delivery_assets a ON a.id=c.asset_id
- WHERE c.category='bubble_color' OR a.state='ready'
+ WHERE (c.category='bubble_color' OR a.state='ready')
+ AND (c.category NOT IN('badge','entrance') OR EXISTS(SELECT 1 FROM app.access_owners owner WHERE owner.account_id=$1) OR NOT EXISTS(SELECT 1 FROM app.access_overrides override WHERE override.account_id=$1 AND override.room_id='' AND override.action=CASE c.category WHEN 'badge' THEN 'benefit.badge' ELSE 'benefit.entrance' END AND NOT override.allowed AND override.expires_at>statement_timestamp()))
  ORDER BY c.category,c.priority DESC,c.id ASC
 )
 SELECT jsonb_build_object('category',c.category,'package_id',c.id,'visual_version_id',c.version_id,'priority',c.priority,'valid_until',to_char(c.active_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
  'bubble_color',CASE WHEN c.category='bubble_color' THEN c.bubble_color ELSE '' END,
- 'asset_id',c.asset_id,'asset_version',COALESCE(a.id,''),'format',COALESCE(a.format,'color'),
+ 'asset_id',c.asset_id,'asset_version',COALESCE(a.id,''),'format',COALESCE(a.format,'color'),'processing_profile',COALESCE(a.processing_profile,''),'fps',COALESCE(a.fps,0),'embedded_images',COALESCE(a.embedded_images,0),'decoded_pixels',COALESCE(a.decoded_pixels,0),'overlay_eligible',COALESCE(a.overlay_eligible,false),
  'url',COALESCE(a.public_url,''),'thumbnail_url',CASE WHEN a.public_url<>'' AND a.approved_key<>'' AND a.thumbnail_key<>'' AND right(a.public_url,length(a.approved_key))=a.approved_key THEN left(a.public_url,length(a.public_url)-length(a.approved_key))||a.thumbnail_key ELSE '' END,'width',COALESCE(a.width,0),'height',COALESCE(a.height,0),
  'frame_count',COALESCE(a.frame_count,0),'duration_ms',COALESCE(a.duration_ms,0),'transparent',COALESCE(a.transparent,false))::text AS visual
 FROM chosen c LEFT JOIN app.delivery_assets a ON a.id=c.asset_id ORDER BY c.category
@@ -353,7 +354,7 @@ func (q *Queries) MyGrants(ctx context.Context, arg MyGrantsParams) ([]MyGrantsR
 }
 
 const packageVisualAsset = `-- name: PackageVisualAsset :one
-SELECT id,format,transparent FROM app.delivery_assets WHERE id=$1 AND package_id=$2 AND purpose=$3 AND owner_id=$4 AND state='ready'
+SELECT id,format,transparent,overlay_eligible,processing_profile FROM app.delivery_assets WHERE id=$1 AND package_id=$2 AND purpose=$3 AND owner_id=$4 AND state='ready'
 `
 
 type PackageVisualAssetParams struct {
@@ -364,9 +365,11 @@ type PackageVisualAssetParams struct {
 }
 
 type PackageVisualAssetRow struct {
-	ID          string
-	Format      string
-	Transparent bool
+	ID                string
+	Format            string
+	Transparent       bool
+	OverlayEligible   bool
+	ProcessingProfile string
 }
 
 func (q *Queries) PackageVisualAsset(ctx context.Context, arg PackageVisualAssetParams) (PackageVisualAssetRow, error) {
@@ -377,7 +380,13 @@ func (q *Queries) PackageVisualAsset(ctx context.Context, arg PackageVisualAsset
 		arg.OwnerID,
 	)
 	var i PackageVisualAssetRow
-	err := row.Scan(&i.ID, &i.Format, &i.Transparent)
+	err := row.Scan(
+		&i.ID,
+		&i.Format,
+		&i.Transparent,
+		&i.OverlayEligible,
+		&i.ProcessingProfile,
+	)
 	return i, err
 }
 

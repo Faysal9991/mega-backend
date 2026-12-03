@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -206,6 +207,50 @@ func testVisualsAndGrants(t *testing.T, ctx context.Context, operator *pgx.Conn,
 	if _, e = operator.Exec(ctx, "UPDATE app.delivery_assets SET owner_id=$2 WHERE id=$1", frame.ID, root.Installation); e != nil {
 		t.Fatal(e)
 	}
+	highPrevious := ""
+	for _, kind := range []string{"vehicle", "overlay", "corrupt"} {
+		data, e := os.ReadFile("../../../../tests/compat/flutter_svga/assets/" + map[string]string{"vehicle": "vehicle", "overlay": "overlay", "corrupt": "vehicle"}[kind] + ".svga")
+		if e != nil {
+			t.Fatal(e)
+		}
+		purpose, category := "vehicle_effect", "vehicle"
+		if kind == "overlay" {
+			purpose, category = "profile_frame", "profile_frame"
+		}
+		if kind == "corrupt" {
+			data = []byte("invalid SVGA")
+		}
+		sum := sha256.Sum256(data)
+		key := access.ID()
+		keys = append(keys, key)
+		intent, e := media.Upload(ctx, root, key, delivery.Upload{Purpose: purpose, Target: high.ID, ContentType: "application/x-svga", Size: int64(len(data)), SHA256: base64.StdEncoding.EncodeToString(sum[:])})
+		if e != nil {
+			t.Fatal("SVGA intent", failureClass(e))
+		}
+		assets = append(assets, intent.Asset.ID)
+		objectKey := strings.TrimPrefix(intent.URL, "https://upload.example.invalid/")
+		if e = store.Put(ctx, objectKey, data, "application/x-svga"); e != nil {
+			t.Fatal(e)
+		}
+		approved, e := media.Complete(ctx, root, intent.Asset.ID)
+		if kind == "corrupt" {
+			if apperror.Public(e).Code() != apperror.ValidationFailed {
+				t.Fatal("corrupt SVGA approval", e)
+			}
+			if _, e = command("visuals", high.ID, root, &packages.VisualConfig{Previous: highPrevious, Assets: map[string]string{category: intent.Asset.ID}}, nil, ""); apperror.Public(e).Code() != apperror.Conflict {
+				t.Fatal("failed SVGA attached", e)
+			}
+			continue
+		}
+		if e != nil || approved.Format != "svga" || approved.ProcessingProfile != "svga-2x-bitmap-v1" || approved.FPS != 10 || approved.Frames != 3 || approved.DecodedPixels <= 0 || approved.OverlayEligible != (kind == "overlay") {
+			t.Fatal("SVGA metadata", failureClass(e))
+		}
+		v, e := command("visuals", high.ID, root, &packages.VisualConfig{Previous: highPrevious, Assets: map[string]string{category: approved.ID}}, nil, "")
+		if e != nil {
+			t.Fatal("SVGA attachment", failureClass(e))
+		}
+		highPrevious = v.(packages.VisualVersion).ID
+	}
 	lowVisual := packages.VisualConfig{Priority: 1, BubbleColor: "#aAbBcC", Assets: map[string]string{"profile_frame": frame.ID}}
 	if _, e = command("visuals", low.ID, user, &lowVisual, nil, ""); e == nil {
 		t.Fatal("unauthorized assignment")
@@ -221,7 +266,7 @@ func testVisualsAndGrants(t *testing.T, ctx context.Context, operator *pgx.Conn,
 		t.Fatal(e)
 	}
 	lowVersion := lowResult.(packages.VisualVersion)
-	highResult, e := command("visuals", high.ID, root, &packages.VisualConfig{Priority: 10, Assets: map[string]string{"logo": logo.ID}}, nil, "")
+	highResult, e := command("visuals", high.ID, root, &packages.VisualConfig{Previous: highPrevious, Priority: 10, Assets: map[string]string{"logo": logo.ID}}, nil, "")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -552,5 +597,5 @@ func testVisualsAndGrants(t *testing.T, ctx context.Context, operator *pgx.Conn,
 	if e = operator.QueryRow(ctx, "SELECT count(*) FROM app.access_audit WHERE actor=$1 AND target=$2 AND action IN('packages.grant','packages.extend','packages.revoke')", root.Installation, grant.ID).Scan(&auditCount); e != nil || auditCount != 3 {
 		t.Fatal("immutable grant audit", e)
 	}
-	t.Log("Controlled Media PNG/GIF, READY/purpose/CAS, per-category resolution, schedules/replay/extensions/root revocation and zero financial effects exercised; real Garage/Flutter/SVGA NOT TESTED")
+	t.Log("Controlled Media PNG/GIF/SVGA pipeline, READY/purpose/CAS, per-category resolution, schedules/replay/extensions/root revocation and zero financial effects exercised; real Garage not tested in this suite")
 }

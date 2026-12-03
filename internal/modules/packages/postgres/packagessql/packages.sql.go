@@ -397,7 +397,7 @@ func (q *Queries) Purchases(ctx context.Context, arg PurchasesParams) ([]Purchas
 }
 
 const ready = `-- name: Ready :one
-SELECT to_regclass('app.package_profit') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND to_regclass('app.live_list_snapshots') IS NOT NULL AND to_regprocedure('app.wallet_post_existing(text,text[],bigint[])') IS NOT NULL AND (SELECT count(*) FROM app.access_capabilities)=$1::bigint AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.package_catalog') AND tgname='capability_packages' AND tgenabled<>'D')
+SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.package_profit') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND to_regclass('app.live_list_snapshots') IS NOT NULL AND to_regprocedure('app.wallet_post_existing(text,text[],bigint[])') IS NOT NULL AND (SELECT count(*) FROM app.access_capabilities)=$1::bigint AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token') AND EXISTS(SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid=to_regclass('app.package_catalog') AND tgname='capability_packages' AND tgenabled<>'D')
 `
 
 func (q *Queries) Ready(ctx context.Context, capabilityCount int64) (pgtype.Bool, error) {

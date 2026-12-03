@@ -101,32 +101,37 @@ type AppDeliveryAnnouncement struct {
 }
 
 type AppDeliveryAsset struct {
-	ID           string
-	OwnerID      string
-	Purpose      string
-	TargetID     string
-	ObjectKey    string
-	DeclaredType string
-	DeclaredSize int64
-	Checksum     string
-	State        string
-	LeaseID      string
-	LeaseUntil   pgtype.Timestamptz
-	ApprovedKey  string
-	ThumbnailKey string
-	PublicUrl    string
-	Width        int32
-	Height       int32
-	SizeBytes    int64
-	ErrorCode    string
-	ExpiresAt    pgtype.Timestamptz
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	PackageID    pgtype.Text
-	Format       string
-	FrameCount   int32
-	DurationMs   int32
-	Transparent  bool
+	ID                string
+	OwnerID           string
+	Purpose           string
+	TargetID          string
+	ObjectKey         string
+	DeclaredType      string
+	DeclaredSize      int64
+	Checksum          string
+	State             string
+	LeaseID           string
+	LeaseUntil        pgtype.Timestamptz
+	ApprovedKey       string
+	ThumbnailKey      string
+	PublicUrl         string
+	Width             int32
+	Height            int32
+	SizeBytes         int64
+	ErrorCode         string
+	ExpiresAt         pgtype.Timestamptz
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	PackageID         pgtype.Text
+	Format            string
+	FrameCount        int32
+	DurationMs        int32
+	Transparent       bool
+	ProcessingProfile string
+	Fps               int32
+	EmbeddedImages    int32
+	DecodedPixels     int64
+	OverlayEligible   bool
 }
 
 type AppDeliveryAssetLink struct {

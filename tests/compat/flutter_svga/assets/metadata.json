@@ -1,0 +1,26 @@
+{
+  "overlay": {
+    "fps": 10,
+    "frames": 3,
+    "height": 16,
+    "overlay": true,
+    "profile": "svga-2x-bitmap-v1",
+    "width": 16
+  },
+  "vehicle": {
+    "fps": 10,
+    "frames": 3,
+    "height": 16,
+    "overlay": false,
+    "profile": "svga-2x-bitmap-v1",
+    "width": 16
+  },
+  "white": {
+    "fps": 10,
+    "frames": 3,
+    "height": 16,
+    "overlay": false,
+    "profile": "svga-2x-bitmap-v1",
+    "width": 16
+  }
+}

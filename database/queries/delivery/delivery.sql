@@ -1,5 +1,5 @@
 -- name: Ready :one
-SELECT to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
+SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
 -- name: Clock :one
 SELECT clock_timestamp()::timestamptz AS now;
 -- name: Command :one
@@ -51,7 +51,7 @@ INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,object_key,declare
 -- name: ClaimAsset :one
 UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING *;
 -- name: FinishAsset :execrows
-UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=sqlc.arg(format),frame_count=sqlc.arg(frame_count),duration_ms=sqlc.arg(duration_ms),transparent=sqlc.arg(transparent),error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
+UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=sqlc.arg(format),frame_count=sqlc.arg(frame_count),duration_ms=sqlc.arg(duration_ms),transparent=sqlc.arg(transparent),processing_profile=sqlc.arg(processing_profile),fps=sqlc.arg(fps),embedded_images=sqlc.arg(embedded_images),decoded_pixels=sqlc.arg(decoded_pixels),overlay_eligible=sqlc.arg(overlay_eligible),error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
 -- name: FailAsset :exec
 UPDATE app.delivery_assets SET state=$3,error_code=$4,lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing';
 -- name: AssetLink :one

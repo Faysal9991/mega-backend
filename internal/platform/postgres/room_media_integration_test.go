@@ -28,8 +28,8 @@ func TestIntegrationRoomMediaSchema(t *testing.T) {
 	if e := m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if version, e := m.Version(ctx); e != nil || version != 15 {
-		t.Fatal("schema15", e)
+	if version, e := m.Version(ctx); e != nil || version != 16 {
+		t.Fatal("schema16", e)
 	}
 	const fixture = "b1b01314000000000000000000000001"
 	if _, e := m.db.ExecContext(ctx, "INSERT INTO app.identity_accounts(id) VALUES($1)", fixture); e != nil {

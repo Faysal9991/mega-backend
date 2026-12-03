@@ -5,14 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"github.com/Faysal9991/mega-backend/internal/modules/delivery/svga"
 	"image"
 	"image/draw"
 	"image/gif"
 	"image/png"
 )
 
-// SVGA is deliberately absent: neither a file suffix nor a zlib header proves
-// that an animation satisfies a reviewed, resource-bounded SVGA profile.
+// Package format eligibility is independent of the actual binary validation.
+// SVGA must satisfy the strict versioned bitmap compatibility profile.
 func PackagePurpose(p string) bool {
 	switch p {
 	case "package_logo", "profile_frame", "comment_frame", "chat_bubble_frame", "package_badge", "entrance_effect", "vehicle_effect":
@@ -24,6 +25,9 @@ func OverlayPurpose(p string) bool {
 	return p == "profile_frame" || p == "comment_frame" || p == "chat_bubble_frame"
 }
 func PackageFormat(p, mime string) bool {
+	if mime == "application/x-svga" {
+		return PackagePurpose(p)
+	}
 	if OverlayPurpose(p) {
 		return mime == "image/png"
 	}
@@ -44,6 +48,13 @@ func ProcessPackageImage(data []byte, mime, checksum, purpose string) (Processed
 	sum := sha256.Sum256(data)
 	if base64.StdEncoding.EncodeToString(sum[:]) != checksum {
 		return bad()
+	}
+	if mime == "application/x-svga" {
+		result, e := svga.Validate(data, OverlayPurpose(purpose))
+		if e != nil {
+			return bad()
+		}
+		return ProcessedImage{Main: result.Main, Thumbnail: result.Preview, Width: result.Width, Height: result.Height, Format: "svga", Frames: result.Frames, DurationMS: result.DurationMS, Transparent: result.Transparent, Profile: svga.Profile, FPS: result.FPS, EmbeddedImages: result.Images, DecodedPixels: result.DecodedPixels, OverlayEligible: result.Overlay}, nil
 	}
 	if mime == "image/png" {
 		out, e := ProcessImage(data, mime, checksum)
@@ -75,6 +86,8 @@ func ProcessPackageImage(data []byte, mime, checksum, purpose string) (Processed
 		}
 		out.Format = "png"
 		out.Frames = 1
+		out.Profile = "package-raster-v1"
+		out.OverlayEligible = OverlayPurpose(purpose)
 		return out, nil
 	}
 	// Preflight before DecodeAll, which otherwise allocates one decoded image
@@ -99,11 +112,12 @@ func ProcessPackageImage(data []byte, mime, checksum, purpose string) (Processed
 	if e != nil {
 		return bad()
 	}
-	out := ProcessedImage{Main: main.Bytes(), Thumbnail: preview.Thumbnail, Width: animation.Config.Width, Height: animation.Config.Height, Format: "gif", Frames: len(animation.Image)}
+	out := ProcessedImage{Main: main.Bytes(), Thumbnail: preview.Thumbnail, Width: animation.Config.Width, Height: animation.Config.Height, Format: "gif", Frames: len(animation.Image), Profile: "package-raster-v1", EmbeddedImages: len(animation.Image)}
 	for i, f := range animation.Image {
 		out.DurationMS += animation.Delay[i] * 10
-		for _, c := range f.Palette {
-			_, _, _, a := c.RGBA()
+		out.DecodedPixels += int64(f.Bounds().Dx()) * int64(f.Bounds().Dy())
+		for _, index := range f.Pix {
+			_, _, _, a := f.Palette[index].RGBA()
 			if a < 65535 {
 				out.Transparent = true
 			}

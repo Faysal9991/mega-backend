@@ -49,7 +49,7 @@ func (q *Queries) AgencyExists(ctx context.Context, id string) (string, error) {
 }
 
 const asset = `-- name: Asset :one
-SELECT id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent FROM app.delivery_assets WHERE id=$1
+SELECT id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent, processing_profile, fps, embedded_images, decoded_pixels, overlay_eligible FROM app.delivery_assets WHERE id=$1
 `
 
 func (q *Queries) Asset(ctx context.Context, id string) (AppDeliveryAsset, error) {
@@ -82,6 +82,11 @@ func (q *Queries) Asset(ctx context.Context, id string) (AppDeliveryAsset, error
 		&i.FrameCount,
 		&i.DurationMs,
 		&i.Transparent,
+		&i.ProcessingProfile,
+		&i.Fps,
+		&i.EmbeddedImages,
+		&i.DecodedPixels,
+		&i.OverlayEligible,
 	)
 	return i, err
 }
@@ -164,7 +169,7 @@ func (q *Queries) Claim(ctx context.Context, arg ClaimParams) (ClaimRow, error) 
 }
 
 const claimAsset = `-- name: ClaimAsset :one
-UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent
+UPDATE app.delivery_assets SET state='processing',lease_id=$2,lease_until=clock_timestamp()+interval '2 minutes',updated_at=clock_timestamp() WHERE id=$1 AND expires_at>clock_timestamp() AND (state='pending' OR state='processing' AND lease_until<clock_timestamp()) RETURNING id, owner_id, purpose, target_id, object_key, declared_type, declared_size, checksum, state, lease_id, lease_until, approved_key, thumbnail_key, public_url, width, height, size_bytes, error_code, expires_at, created_at, updated_at, package_id, format, frame_count, duration_ms, transparent, processing_profile, fps, embedded_images, decoded_pixels, overlay_eligible
 `
 
 type ClaimAssetParams struct {
@@ -202,6 +207,11 @@ func (q *Queries) ClaimAsset(ctx context.Context, arg ClaimAssetParams) (AppDeli
 		&i.FrameCount,
 		&i.DurationMs,
 		&i.Transparent,
+		&i.ProcessingProfile,
+		&i.Fps,
+		&i.EmbeddedImages,
+		&i.DecodedPixels,
+		&i.OverlayEligible,
 	)
 	return i, err
 }
@@ -464,22 +474,27 @@ func (q *Queries) FailAsset(ctx context.Context, arg FailAssetParams) error {
 }
 
 const finishAsset = `-- name: FinishAsset :execrows
-UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=$9,frame_count=$10,duration_ms=$11,transparent=$12,error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing'
+UPDATE app.delivery_assets SET state='ready',approved_key=$3,thumbnail_key=$4,public_url=$5,width=$6,height=$7,size_bytes=$8,format=$9,frame_count=$10,duration_ms=$11,transparent=$12,processing_profile=$13,fps=$14,embedded_images=$15,decoded_pixels=$16,overlay_eligible=$17,error_code='',lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1 AND lease_id=$2 AND state='processing'
 `
 
 type FinishAssetParams struct {
-	ID           string
-	LeaseID      string
-	ApprovedKey  string
-	ThumbnailKey string
-	PublicUrl    string
-	Width        int32
-	Height       int32
-	SizeBytes    int64
-	Format       string
-	FrameCount   int32
-	DurationMs   int32
-	Transparent  bool
+	ID                string
+	LeaseID           string
+	ApprovedKey       string
+	ThumbnailKey      string
+	PublicUrl         string
+	Width             int32
+	Height            int32
+	SizeBytes         int64
+	Format            string
+	FrameCount        int32
+	DurationMs        int32
+	Transparent       bool
+	ProcessingProfile string
+	Fps               int32
+	EmbeddedImages    int32
+	DecodedPixels     int64
+	OverlayEligible   bool
 }
 
 func (q *Queries) FinishAsset(ctx context.Context, arg FinishAssetParams) (int64, error) {
@@ -496,6 +511,11 @@ func (q *Queries) FinishAsset(ctx context.Context, arg FinishAssetParams) (int64
 		arg.FrameCount,
 		arg.DurationMs,
 		arg.Transparent,
+		arg.ProcessingProfile,
+		arg.Fps,
+		arg.EmbeddedImages,
+		arg.DecodedPixels,
+		arg.OverlayEligible,
 	)
 	if err != nil {
 		return 0, err
@@ -975,7 +995,7 @@ func (q *Queries) QueuePush(ctx context.Context, id string) error {
 }
 
 const ready = `-- name: Ready :one
-SELECT to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
+SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token')
 `
 
 func (q *Queries) Ready(ctx context.Context) (pgtype.Bool, error) {

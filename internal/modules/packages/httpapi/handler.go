@@ -140,37 +140,24 @@ func (h *Handler) command(kind string) http.HandlerFunc {
 		kind = "revoke"
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			Definition *definitionRequest     `json:"definition"`
-			AccountID  string                 `json:"account_id"`
-			Reason     string                 `json:"reason"`
-			Visuals    *packages.VisualConfig `json:"visuals"`
-			Grant      *packages.GrantOptions `json:"grant"`
-		}
 		_, e := query(r)
 		key, ke := commandKey(r)
 		if e == nil {
 			e = ke
 		}
+		var in packages.Command
 		if e == nil {
-			e = h.d.Decode(r, &body)
+			in, e = h.decodeCommand(r, kind)
 		}
-		var definition *packages.Definition
-		if body.Definition != nil {
-			d := body.Definition
-			if d.Active == nil || d.Priority == nil {
-				e = invalid()
-			} else {
-				definition = &packages.Definition{Code: d.Code, Previous: d.Previous, Name: d.Name, Description: d.Description, Price: d.Price, Duration: d.Duration, Powers: d.Powers, Badge: d.Badge, Entrance: d.Entrance, Priority: *d.Priority, Active: *d.Active}
-			}
-		}
-		if kind == "save" && body.AccountID != "" || kind != "save" && body.Definition != nil || kind == "revoke" && body.AccountID != "" {
-			e = invalid()
-		}
+		in.ID = chi.URLParam(r, "id")
+		in.Kind = kind
+		in.Key = key
+		in.GrantOnly = grantOnly
 		var out any
 		if e == nil {
-			out, e = h.s.Execute(r.Context(), credentials(r), packages.Command{Kind: kind, ID: chi.URLParam(r, "id"), Target: body.AccountID, Reason: body.Reason, Key: key, Definition: definition, Visuals: body.Visuals, Grant: body.Grant, GrantOnly: grantOnly})
+			out, e = h.s.Execute(r.Context(), credentials(r), in)
 		}
+
 		h.write(w, r, out, e, response.Options{})
 	}
 }

@@ -163,3 +163,37 @@ func TestVisualGrantTransportAndScope(t *testing.T) {
 		}
 	}
 }
+
+func TestEndpointContractsRejectEmptyUnsupportedProperties(t *testing.T) {
+	id := strings.Repeat("a", 32)
+	for _, c := range []struct{ method, path, body string }{
+		{"PUT", "/admin/packages/" + id + "/visuals", `{"visuals":{},"reason":"test","account_id":""}`},
+		{"POST", "/admin/packages/" + id + "/entitlements", `{"account_id":"` + id + `","reason":"test","grant":{"previous_operation_id":""}}`},
+		{"POST", "/admin/package-grants/" + id + "/extensions", `{"grant":{"duration_days":1,"previous_operation_id":"` + id + `"},"reason":"test","account_id":""}`},
+		{"POST", "/admin/package-grants/" + id + "/extensions", `{"grant":{"duration_days":1,"previous_operation_id":"` + id + `","starts_at":"0001-01-01T00:00:00Z"},"reason":"test"}`},
+		{"POST", "/admin/package-grants/" + id + "/revocations", `{"reason":"test","account_id":""}`},
+		{"POST", "/admin/package-grants/" + id + "/revocations", `{"reason":"test","grant":{"starts_at":"0001-01-01T00:00:00Z"}}`},
+	} {
+		s := &stub{}
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Idempotency-Key", "strict-empty-property")
+		w := httptest.NewRecorder()
+		testHandler(t, s).ServeHTTP(w, r)
+		if w.Code != 400 || s.calls != 0 {
+			t.Fatalf("unsupported field reached application: status=%d calls=%d", w.Code, s.calls)
+		}
+	}
+}
+
+func TestCreateGrantExplicitZeroStartRejected(t *testing.T) {
+	s := &stub{}
+	r := httptest.NewRequest("POST", "/admin/packages/"+strings.Repeat("a", 32)+"/entitlements", strings.NewReader(`{"account_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reason":"test","grant":{"starts_at":"0001-01-01T00:00:00Z"}}`))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Idempotency-Key", "zero-start")
+	w := httptest.NewRecorder()
+	testHandler(t, s).ServeHTTP(w, r)
+	if w.Code != 422 || s.calls != 0 {
+		t.Fatalf("explicit invalid start reached service: status=%d calls=%d", w.Code, s.calls)
+	}
+}

@@ -61,7 +61,7 @@ the production asset. Duration metadata is per cycle; clients must bound loops.
 Format/dimensions/frame count/duration/alpha and immutable asset ID/version are
 returned. Pending metadata is not approval; only READY can attach.
 
-## SVGA status: unsupported / blocked
+## Historical SVGA decision (superseded by ADR0019 on 2026-12-03)
 
 [Official format](https://github.com/svga/SVGA-Format) describes2.x as
 zlib-compressed Protobuf, distinct from SVG/XML and legacy1.x containers.
@@ -130,3 +130,10 @@ client integration requirements, not implemented/enforced Flutter behavior.
 No Live Comment transport/WebSocket, UI, Rocket/Games/Gifting workflows or
 infrastructure is added. Real Garage/Flutter playback and production capacity
 remain NOT TESTED; Room/Agency continuous evidence remains fail-closed/blocked.
+
+2026-12-03 follow-up: ADR0019 supersedes the blocked SVGA subsection only with the
+strict `svga-2x-bitmap-v1` profile and recorded headless Flutter evidence. Other
+player/client and real Garage gates remain explicit. Exact replay decoding now
+preserves int64 values with json.Number; endpoint-specific DTOs reject unsupported
+properties even when empty; badge/entrance visual selection observes active
+explicit global denies using the existing protected-owner precedence.

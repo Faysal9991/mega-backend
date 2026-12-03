@@ -1655,7 +1655,7 @@
             }
           }
         },
-        "description": "Package purposes require media.manage and target_id=existing package ID; ownership remains uploading administrator. PNG/GIF bytes fully validated before READY. SVGA/SVG and vehicle uploads unsupported until reviewed validator. 2MiB upload cap."
+        "description": "Package purposes require media.manage and target_id=existing package ID; ownership remains uploading administrator. PNG/GIF and the strict svga-2x-bitmap-v1 profile are fully validated before READY; unsupported vectors, audio, masks, URLs and arbitrary SVGA are rejected. Maximum upload 2MiB. See ADR0019 for profile limits."
       }
     },
     "/media/assets/{id}": {
@@ -3795,7 +3795,8 @@
             "enum": [
               "image/png",
               "image/jpeg",
-              "image/gif"
+              "image/gif",
+              "application/x-svga"
             ]
           },
           "size_bytes": {
@@ -3869,7 +3870,10 @@
             "then": {
               "properties": {
                 "content_type": {
-                  "const": "image/png"
+                  "enum": [
+                    "image/png",
+                    "application/x-svga"
+                  ]
                 }
               }
             }
@@ -3885,7 +3889,10 @@
             "then": {
               "properties": {
                 "content_type": {
-                  "const": "image/gif"
+                  "enum": [
+                    "image/gif",
+                    "application/x-svga"
+                  ]
                 }
               }
             }
@@ -3898,7 +3905,13 @@
                 }
               }
             },
-            "then": false
+            "then": {
+              "properties": {
+                "content_type": {
+                  "const": "application/x-svga"
+                }
+              }
+            }
           },
           {
             "if": {
@@ -3916,7 +3929,8 @@
                 "content_type": {
                   "enum": [
                     "image/png",
-                    "image/gif"
+                    "image/gif",
+                    "application/x-svga"
                   ]
                 }
               }
@@ -4275,13 +4289,14 @@
             "enum": [
               "",
               "png",
-              "gif"
+              "gif",
+              "svga"
             ]
           },
           "frame_count": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 120,
+            "maximum": 300,
             "x-integer-json-token": true
           },
           "duration_ms": {
@@ -4291,6 +4306,38 @@
             "x-integer-json-token": true
           },
           "transparent": {
+            "type": "boolean",
+            "description": "Alpha capability across approved frames; does not guarantee transparent composite coverage in every frame. overlay_eligible is the stricter overlay proof."
+          },
+          "processing_profile": {
+            "type": "string",
+            "enum": [
+              "",
+              "legacy-raster-v1",
+              "image-v1",
+              "package-raster-v1",
+              "svga-2x-bitmap-v1"
+            ]
+          },
+          "fps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "x-integer-json-token": true
+          },
+          "embedded_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "x-integer-json-token": true
+          },
+          "decoded_pixels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000000,
+            "x-integer-json-token": true
+          },
+          "overlay_eligible": {
             "type": "boolean"
           }
         },

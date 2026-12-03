@@ -123,6 +123,9 @@ func TestSanitizedPNGPreservesColorAndTransparency(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if !out.Transparent {
+		t.Fatal("validated PNG alpha metadata missing")
+	}
 	sanitized, e := png.Decode(bytes.NewReader(out.Main))
 	if e != nil {
 		t.Fatal(e)

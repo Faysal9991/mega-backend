@@ -62,7 +62,7 @@ func TestIntegrationFoundation(t *testing.T) {
 	if err := migrator.Up(ctx); err != nil {
 		t.Fatal("idempotent migration", err)
 	}
-	if v, err := migrator.Version(ctx); err != nil || v != 15 {
+	if v, err := migrator.Version(ctx); err != nil || v != 16 {
 		t.Fatal("migration version")
 	}
 
@@ -201,7 +201,7 @@ func TestIntegrationFoundation(t *testing.T) {
 		}
 		failingFS[name] = &fstest.MapFile{Data: body}
 	}
-	failingFS["00016_failure.sql"] = &fstest.MapFile{Data: []byte("-- +goose Up\nCREATE TABLE app.failed_upgrade_fixture(id bigint);\nSELECT 1/0;\n-- +goose Down\nDROP TABLE app.failed_upgrade_fixture;\n")}
+	failingFS["00017_failure.sql"] = &fstest.MapFile{Data: []byte("-- +goose Up\nCREATE TABLE app.failed_upgrade_fixture(id bigint);\nSELECT 1/0;\n-- +goose Down\nDROP TABLE app.failed_upgrade_fixture;\n")}
 	locker, err := lock.NewPostgresSessionLocker(lock.WithLockTimeout(1, 10))
 	if err != nil {
 		t.Fatal(err)
@@ -217,7 +217,7 @@ func TestIntegrationFoundation(t *testing.T) {
 	if err := migrator.db.QueryRowContext(ctx, "SELECT to_regclass('app.failed_upgrade_fixture') IS NULL").Scan(&rolledBack); err != nil || !rolledBack {
 		t.Fatal("failed upgrade retained DDL")
 	}
-	if v, err := migrator.Version(ctx); err != nil || v != 15 {
+	if v, err := migrator.Version(ctx); err != nil || v != 16 {
 		t.Fatal("failed upgrade changed version")
 	}
 

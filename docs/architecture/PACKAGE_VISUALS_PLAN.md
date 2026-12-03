@@ -32,3 +32,37 @@ finish; queued long regression repeats were canceled before starting, retaining
 prior evidence and explicit unrun limits. Final SQL/schema follow-ups PASS. One
 fixture deadline remains unresolved; SVGA and production/provider/mobile review
 gates remain open. Stop without agent-created commit, push or deployment.
+
+
+## Completion follow-up — 2026-12-03
+
+Owner requests closure of the remaining batch gaps at HEAD53e55da. Preserve all
+prior failure evidence and original migrations; no commit/push/deploy or
+production/infrastructure mutation. First complete the previously unrun serial
+PostgreSQL regressions and bounded redacted timing diagnosis, without changing
+authorization assertions or masking timeouts. Reassess SVGA using official pinned
+format evidence and a maintained compatible binary decoder; approve only an
+explicit resource-bounded validated profile with real playback evidence. Keep
+unsupported inputs fail-closed. Check authorized Garage test configuration and
+local Flutter test capability. Independent review requires an actual separate
+reviewer; do not self-assert approval. Update this one report with actual results
+and explicit external blockers; never relabel an unexecuted check PASS.
+
+Completion decisions: use only `svga-2x-bitmap-v1` (ADR0019), preserving the full
+bounded canonical animation. Actual pinned Flutter decoder/widget tests cover
+three original synthetic fixtures. The owner explicitly authorized the separate
+read-only reviewer, whose inspected paths have no remaining source blocker;
+this is not production/financial release approval. The owner later supplied Garage endpoints, but isolated bucket/S3 credentials
+are missing: external E2E remains blocked, with no provisioning attempt.
+Serial PG acceptance and cleanup receipts are collected in the single report.
+
+
+Completion result: scoped ENT-002/ENT-003 and strict-profile MED-003 verified.
+All selected serial PostgreSQL/race cases and the final19-table/11-financial-table
+receipt comparison pass; all fixture aggregates are zero. Migrations13/14 remain
+byte-unchanged and applied under schema16. Existing real LiveKit adapter control
+smoke passed with exact synthetic cleanup; API credentials used only in memory/
+process environment. Independent source review completed. Original availability
+failures remain unresolved, real Garage blocked, physical-client/media-continuity/
+production evidence NOT TESTED. Full batch100%/release readiness is not asserted.
+No further feature, infrastructure, commit/push/deployment work is authorized.

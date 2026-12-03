@@ -5,11 +5,13 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"github.com/Faysal9991/mega-backend/internal/modules/identity"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Faysal9991/mega-backend/internal/modules/access"
+	"github.com/Faysal9991/mega-backend/internal/modules/packages"
 	"github.com/Faysal9991/mega-backend/internal/modules/packages/postgres/packagessql"
 	"github.com/Faysal9991/mega-backend/internal/modules/packages/postgres/projection"
 	platform "github.com/Faysal9991/mega-backend/internal/platform/postgres"
@@ -45,7 +47,7 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 	pkgs := []string{access.ID(), access.ID()}
 	versions := []string{access.ID(), access.ID()}
 	visuals := []string{access.ID(), access.ID(), access.ID()}
-	assets := []string{access.ID(), access.ID()}
+	assets := []string{access.ID(), access.ID(), access.ID(), access.ID()}
 	terms := []string{access.ID(), access.ID(), access.ID()}
 	ops := []string{access.ID(), access.ID(), access.ID()}
 	defer func() {
@@ -66,7 +68,11 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 		batch.Queue("DELETE FROM app.package_versions WHERE package_id=ANY($1::text[])", pkgs)
 		batch.Queue("DELETE FROM app.delivery_assets WHERE id=ANY($1::text[])", assets)
 		batch.Queue("DELETE FROM app.package_catalog WHERE id=ANY($1::text[])", pkgs)
+		batch.Queue("DELETE FROM app.access_overrides WHERE account_id=$1", account)
+		batch.Queue("DELETE FROM app.identity_sessions WHERE account_id=$1", account)
+		batch.Queue("DELETE FROM app.identity_rate_limits WHERE scope_hash=$1", identity.Digest("profiles-access:"+account))
 		batch.Queue("DELETE FROM app.identity_accounts WHERE id=$1", account)
+		batch.Queue("DELETE FROM app.identity_installations WHERE id=$1", account)
 		result := tx.SendBatch(clean, batch)
 		for range batch.Len() {
 			if _, e = result.Exec(); e != nil {
@@ -85,9 +91,13 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 	}()
 	batch := &pgx.Batch{}
 	batch.Queue("INSERT INTO app.identity_accounts(id) VALUES($1)", account)
+	batch.Queue("INSERT INTO app.profiles(account_id,display_name,avatar_url) VALUES($1,'Synthetic projection','')", account)
+	batch.Queue("INSERT INTO app.identity_installations(id) VALUES($1)", account)
+	credential := access.Credentials{Access: strings.Repeat("q", 11) + account, Installation: account}
+	batch.Queue("INSERT INTO app.identity_sessions(id,account_id,installation_id,access_hash,access_expires_at,expires_at) VALUES($1,$1,$1,$2,clock_timestamp()+interval '1 hour',clock_timestamp()+interval '1 day')", account, identity.Digest(credential.Access))
 	for i, p := range pkgs {
 		batch.Queue("INSERT INTO app.package_catalog(id,code) VALUES($1,$2)", p, "projection_"+p[:8])
-		batch.Queue("INSERT INTO app.package_versions(id,package_id,name,description,price,duration_seconds,powers,listing_priority,active) VALUES($1,$2,'Synthetic projection','',1,3600,'{}',0,true)", versions[i], p)
+		batch.Queue("INSERT INTO app.package_versions(id,package_id,name,description,price,duration_seconds,powers,listing_priority,active) VALUES($1,$2,'Synthetic projection','',1,3600,ARRAY['benefit.badge','benefit.entrance'],0,true)", versions[i], p)
 		batch.Queue("UPDATE app.package_catalog SET current_version=$2 WHERE id=$1", p, versions[i])
 		batch.Queue("INSERT INTO app.package_visual_versions(id,package_id,priority,bubble_color,actor_id,reason) VALUES($1,$2,$3,$4,$5,'Synthetic projection')", visuals[i], p, []int32{1, 10}[i], []string{"#AABBCC", ""}[i], account)
 		batch.Queue("INSERT INTO app.package_visual_heads(package_id,version_id) VALUES($1,$2)", p, visuals[i])
@@ -102,6 +112,17 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 		batch.Queue("INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,package_id,object_key,declared_type,declared_size,checksum,state,approved_key,thumbnail_key,public_url,width,height,format,frame_count,duration_ms,transparent) VALUES($1,$2,$3,$2,$4,$5,$6,1,'synthetic metadata','ready',$5,$7,$8,8,8,$9,$10,$11,true)", assets[i], account, purpose, p, approved, "image/"+format, thumb, "https://media.example.invalid/"+approved, format, frames, duration)
 		batch.Queue("INSERT INTO app.package_visual_assets(version_id,category,asset_id) VALUES($1,$2,$3)", visuals[i], category, assets[i])
 		batch.Queue("INSERT INTO app.package_entitlements(id,account_id,package_id,starts_at,expires_at,source) VALUES($1,$2,$3,statement_timestamp()-interval '1 hour',statement_timestamp()+interval '1 hour',$4)", terms[i], account, p, []string{"admin_grant", "direct"}[i])
+	}
+	for j, category := range []string{"badge", "entrance"} {
+		idx := j + 2
+		format, purpose := "png", "package_badge"
+		if category == "entrance" {
+			format, purpose = "gif", "entrance_effect"
+		}
+		approved := "query-fixture/approved/" + assets[idx] + "/image." + format
+		thumb := "query-fixture/approved/" + assets[idx] + "/thumbnail.png"
+		batch.Queue("INSERT INTO app.delivery_assets(id,owner_id,purpose,target_id,package_id,object_key,declared_type,declared_size,checksum,state,approved_key,thumbnail_key,public_url,width,height,format,frame_count,duration_ms,transparent) VALUES($1,$2,$3,$2,$4,$5,$6,1,'synthetic metadata','ready',$5,$7,$8,8,8,$9,1,0,true)", assets[idx], account, purpose, pkgs[0], approved, "image/"+format, thumb, "https://media.example.invalid/"+approved, format)
+		batch.Queue("INSERT INTO app.package_visual_assets(version_id,category,asset_id) VALUES($1,$2,$3)", visuals[0], category, assets[idx])
 	}
 	batch.Queue("INSERT INTO app.package_entitlements(id,account_id,package_id,starts_at,expires_at,source) VALUES($1,$2,$3,statement_timestamp()+interval '1 hour',statement_timestamp()+interval '2 hours','admin_grant')", terms[2], account, pkgs[0])
 	batch.Queue("INSERT INTO app.package_admin_grants(id,version_id,actor_id,reason) VALUES($1,$2,$3,'Synthetic projection')", terms[0], versions[0], account)
@@ -135,7 +156,7 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 		return values
 	}
 	values := read()
-	if len(values) != 3 {
+	if len(values) != 5 {
 		t.Fatal("per-category fallback", len(values))
 	}
 	for _, v := range values {
@@ -148,6 +169,40 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 		if v["valid_until"] == nil || !strings.HasSuffix(v["valid_until"].(string), "Z") {
 			t.Fatal("expiry metadata missing")
 		}
+	}
+	secondPool, e := platform.Open(ctx, app)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer secondPool.Close()
+	secondRepo, e := New(secondPool, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	powers, e := secondRepo.guard.Powers(ctx, credential, "")
+	if e != nil || !powers.Allows("benefit.badge") || !powers.Allows("benefit.entrance") {
+		t.Fatal("baseline package authority", e)
+	}
+	if _, e = operator.Exec(ctx, "INSERT INTO app.access_overrides(account_id,action,allowed,expires_at) VALUES($1,'benefit.badge',false,clock_timestamp()+interval '1 hour'),($1,'benefit.entrance',false,clock_timestamp()+interval '1 hour')", account); e != nil {
+		t.Fatal(e)
+	}
+	powers, e = secondRepo.guard.Powers(ctx, credential, "")
+	if e != nil || powers.Allows("benefit.badge") || powers.Allows("benefit.entrance") {
+		t.Fatal("explicit deny retained authority", e)
+	}
+	page, e := secondRepo.Read(ctx, credential, packages.Query{Kind: "effective.visuals", ID: account, Limit: 50})
+	if e != nil || len(page.Items.([]json.RawMessage)) != 3 {
+		t.Fatal("cross-instance visual deny precedence", e)
+	}
+	if _, e = operator.Exec(ctx, "UPDATE app.access_overrides SET expires_at=clock_timestamp()-interval '1 second' WHERE account_id=$1", account); e != nil {
+		t.Fatal(e)
+	}
+	page, e = secondRepo.Read(ctx, credential, packages.Query{Kind: "effective.visuals", Limit: 50})
+	if e != nil || len(page.Items.([]json.RawMessage)) != 5 {
+		t.Fatal("expired denial retained visuals restriction", e)
+	}
+	if _, e = operator.Exec(ctx, "DELETE FROM app.access_overrides WHERE account_id=$1", account); e != nil {
+		t.Fatal(e)
 	}
 	q := packagessql.New(pool)
 	first, e := q.GrantHistory(ctx, packagessql.GrantHistoryParams{GrantID: terms[0], PageLimit: 1})

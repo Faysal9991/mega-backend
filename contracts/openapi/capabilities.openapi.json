@@ -5558,10 +5558,6 @@
             "minimum": 1,
             "maximum": 365,
             "x-integer-json-token": true
-          },
-          "previous_operation_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           }
         },
         "required": []
@@ -5805,7 +5801,8 @@
             "enum": [
               "png",
               "gif",
-              "color"
+              "color",
+              "svga"
             ]
           },
           "url": {
@@ -5827,7 +5824,7 @@
           "frame_count": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 120,
+            "maximum": 300,
             "x-integer-json-token": true
           },
           "duration_ms": {
@@ -5846,6 +5843,37 @@
           "thumbnail_url": {
             "type": "string",
             "maxLength": 640
+          },
+          "processing_profile": {
+            "type": "string",
+            "enum": [
+              "",
+              "legacy-raster-v1",
+              "image-v1",
+              "package-raster-v1",
+              "svga-2x-bitmap-v1"
+            ]
+          },
+          "fps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "x-integer-json-token": true
+          },
+          "embedded_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "x-integer-json-token": true
+          },
+          "decoded_pixels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8000000,
+            "x-integer-json-token": true
+          },
+          "overlay_eligible": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5864,7 +5892,12 @@
           "duration_ms",
           "transparent",
           "valid_until",
-          "thumbnail_url"
+          "thumbnail_url",
+          "processing_profile",
+          "fps",
+          "embedded_images",
+          "decoded_pixels",
+          "overlay_eligible"
         ]
       },
       "GrantOperation": {
