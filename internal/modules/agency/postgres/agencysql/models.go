@@ -496,6 +496,11 @@ type AppNotification struct {
 	Kind      string
 	Reference string
 	CreatedAt pgtype.Timestamptz
+	Sequence  int64
+	Version   int32
+	Payload   []byte
+	ReadAt    pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
 }
 
 type AppNotificationPreference struct {
@@ -700,4 +705,15 @@ type AppWalletWithdrawalEvent struct {
 	IdempotencyKey string
 	Fingerprint    string
 	CreatedAt      pgtype.Timestamptz
+}
+
+type AppWsConnection struct {
+	ID             string
+	AccountID      string
+	InstallationID string
+	SessionID      string
+	AccessHash     string
+	InstanceID     string
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
 }

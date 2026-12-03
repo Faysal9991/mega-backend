@@ -106,3 +106,15 @@ strict profile, retaining all historical rows. Down refuses retained SVGA intent
 asset or >120-frame data; no data deletion is a rollback mechanism. Immutable
 asset/visual history, wallet ownership, schema1–15 and Room continuity semantics
 remain unchanged.
+
+Migration19 extends Delivery's notifications with version1/payload/read_at/expiry
+and recipient-ordered sequence; per-recipient INSERT lock precedes sequence assignment.
+Indexes serve recipient ordered/unread scans and bounded expiry maintenance. New
+ws_connections stores short hash/session/installation-bound leases with account/
+expiry indexes for cross-instance connection limits and own presence. No credential
+plaintext is persisted. Existing transactional events trigger notification inserts;
+package update fanout uses one-recipient fenced outbox transactions. Runtime gets
+only notifications UPDATE(read_at), no blanket notifications/outbox DELETE. Fixed
+search_path SECURITY DEFINER maintenance/fanout functions bound deletion/progress.
+Down19 refuses retained inbox/leases/fanout; assess DDL locks/backfill before any
+future deployment. No deployment or production database connection in this batch.

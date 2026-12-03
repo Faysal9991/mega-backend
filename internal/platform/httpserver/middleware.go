@@ -123,7 +123,7 @@ func admission(maximum int, responses *response.Writer) func(http.Handler) http.
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Operational probes do not compete for ordinary work slots.
 			// Keep all remaining middleware and transport limits in effect.
-			if isHealthPath(r) {
+			if isHealthPath(r) || personalWebSocket(r) {
 				w.Header().Set("Cache-Control", "no-store")
 				next.ServeHTTP(w, r)
 				return
@@ -163,6 +163,10 @@ func IsBodyTooLarge(err error) bool {
 func requestDeadline(timeout time.Duration, responses *response.Writer) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if personalWebSocket(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			ctx, cancel := context.WithTimeout(r.Context(), timeout)
 			defer cancel()
 			next.ServeHTTP(w, r.WithContext(ctx))
@@ -192,4 +196,9 @@ func infrastructureError(responses *response.Writer, w http.ResponseWriter, r *h
 	if err := responses.Error(w, r, apperror.New(code, nil)); err != nil {
 		panic(http.ErrAbortHandler)
 	}
+}
+
+// Only the dedicated upgrade route uses gateway-owned admission and deadlines.
+func personalWebSocket(r *http.Request) bool {
+	return r.Method == http.MethodGet && r.URL.Path == "/api/v1/realtime" && r.URL.RawPath == "" && strings.EqualFold(r.Header.Get("Upgrade"), "websocket")
 }

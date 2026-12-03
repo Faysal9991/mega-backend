@@ -128,6 +128,7 @@ func TestIntegrationConsolidatedCapabilitiesPackages(t *testing.T) {
 		}
 		defer tx.Rollback(context.Background())
 		statements := []string{
+			"DELETE FROM app.delivery_outbox WHERE topic='notification_fanout' AND payload->>'package_id'=ANY($3::text[]) OR topic='push' AND payload->>'notification_id' IN(SELECT id FROM app.notifications WHERE account_id=ANY($1::text[]))",
 			"UPDATE app.access_policy_head SET policy_id=$4,revision=revision+1 WHERE singleton AND policy_id=ANY($5::text[])",
 			"DELETE FROM app.access_policy_versions WHERE id=ANY($5::text[])",
 			"UPDATE app.wallet_accounts a SET balance=a.balance-d.delta FROM(SELECT e.account_id,sum(e.delta)::bigint AS delta FROM app.wallet_entries e JOIN app.wallet_operations o ON o.id=e.operation_id WHERE o.actor_id=ANY($1::text[]) GROUP BY e.account_id)d WHERE a.id=d.account_id",

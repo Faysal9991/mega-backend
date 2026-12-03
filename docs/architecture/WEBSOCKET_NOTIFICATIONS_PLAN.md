@@ -14,14 +14,16 @@ WebSocket stack. LiveKit retains comments/gifts/media; no room events or binarie
 are duplicated into personal sockets. Presence remains own-user only until a
 separate privacy/block contract exists.
 
-## Authentication acceptance gate
+## Approved authentication
 
-Browser WebSocket cannot supply the existing custom Authorization/installation
-headers directly. Owner choice requested: short-lived single-use ticket issued
-through authenticated HTTPS (recommended), or bounded first WSS authentication
-frame. Neither places access tokens in URLs. Origin allowlist is explicit and
-strict; no wildcard inference. No unauthenticated business subscriptions/mutations.
-Do not implement the dependent handshake protocol until that choice is received.
+Owner approved FIRST WSS AUTHENTICATION FRAME. Require existing access token and
+installation ID within5s, strict1KiB auth frame, no private data/operations before
+authentication. Tokens are forbidden in URLs, logs and subprotocols. Exact browser
+Origin allowlist; native no-Origin requires explicit configuration plus an
+authenticated native client frame. Validate expiry/revocation/account/device state
+throughout lifetime. Only defined acknowledgement and connection-control messages
+are accepted after auth. Local pending/global/IP resource caps and database-owned
+user/installation lease limits apply. No ticket endpoint is introduced.
 
 ## Implementation order
 
@@ -50,5 +52,5 @@ At-least-once with event-ID deduplication; no exactly-once or real-device FCM cl
 Historical403/503 and fixture timeout remain UNRESOLVED without investigation.
 Independent review pending. No social graph/chat/feed/games/UI/Garage provisioning.
 
-Owner subsequently authorized committing/pushing this plan only. Implementation
-has not started; the browser authentication choice remains pending. No deployment.
+Owner subsequently authorized committing/pushing this plan only. The browser authentication decision above supersedes the earlier pending choice.
+Implementation proceeds under that decision, without commit/push/deploy.

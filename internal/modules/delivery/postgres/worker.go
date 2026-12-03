@@ -43,7 +43,7 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 	if d.Repo == nil || d.Workers < 1 || d.Workers > 4 {
 		return errors.New("invalid dispatcher configuration")
 	}
-	topics := []string{}
+	topics := []string{"notification_fanout"}
 	if d.Rooms != nil {
 		topics = append(topics, "gift")
 		if _, ok := d.Rooms.(delivery.CommentProvider); ok {
@@ -146,6 +146,15 @@ func (d *Dispatcher) Step(ctx context.Context, topics []string) (bool, error) {
 func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (string, string, error) {
 	q := deliverysql.New(d.Repo.pool)
 	switch job.Topic {
+	case "notification_fanout":
+		done, e := q.NotificationFanoutStep(ctx, deliverysql.NotificationFanoutStepParams{JobID: job.ID, Lease: job.LeaseID})
+		if e != nil {
+			return "", "", e
+		}
+		if done {
+			return "delivered", "", nil
+		}
+		return "pending", "", nil
 	case "room_comment":
 		return d.deliverComment(ctx, job)
 	case "gift":
@@ -197,7 +206,11 @@ func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (str
 			return "", "", errors.New("provider unavailable")
 		}
 		remote, cancel := context.WithTimeout(ctx, 5*time.Second)
-		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: v.Kind, EventID: v.ID, Template: v.Template})
+		kind := v.Kind
+		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") {
+			kind = "account_event"
+		}
+		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: kind, EventID: v.ID, Template: v.Template})
 		cancel()
 		if errors.Is(e, delivery.ErrInvalidToken) {
 			if e := q.InvalidDevice(ctx, deliverysql.InvalidDeviceParams{InstallationID: payload.Installation, Revision: pgtype.Int8{Int64: payload.Revision, Valid: true}}); e != nil {
@@ -291,6 +304,9 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 // Maintenance is bounded and does not scan global tokens in application memory.
 func (d *Dispatcher) Maintenance(ctx context.Context) error {
 	outbox := deliverysql.New(d.Repo.pool)
+	if e := outbox.PersonalRealtimeMaintenance(ctx); e != nil {
+		return safe(e)
+	}
 	if e := outbox.ExpireCommentOutbox(ctx); e != nil {
 		return safe(e)
 	}

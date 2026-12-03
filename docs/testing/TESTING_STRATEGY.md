@@ -107,3 +107,11 @@ one final broad local set and focused serial -p=1 PG set; record failures/skips 
 unrun provider/Flutter/load checks in PACKAGE_VISUALS_VERIFICATION.md. Schema tests
 only upgrade/idempotence, retained-data refusal and unused new-migration rollback;
 never reset existing data to exercise older full down cycles.
+
+Personal realtime focused acceptance: strict shared protocol fixtures, exact Origin/
+native/TLS-proxy trust,5s pending auth and IP admission, logout/rotation/expiry/device/
+account lifetime checks, own-only ACK/presence, two PostgreSQL pools without Redis,
+commit-order replay/evicted cursor, package fanout and fake-FCM retry. Run guarded
+migration19 unused down/up plus affected serialized DB tests and financial receipts;
+no production resets or unrelated historical403/503/fixture-timeout investigation.
+See WEBSOCKET_NOTIFICATIONS_VERIFICATION.md for actual results and limitations.

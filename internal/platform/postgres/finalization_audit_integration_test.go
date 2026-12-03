@@ -44,6 +44,14 @@ func TestIntegrationFinalizationAudit(t *testing.T) {
 	if commentsInstalled {
 		names = append(names, "live_comment_streams", "live_room_comments", "live_comment_events", "live_comment_commands", "live_comment_mutes")
 	}
+
+	var personalInstalled bool
+	if e = tx.QueryRow(ctx, "SELECT to_regclass('app.ws_connections') IS NOT NULL").Scan(&personalInstalled); e != nil {
+		t.Fatal(safeFailure("personal schema audit", e))
+	}
+	if personalInstalled {
+		names = append(names, "ws_connections", "notifications", "push_devices", "notification_preferences")
+	}
 	for _, name := range names {
 		rows, e := tx.Query(ctx, "SELECT to_jsonb(t)::text FROM app."+name+" t ORDER BY to_jsonb(t)::text LIMIT 10001")
 		if e != nil {

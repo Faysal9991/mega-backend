@@ -124,3 +124,10 @@ The c749cec owner batch adds delivery contracts/application adapters and a separ
 ADR0015 extends Access as the one PostgreSQL-authoritative capability resolver; Live consumes scoped decisions and owns room/member/provider effects. Packages owns catalog/version/entitlement writes; its small activation adapter binds to Wallet's transaction. Wallet alone owns financial purchase posting, conserved ledger and immutable platform profit. No parallel permission engine, balance cache or financial writer is added. The existing worker now owns bounded live privilege recovery/fenced provider intent drain alongside its delivery dispatcher; all provider I/O follows transaction completion. See CONSOLIDATED_BATCH_VERIFICATION.md for actual checks and remaining independent/E2E/load gates.
 
 ADR0016 adds same-key shared locking only for narrow Access read projections, with shared installation/account row locks and explicit read-committed authority checks. Generic mutation/SQL, Wallet, discovery snapshots, provider/worker and uncertain boundaries stay exclusive; no lock upgrade or key change. Phase1 classification/paired evidence: AUTHORIZATION_LOCK_PHASE1.md.
+
+Personal realtime (ADR0021): optional first-frame authenticated WSS in cmd/api;
+Delivery-owned durable inbox and worker fanout/FCM remain PostgreSQL-backed. Short
+current Identity reads precede private output; cross-instance user/install limits
+and own presence use database leases. PostgreSQL polling is the correctness path
+with Redis absent. Room comments/gifts/media remain LiveKit; no app-wide business
+command socket. Hijacked connections drain before shared pool shutdown.

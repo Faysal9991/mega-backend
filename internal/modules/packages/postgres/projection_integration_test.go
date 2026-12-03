@@ -60,6 +60,7 @@ func TestIntegrationPackageVisualProjection(t *testing.T) {
 		}
 		defer tx.Rollback(context.Background())
 		batch := &pgx.Batch{}
+		batch.Queue("DELETE FROM app.delivery_outbox WHERE topic='notification_fanout' AND payload->>'package_id'=ANY($1::text[])", pkgs)
 		batch.Queue("DELETE FROM app.package_visual_heads WHERE package_id=ANY($1::text[])", pkgs)
 		batch.Queue("DELETE FROM app.package_visual_versions WHERE package_id=ANY($1::text[])", pkgs)
 		batch.Queue("DELETE FROM app.package_revocations WHERE entitlement_id=ANY($1::text[])", terms)

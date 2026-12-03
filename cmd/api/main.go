@@ -28,6 +28,8 @@ import (
 	liveprovider "github.com/Faysal9991/mega-backend/internal/modules/live/provider"
 	packagehttp "github.com/Faysal9991/mega-backend/internal/modules/packages/httpapi"
 	packagepg "github.com/Faysal9991/mega-backend/internal/modules/packages/postgres"
+	"github.com/Faysal9991/mega-backend/internal/modules/realtime"
+	realtimepg "github.com/Faysal9991/mega-backend/internal/modules/realtime/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/wallet"
 	wallethttp "github.com/Faysal9991/mega-backend/internal/modules/wallet/httpapi"
 	walletpg "github.com/Faysal9991/mega-backend/internal/modules/wallet/postgres"
@@ -60,6 +62,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 		if err != nil {
 			return databaseRuntime{}, err
 		}
+		wsConfig, err := config.LoadRealtime(lookup)
+		if err != nil {
+			return databaseRuntime{}, err
+		}
+		var gateway *realtime.Gateway
 		pool, err := postgres.Open(ctx, cfg)
 		if err != nil {
 			return databaseRuntime{}, err
@@ -143,6 +150,9 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			return databaseRuntime{}, err
 		}
 		return databaseRuntime{close: func() {
+			if gateway != nil {
+				gateway.Close()
+			}
 			if closeObjects != nil {
 				closeObjects()
 			}
@@ -188,6 +198,17 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			dh.Mount(router)
+			if wsConfig.Enabled {
+				store, e := realtimepg.New(pool)
+				if e != nil {
+					return e
+				}
+				gateway, e = realtime.New(store, wsConfig, logger)
+				if e != nil {
+					return e
+				}
+				gateway.Mount(router)
+			}
 			return nil
 		}}, nil
 	})

@@ -86,7 +86,7 @@ func TestIntegrationRoomComments(t *testing.T) {
 	}
 	v, e := m.Version(ctx)
 	m.Close()
-	if e != nil || v != 18 {
+	if e != nil || v != 19 {
 		t.Fatal("schema17")
 	}
 	p1, e := platform.Open(ctx, app)
@@ -138,6 +138,7 @@ func TestIntegrationRoomComments(t *testing.T) {
 		}
 		defer tx.Rollback(context.Background())
 		statements := []string{
+			"DELETE FROM app.delivery_outbox WHERE topic='notification_fanout' AND payload->>'package_id'=ANY($4::text[])",
 			"DELETE FROM app.delivery_outbox WHERE topic='room_comment' AND aggregate_id IN(SELECT id FROM app.live_comment_events WHERE room_id=$2)",
 			"DELETE FROM app.live_comment_commands WHERE room_id=$2", "DELETE FROM app.live_comment_events WHERE room_id=$2", "DELETE FROM app.live_comment_mutes WHERE room_id=$2", "DELETE FROM app.live_room_comments WHERE room_id=$2", "DELETE FROM app.live_comment_streams WHERE room_id=$2",
 			"DELETE FROM app.package_revocations WHERE entitlement_id=ANY($6::text[])", "DELETE FROM app.package_entitlements WHERE id=ANY($6::text[])", "DELETE FROM app.package_visual_heads WHERE package_id=ANY($4::text[])", "DELETE FROM app.package_visual_versions WHERE package_id=ANY($4::text[])", "UPDATE app.package_catalog SET current_version=NULL WHERE id=ANY($4::text[])", "DELETE FROM app.package_versions WHERE package_id=ANY($4::text[])", "DELETE FROM app.delivery_assets WHERE id=ANY($5::text[])", "DELETE FROM app.package_catalog WHERE id=ANY($4::text[])",

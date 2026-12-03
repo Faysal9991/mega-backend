@@ -834,6 +834,11 @@ func TestIntegrationFinancialEngine(t *testing.T) {
 		if cancelled.State != "cancelled" || getBalance(engine, sc) != before {
 			t.Fatal("owner cancellation reservation release")
 		}
+
+		var notificationCount int
+		if e := operator.QueryRow(ctx, "SELECT count(*) FROM app.notifications n JOIN app.wallet_withdrawal_events e ON e.id=n.reference WHERE n.account_id=$1 AND n.kind='withdrawal_'||e.resulting_state AND n.payload->>'settlement_state'='not_configured' AND n.payload->>'withdrawal_id'=e.withdrawal_id", sender).Scan(&notificationCount); e != nil || notificationCount != 3 {
+			t.Fatal("transactional withdrawal notifications changed settlement or duplicated retry", e)
+		}
 		unsupported := withdrawalPolicy
 		unsupported.ReviewOnly = false
 		unsupported.PreviousID = latest["withdrawal:all"]

@@ -1,0 +1,502 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biho personal realtime notifications",
+    "version": "1.0.0",
+    "description": "WSS only. First text frame must authenticate within 5 seconds (1 KiB). No query parameters, Authorization headers or subprotocols. Tokens never appear in URLs/logs. Exact browser Origin allowlist; no-Origin requires explicit native policy and authenticated client=native. Only ack, ping and close after auth, at most10 client frames/control frames per second, 512-byte frames. Server checks authoritative session/installation/account at every poll/ack (2-second poll, 3-second DB budget); revocation racing an already-authorized send cannot retract bytes. At least once: deduplicate notification_id, persist last received ID as resume_cursor. Acknowledgement marks read independently of delivery. On4009 CURSOR_EXPIRED, reload GET /notifications without cursor;4001 requires fresh authentication;1013 retry with bounded jittered exponential backoff (1\u201330s). Ping every15s, idle45s, write5s. Own-user presence only; no public user lookup. Redis is optional and not required by this PostgreSQL polling implementation. Room events remain LiveKit."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/realtime": {
+      "get": {
+        "operationId": "personal_realtime_connect",
+        "security": [],
+        "description": "Upgrade only over WSS (or an explicitly trusted HTTPS proxy peer). Before auth no private data or client operations. First frame described by AuthFrame. Notifications use delivery Notification schema, wrapped in NotificationFrame. State contains unread_count and has_more; replay uses batches of8 each2s. Normal connection/control frames are version1. HTTP middleware request slots/deadline are replaced only for this exact Upgrade route by gateway-specific connection/pending/IP/auth/idle/write bounds.",
+        "responses": {
+          "101": {
+            "description": "WebSocket upgrade; access is not authenticated yet."
+          },
+          "403": {
+            "description": "TLS or Origin/native policy denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Query/header/subprotocol rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Pending or connection limit; Retry-After5.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed WebSocket upgrade headers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/unread": {
+      "get": {
+        "operationId": "notification_unread_count",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Installation"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current own unread count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid/expired session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Restricted account/device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authoritative storage unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/{id}/ack": {
+      "post": {
+        "operationId": "notification_acknowledge",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Installation"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ID"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent current-recipient read acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AckEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid/expired session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Restricted account/device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification absent, expired or belongs to another recipient.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authoritative storage unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed, duplicate/null or unknown JSON field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/me/presence": {
+      "get": {
+        "operationId": "own_presence",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Installation"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own aggregated valid connection leases only, TTL45s; count excludes revoked/expired/refreshed sessions and restricted installations. Shutdown removes leases; crashed instances expire. This is not room/media presence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresenceEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid/expired session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Restricted account/device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authoritative storage unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "Installation": {
+        "name": "X-Installation-ID",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ID"
+        }
+      }
+    },
+    "schemas": {
+      "ID": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$"
+      },
+      "AuthFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "access_token",
+          "installation_id",
+          "client"
+        ],
+        "properties": {
+          "type": {
+            "const": "auth"
+          },
+          "access_token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          },
+          "installation_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "resume_cursor": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{32})?$"
+          },
+          "client": {
+            "enum": [
+              "browser",
+              "native"
+            ]
+          }
+        }
+      },
+      "AckFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "notification_id"
+        ],
+        "properties": {
+          "type": {
+            "const": "ack"
+          },
+          "notification_id": {
+            "$ref": "#/components/schemas/ID"
+          }
+        }
+      },
+      "ControlFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "ping",
+              "close"
+            ]
+          }
+        }
+      },
+      "NotificationFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "version",
+          "event"
+        ],
+        "properties": {
+          "type": {
+            "const": "notification"
+          },
+          "version": {
+            "const": 1
+          },
+          "event": {
+            "$ref": "delivery.openapi.json#/components/schemas/Notification"
+          }
+        }
+      },
+      "UnreadEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "REALTIME_REQUEST_COMPLETED"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unread_count"
+            ],
+            "properties": {
+              "unread_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "AckEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "REALTIME_REQUEST_COMPLETED"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "acknowledged"
+            ],
+            "properties": {
+              "acknowledged": {
+                "const": true
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "PresenceEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "REALTIME_REQUEST_COMPLETED"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "online",
+              "connections"
+            ],
+            "properties": {
+              "online": {
+                "type": "boolean"
+              },
+              "connections": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

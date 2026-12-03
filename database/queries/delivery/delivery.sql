@@ -1,5 +1,5 @@
 -- name: Ready :one
-SELECT to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
+SELECT to_regclass('app.ws_connections') IS NOT NULL AND to_regprocedure('app.personal_realtime_maintenance()') IS NOT NULL AND to_regprocedure('app.prune_expired_comment_outbox(text,integer)') IS NOT NULL AND to_regclass('app.live_comment_events') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='delivery_assets' AND column_name='processing_profile') AND to_regclass('app.delivery_outbox') IS NOT NULL AND to_regclass('app.room_gifts') IS NOT NULL AND to_regclass('app.push_devices') IS NOT NULL AND to_regclass('app.package_versions') IS NOT NULL AND to_regclass('app.access_policy_head') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_members' AND column_name='private_entry') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='live_operations' AND column_name='lease_token');
 -- name: Clock :one
 SELECT clock_timestamp()::timestamptz AS now;
 -- name: Command :one
@@ -94,7 +94,7 @@ INSERT INTO app.notifications(id,account_id,kind,reference) SELECT md5(sqlc.arg(
 INSERT INTO app.delivery_outbox(id,topic,aggregate_id,payload)
 SELECT md5(n.id||d.installation_id||d.revision::text),'push',n.id||':'||d.installation_id||':'||d.revision::text,jsonb_build_object('notification_id',n.id,'installation_id',d.installation_id,'revision',d.revision)
 FROM app.notifications n JOIN app.push_devices d ON d.account_id=n.account_id JOIN app.notification_preferences p ON p.account_id=n.account_id
-WHERE n.id=$1 AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE false END ORDER BY d.installation_id LIMIT 10 ON CONFLICT(topic,aggregate_id) DO NOTHING;
+WHERE n.id=$1 AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END ORDER BY d.installation_id LIMIT 10 ON CONFLICT(topic,aggregate_id) DO NOTHING;
 -- name: QueueManyPush :exec
 INSERT INTO app.delivery_outbox(id,topic,aggregate_id,payload)
 SELECT md5(n.id||d.installation_id||d.revision::text),'push',n.id||':'||d.installation_id||':'||d.revision::text,jsonb_build_object('notification_id',n.id,'installation_id',d.installation_id,'revision',d.revision)
@@ -102,7 +102,7 @@ FROM app.notifications n JOIN app.push_devices d ON d.account_id=n.account_id JO
 WHERE n.id=ANY($1::text[]) AND n.kind='admin_announcement' AND p.admin_announcement ORDER BY n.id,d.installation_id LIMIT 1000 ON CONFLICT(topic,aggregate_id) DO NOTHING;
 -- name: ResolvePush :one
 SELECT d.token_cipher,n.kind,n.id,n.reference,COALESCE(announcement.template,'')::text AS template FROM app.push_devices d JOIN app.notifications n ON n.account_id=d.account_id JOIN app.identity_accounts a ON a.id=d.account_id JOIN app.identity_installations i ON i.id=d.installation_id JOIN app.identity_sessions s ON s.id=d.session_id JOIN app.notification_preferences p ON p.account_id=d.account_id LEFT JOIN app.delivery_announcements announcement ON announcement.id=n.reference
-WHERE n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE false END;
+WHERE NOT EXISTS(SELECT 1 FROM app.ws_connections c JOIN app.identity_sessions online ON online.id=c.session_id JOIN app.identity_installations device ON device.id=c.installation_id WHERE c.account_id=n.account_id AND c.expires_at>clock_timestamp() AND NOT online.revoked AND online.access_hash=c.access_hash AND online.access_expires_at>clock_timestamp() AND online.expires_at>clock_timestamp() AND NOT device.restricted) AND n.expires_at>clock_timestamp() AND n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END;
 -- name: InvalidDevice :exec
 DELETE FROM app.push_devices WHERE installation_id=$1 AND revision=$2;
 -- name: CleanupDevices :exec
@@ -110,7 +110,7 @@ DELETE FROM app.push_devices WHERE installation_id IN (SELECT installation_id FR
 -- name: PruneRevokedBindings :exec
 DELETE FROM app.push_devices d WHERE d.account_id=$1 AND NOT EXISTS(SELECT 1 FROM app.identity_sessions s WHERE s.id=d.session_id AND NOT s.revoked AND s.expires_at>clock_timestamp());
 -- name: NotificationHistory :many
-SELECT n.id,n.kind,n.reference,n.created_at,COALESCE(a.template,'')::text AS template FROM app.notifications n LEFT JOIN app.delivery_announcements a ON a.id=n.reference WHERE n.account_id=$1 AND n.id>$2 ORDER BY n.id LIMIT $3;
+SELECT n.id,n.kind,n.reference,n.created_at,n.version,n.payload,n.read_at,COALESCE(a.template,'')::text AS template FROM app.notifications n LEFT JOIN app.delivery_announcements a ON a.id=n.reference WHERE n.account_id=$1 AND n.sequence>coalesce((SELECT anchor.sequence FROM app.notifications anchor WHERE anchor.id=$2 AND anchor.account_id=$1 AND anchor.expires_at>clock_timestamp()),0) AND n.expires_at>clock_timestamp() ORDER BY n.sequence LIMIT $3;
 
 -- name: CreateAnnouncement :exec
 INSERT INTO app.delivery_announcements(id,template) VALUES($1,$2);
@@ -129,3 +129,8 @@ SELECT app.prune_expired_comment_outbox($1,10000);
 UPDATE app.delivery_outbox SET state='skipped',error_code='EVENT_EXPIRED',lease_until=NULL WHERE id IN(SELECT id FROM app.delivery_outbox WHERE topic='room_comment' AND created_at<statement_timestamp()-interval '24 hours' AND (state='pending' OR state='running' AND lease_until<statement_timestamp()) ORDER BY created_at LIMIT 1000);
 -- name: PruneCommentOutbox :exec
 SELECT app.prune_expired_comment_outbox(NULL,1000);
+
+-- name: NotificationFanoutStep :one
+SELECT app.notification_fanout_step($1,$2)::boolean;
+-- name: PersonalRealtimeMaintenance :exec
+SELECT app.personal_realtime_maintenance();

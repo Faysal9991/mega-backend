@@ -12,6 +12,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres/deliverysql"
 	"github.com/Faysal9991/mega-backend/internal/modules/identity"
 	identitypg "github.com/Faysal9991/mega-backend/internal/modules/identity/postgres"
+	realtimepg "github.com/Faysal9991/mega-backend/internal/modules/realtime/postgres"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/jackc/pgx/v5"
 )
@@ -121,23 +122,18 @@ func (r *Repository) NotificationHistory(ctx context.Context, c access.Credentia
 		return out, delivery.Fail(apperror.ValidationFailed)
 	}
 	out.Limit = limit
-	err = r.within(ctx, c, "", func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
-		rows, e := deliverysql.New(tx).NotificationHistory(ctx, deliverysql.NotificationHistoryParams{AccountID: u.Actor(), ID: cursor, Limit: int32(limit + 1)})
-		if e != nil {
-			return e
-		}
-		items := []any{}
-		for i, v := range rows {
-			if i == limit {
-				out.More = true
-				break
-			}
-			items = append(items, map[string]any{"notification_id": v.ID, "type": v.Kind, "reference": v.Reference, "template": v.Template, "created_at": v.CreatedAt.Time.UTC()})
-			out.Next = v.ID
-		}
-		out.Data = items
-		return nil
-	})
+	store, e := realtimepg.New(r.pool)
+	if e != nil {
+		return out, e
+	}
+	p, e := store.Poll(ctx, c, "", cursor, limit)
+	if e != nil {
+		return out, e
+	}
+	out.More = p.More
+	out.Next = p.Cursor
+	out.Data = p.Events
+
 	return
 }
 

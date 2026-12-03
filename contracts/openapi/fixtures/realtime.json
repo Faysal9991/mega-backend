@@ -1,0 +1,78 @@
+[
+  {
+    "schema": "AuthFrame",
+    "body": {
+      "type": "auth",
+      "access_token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "installation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "client": "browser"
+    }
+  },
+  {
+    "schema": "AckFrame",
+    "body": {
+      "type": "ack",
+      "notification_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  {
+    "schema": "ControlFrame",
+    "body": {
+      "type": "ping"
+    }
+  },
+  {
+    "schema": "NotificationFrame",
+    "body": {
+      "type": "notification",
+      "version": 1,
+      "event": {
+        "notification_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "version": 1,
+        "type": "package_granted",
+        "reference": "cccccccccccccccccccccccccccccccc",
+        "template": "",
+        "payload": {
+          "package_id": "dddddddddddddddddddddddddddddddd",
+          "grant_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "created_at": "2026-12-03T00:00:00Z",
+        "read_at": null
+      }
+    }
+  },
+  {
+    "schema": "UnreadEnvelope",
+    "body": {
+      "success": true,
+      "code": "REALTIME_REQUEST_COMPLETED",
+      "data": {
+        "unread_count": 1
+      },
+      "request_id": "realtime-test"
+    }
+  },
+  {
+    "schema": "AckEnvelope",
+    "body": {
+      "success": true,
+      "code": "REALTIME_REQUEST_COMPLETED",
+      "data": {
+        "acknowledged": true
+      },
+      "request_id": "realtime-test"
+    }
+  },
+  {
+    "schema": "PresenceEnvelope",
+    "body": {
+      "success": true,
+      "code": "REALTIME_REQUEST_COMPLETED",
+      "data": {
+        "online": true,
+        "connections": 2
+      },
+      "request_id": "realtime-test"
+    }
+  }
+]

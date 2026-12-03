@@ -296,3 +296,11 @@ ROOM_COMMENTS_VERIFICATION.md. Migrations17–18 only; no changes to1–16. Exis
 room/admin/Moderator presets, microphone mute, Wallet and continuity rules remain.
 No commit/push/deploy or infrastructure/UI/socket expansion. Independent review
 pending; unresolved prior availability/provider gates remain visible.
+
+2026-12-03 owner continuation: first-frame WSS authentication approved for the
+existing WEBSOCKET_NOTIFICATIONS_PLAN.md. Personal gateway/inbox/presence and
+existing event/FCM integration implemented in this focused batch, ADR0021 and
+WEBSOCKET_NOTIFICATIONS_VERIFICATION.md. NTF-003/PRS-001 remain implemented pending
+independent review/external acceptance. Redis fanout optimization is optional and
+not implemented; durable PostgreSQL polling supplies replay/cross-instance correctness.
+No commit/push/deployment/infrastructure change authorized for this batch.

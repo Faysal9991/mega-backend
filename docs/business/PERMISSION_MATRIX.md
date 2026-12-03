@@ -146,3 +146,9 @@ delete creates an audited tombstone without kicks/bans. Microphone mute never
 suppresses text. Active nonhidden members with current entry authority may submit
 and read recent same-session history; muted members may read. No caller style
 or arbitrary LiveKit data proves package or comment authority.
+
+Personal realtime (ADR0021): current authenticated account alone can read its
+notifications/unread count/presence and ACK its notification IDs. No new staff or
+package capability; no subscription to another account and no business mutation
+on WSS. Account/device/session restrictions are authoritative throughout lifetime.
+Existing room moderation, protected-owner, package and financial powers unchanged.

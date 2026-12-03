@@ -3,7 +3,7 @@
   "info": {
     "title": "Biho gifting, media and notification delivery",
     "version": "0.1.0",
-    "description": "Owner-authorized batch at c749cec; independent Wallet/LiveKit reviews pending. int64 diamonds/quantities are exact JSON integer tokens. All timestamps UTC RFC3339. Missing providers fail closed; delivery is at least once, event IDs must be deduplicated. Display-order/ID catalog cursor follows current catalog ordering; edits between pages may change results. Other lists use ascending immutable IDs. Nullable optional description/asset/animation references clear those values; upload target omitted/null means authenticated actor. Originals private; provider/CDN configuration requires separate verification. Preferences explicitly opt in, default false. Real Garage, FCM and LiveKit data E2E NOT TESTED."
+    "description": "Owner-authorized batch at c749cec; independent Wallet/LiveKit reviews pending. int64 diamonds/quantities are exact JSON integer tokens. All timestamps UTC RFC3339. Missing providers fail closed; delivery is at least once, event IDs must be deduplicated. Display-order/ID catalog cursor follows current catalog ordering; edits between pages may change results. Other lists use ascending immutable IDs, except notifications which use server commit order per recipient and recipient-scoped ID cursors; evicted/expired cursors return conflict and require a fresh snapshot. Nullable optional description/asset/animation references clear those values; upload target omitted/null means authenticated actor. Originals private; provider/CDN configuration requires separate verification. Preferences explicitly opt in, default false. Real Garage, FCM and LiveKit data E2E NOT TESTED."
   },
   "servers": [
     {
@@ -2985,7 +2985,7 @@
             }
           },
           "409": {
-            "description": "Version/state/idempotency conflict",
+            "description": "Cursor belongs to another recipient or has expired/been evicted; restart snapshot without cursor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4692,7 +4692,14 @@
               "agency_decision",
               "account_event",
               "room_invitation",
-              "admin_announcement"
+              "admin_announcement",
+              "package_granted",
+              "package_extended",
+              "package_revoked",
+              "package_updated",
+              "withdrawal_approved",
+              "withdrawal_rejected",
+              "withdrawal_cancelled"
             ]
           },
           "reference": {
@@ -4716,6 +4723,22 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1
+          },
+          "payload": {
+            "type": "object",
+            "maxProperties": 4,
+            "description": "Server-owned minimal references/status only; UTF-8 encoded JSON at most 2048 bytes."
+          },
+          "read_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -4723,7 +4746,10 @@
           "type",
           "reference",
           "template",
-          "created_at"
+          "created_at",
+          "version",
+          "payload",
+          "read_at"
         ]
       },
       "Delivery": {
@@ -4738,7 +4764,8 @@
             "enum": [
               "gift",
               "push",
-              "media_gc"
+              "media_gc",
+              "notification_fanout"
             ]
           },
           "aggregate_id": {

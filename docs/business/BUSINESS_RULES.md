@@ -95,3 +95,11 @@ grant's segments after expiry or now, preserve prior evidence, and require a
 predecessor operation. Revoking a root affects only its own segments. No diamond,
 ledger, profit, price/rate/rounding or settlement policy is introduced. Duration,
 scheduling/resource bounds and mobile requirements are explicit in ADR0018.
+
+Personal notification rules (2026-12-03, ADR0021): inbox read ACK is idempotent and
+recipient-only; delivery is at least once and clients deduplicate notification IDs.
+Retain newest1000 per recipient/30 days; expired/foreign/evicted reconnect cursors
+require fresh snapshot. Online presence exposes only the authenticated user's own
+aggregated valid leases, never other users. New package/withdrawal pushes reuse
+account_event opt-in and generic content; withdrawal notifications never indicate
+payout/settlement. Comment/gift room transport remains LiveKit.

@@ -114,3 +114,10 @@ profiles.openapi.json defines the bounded profile, own-permission, admin user/re
 ## Financial batch
 
 `wallet.openapi.json` covers the single wallet, transfers, gated financial gifting, review-only withdrawal reservations and separately authorized economic administration. `validate_wallet.py` executes shared fixtures, strict actor/price/role/state injection negatives, int64 JSON-token/UTF-8 bounds and non-settling workflow contracts. It reuses the common safe error registry, including configuration-required/funds/activity/eligibility errors. No response denotes real fiat payout or verified LiveKit activity. Step 9 shared newline/control/identifier parity cases run in `validate_profiles.py` and Go fixtures; portable absolute-end assertions preserve LF/tab in bio while rejecting trailing LF in restricted strings.
+
+Personal realtime: `realtime.openapi.json` and `fixtures/realtime.json` describe
+first-frame WSS auth, bounded notification/ACK/control frames and own unread/ACK/
+presence resources. `validate_realtime.py` validates these and shared delivery
+notification schemas. Existing GET notifications now uses recipient commit order;
+expired/foreign/evicted cursors return409 instead of restarting silently. See ADR0021
+for proxy/native/lifetime/polling/retention and at-least-once semantics.
