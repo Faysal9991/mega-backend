@@ -69,3 +69,11 @@ restricted actor proof), NOT_FOUND (missing target), RATE_LIMITED (120/min, retr
 and SERVICE_UNAVAILABLE (unavailable authority). Success codes:
 SOCIAL_RELATIONSHIP_FETCHED/UPDATED, SOCIAL_PRIVACY_FETCHED, SOCIAL_COUNTS_FETCHED,
 SOCIAL_LIST_FETCHED. No internal SQL/actor proof leaks.
+
+Messenger reuses existing errors; MESSENGER_REQUEST_COMPLETED is the only new
+success code. VALIDATION_FAILED: bounds/self/marker/emoji; UNAUTHENTICATED: invalid
+current actor proof; FORBIDDEN: current friendship/block/restriction or ownership/
+attachment denial; NOT_FOUND: missing/nonparticipant/self-hidden resource; CONFLICT:
+key mismatch/stale edit/deleted state; RATE_LIMITED: actor/send/backlog/admission
+(Retry-After60s); SERVICE_UNAVAILABLE: unavailable authority/private storage. No
+message body, object key, SQL or secret is echoed in errors/logs/push previews.

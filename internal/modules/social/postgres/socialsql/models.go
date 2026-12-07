@@ -490,6 +490,110 @@ type AppLiveRoomComment struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type AppMessengerCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	Result      []byte
+}
+
+type AppMessengerConversation struct {
+	ID        string
+	LowID     string
+	HighID    string
+	NextSeq   int64
+	Revision  int64
+	Activity  int64
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppMessengerDevice struct {
+	ConversationID string
+	AccountID      string
+	InstallationID string
+	DeliveredSeq   int64
+	SeenSeq        int64
+}
+
+type AppMessengerEdit struct {
+	MessageID string
+	Revision  int64
+	Body      string
+	EditedAt  pgtype.Timestamptz
+}
+
+type AppMessengerEvent struct {
+	ID             string
+	ConversationID string
+	Revision       int64
+	EventType      string
+	MessageID      pgtype.Text
+	ActorID        string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type AppMessengerHidden struct {
+	ConversationID string
+	MessageID      string
+	AccountID      string
+}
+
+type AppMessengerMember struct {
+	ConversationID string
+	AccountID      string
+	Activity       int64
+	Unread         int64
+	DeliveredSeq   int64
+	SeenSeq        int64
+	DeliveredAt    pgtype.Timestamptz
+	SeenAt         pgtype.Timestamptz
+}
+
+type AppMessengerMessage struct {
+	ID             string
+	ConversationID string
+	Seq            int64
+	SenderID       string
+	Body           string
+	AssetID        pgtype.Text
+	ReplyID        pgtype.Text
+	Revision       int64
+	Deleted        bool
+	CreatedAt      pgtype.Timestamptz
+	EditedAt       pgtype.Timestamptz
+	DeletedAt      pgtype.Timestamptz
+	DeliveredAt    pgtype.Timestamptz
+	SeenAt         pgtype.Timestamptz
+}
+
+type AppMessengerPending struct {
+	ConversationID string
+	Recipient      string
+	Seq            int64
+}
+
+type AppMessengerReaction struct {
+	ConversationID string
+	MessageID      string
+	ActorID        string
+	Emoji          string
+}
+
+type AppMessengerReport struct {
+	ID             string
+	ConversationID string
+	MessageID      pgtype.Text
+	ActorID        string
+	Reason         string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type AppMessengerTyping struct {
+	ConversationID string
+	ActorID        string
+	ExpiresAt      pgtype.Timestamptz
+}
+
 type AppNotification struct {
 	ID        string
 	AccountID string
@@ -622,6 +726,11 @@ type AppPackageVisualVersion struct {
 	ActorID     string
 	Reason      string
 	CreatedAt   pgtype.Timestamptz
+}
+
+type AppPersonalLastSeen struct {
+	AccountID  string
+	LastSeenAt pgtype.Timestamptz
 }
 
 type AppProfile struct {

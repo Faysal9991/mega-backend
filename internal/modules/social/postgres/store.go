@@ -41,7 +41,7 @@ func safe(e error) error {
 	}
 	return access.Safe(e)
 }
-func (s *Store) within(ctx context.Context, c access.Credentials, target string, fn func(context.Context, *socialsql.Queries, string) error) error {
+func (s *Store) authorized(ctx context.Context, c access.Credentials, target string, targetActive bool, fn func(context.Context, pgx.Tx, string) error) error {
 	if len(c.Access) != 43 || !identity.ValidInstallation(c.Installation) {
 		return social.Fail(apperror.Unauthenticated)
 	}
@@ -84,7 +84,7 @@ func (s *Store) within(ctx context.Context, c access.Credentials, target string,
 		if e != nil {
 			return safe(e)
 		}
-		if a.Status != "active" {
+		if a.Status != "active" && (id == p.Account.ID || targetActive) {
 			return social.Fail(apperror.Forbidden)
 		}
 	}
@@ -108,7 +108,7 @@ func (s *Store) within(ctx context.Context, c access.Credentials, target string,
 			return safe(e)
 		}
 	}
-	if e = fn(ctx, q, p.Account.ID); e != nil {
+	if e = fn(ctx, tx, p.Account.ID); e != nil {
 		return safe(e)
 	}
 	return safe(tx.Commit(ctx))
@@ -399,4 +399,20 @@ func (s *Store) Ready(ctx context.Context) error {
 		return social.Fail(apperror.ServiceUnavailable)
 	}
 	return nil
+}
+
+// within retains Social ownership of its existing sqlc adapter. Authorized lets
+// Messenger compose business writes in the same current-security/account locks.
+func (s *Store) within(ctx context.Context, c access.Credentials, target string, fn func(context.Context, *socialsql.Queries, string) error) error {
+	return s.Authorized(ctx, c, target, func(ctx context.Context, tx pgx.Tx, actor string) error { return fn(ctx, socialsql.New(tx), actor) })
+}
+
+func (s *Store) Authorized(ctx context.Context, c access.Credentials, target string, fn func(context.Context, pgx.Tx, string) error) error {
+	return s.authorized(ctx, c, target, true, fn)
+}
+
+// AuthorizedSafety permits only a restricted peer, never a restricted actor.
+// Messenger uses this for participant reports and private self-hides, not contact.
+func (s *Store) AuthorizedSafety(ctx context.Context, c access.Credentials, target string, fn func(context.Context, pgx.Tx, string) error) error {
+	return s.authorized(ctx, c, target, false, fn)
 }

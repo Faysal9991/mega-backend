@@ -318,3 +318,12 @@ friends/privacy and NTF-004 friend notifications. ADR0023 / SOCIAL_PLAN.md;
 SOCIAL_VERIFICATION.md records actual evidence and remaining gates. No independent
 review, new batch commit/push/deploy, infrastructure or out-of-scope business work.
 Historical403/503/fixture timeouts remain UNRESOLVED and uninvestigated.
+
+2026-12-07 Messenger Phase1: owner authorized Social-only local checkpoint5b77997
+and one focused Messenger extension. MSG-001/MSG-003 implemented per ADR0024 and
+MESSENGER_PLAN.md; MSG-002 voice BLOCKED on absent secure audio validation pipeline.
+Evidence/gates: MESSENGER_VERIFICATION.md. Current Identity/Social gates, Media,
+Packages and personal gateway/inbox/outbox/FCM reused; no new dependency/worker.
+Calls and charging deferred, extension points in MESSENGER_CALL_EXTENSION_POINTS.md.
+No new batch commit/push/deploy/infrastructure; independent review pending.
+Historical403/503/fixture timeouts remain UNRESOLVED, uninvestigated.

@@ -1,0 +1,39 @@
+[
+  {
+    "schema": "ResultResponse",
+    "body": {
+      "success": true,
+      "code": "MESSENGER_REQUEST_COMPLETED",
+      "data": {
+        "conversation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "message_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "event_id": "cccccccccccccccccccccccccccccccc",
+        "report_id": "",
+        "sequence": 1,
+        "revision": 1,
+        "sent_at": "2026-12-07T00:00:00Z"
+      },
+      "request_id": "messenger-fixture"
+    }
+  },
+  {
+    "schema": "TypingFrame",
+    "body": {
+      "type": "messenger_typing",
+      "version": 1,
+      "items": []
+    }
+  },
+  {
+    "schema": "PresenceResponse",
+    "body": {
+      "success": true,
+      "code": "MESSENGER_REQUEST_COMPLETED",
+      "data": {
+        "online": false,
+        "last_seen_at": null
+      },
+      "request_id": "messenger-fixture"
+    }
+  }
+]

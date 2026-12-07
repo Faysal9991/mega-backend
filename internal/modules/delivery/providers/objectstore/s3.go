@@ -80,3 +80,12 @@ func (s *S3) Delete(ctx context.Context, key string) error {
 	_, e := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key)})
 	return e
 }
+
+// PutPrivate uses the existing S3 client/bucket, with no public/cacheable response.
+func (s *S3) PutPrivate(ctx context.Context, key string, b []byte, mime string) error {
+	if len(b) > 8<<20 {
+		return errors.New("object exceeds bound")
+	}
+	_, e := s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key), Body: bytes.NewReader(b), ContentType: aws.String(mime), CacheControl: aws.String("private,no-store"), ACL: types.ObjectCannedACLPrivate})
+	return e
+}

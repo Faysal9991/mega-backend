@@ -3,6 +3,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"github.com/Faysal9991/mega-backend/internal/modules/access"
 	"github.com/Faysal9991/mega-backend/internal/modules/identity"
@@ -19,6 +20,7 @@ import (
 type Store struct {
 	pool     *pgxpool.Pool
 	identity *identitypg.Repository
+	typing   func(context.Context, pgx.Tx, string) ([]json.RawMessage, error)
 }
 
 func New(pool *pgxpool.Pool) (*Store, error) {
@@ -26,13 +28,13 @@ func New(pool *pgxpool.Pool) (*Store, error) {
 	if e != nil {
 		return nil, e
 	}
-	return &Store{pool, r}, nil
+	return &Store{pool: pool, identity: r}, nil
 }
 func fail(c apperror.Code) error { return apperror.New(c, nil) }
 
 // Lock order matches Identity: installation, account, session. No socket I/O or
 // process-local authorization state is used inside a transaction.
-func (s *Store) within(ctx context.Context, c access.Credentials, fn func(context.Context, *realtimesql.Queries, identity.Principal, pgtype.Timestamptz) error) error {
+func (s *Store) within(ctx context.Context, c access.Credentials, fn func(context.Context, *realtimesql.Queries, identity.Principal, pgtype.Timestamptz, pgx.Tx) error) error {
 	if len(c.Access) != 43 || !identity.ValidInstallation(c.Installation) {
 		return fail(apperror.Unauthenticated)
 	}
@@ -79,13 +81,13 @@ func (s *Store) within(ctx context.Context, c access.Credentials, fn func(contex
 		}
 		return access.Safe(e)
 	}
-	if e = fn(ctx, q, p, expiry); e != nil {
+	if e = fn(ctx, q, p, expiry, tx); e != nil {
 		return access.Safe(e)
 	}
 	return access.Safe(tx.Commit(ctx))
 }
 func (s *Store) Open(ctx context.Context, c access.Credentials, id, instance string, users, installations int) error {
-	return s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, expiry pgtype.Timestamptz) error {
+	return s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, expiry pgtype.Timestamptz, tx pgx.Tx) error {
 		if e := q.LockConnections(ctx, p.Account.ID); e != nil {
 			return e
 		}
@@ -107,7 +109,7 @@ func (s *Store) Poll(ctx context.Context, c access.Credentials, connection, curs
 	if limit < 1 || limit > 50 || cursor != "" && !access.ValidID(cursor) {
 		return out, fail(apperror.ValidationFailed)
 	}
-	err = s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, expiry pgtype.Timestamptz) error {
+	err = s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, expiry pgtype.Timestamptz, tx pgx.Tx) error {
 		if connection != "" {
 			n, e := q.TouchConnection(ctx, realtimesql.TouchConnectionParams{ID: connection, AccountID: p.Account.ID, AccessHash: identity.Digest(c.Access), Expiry: expiry})
 			if e != nil {
@@ -146,6 +148,12 @@ func (s *Store) Poll(ctx context.Context, c access.Credentials, connection, curs
 			out.Cursor = v.ID
 		}
 		out.Unread, e = q.Unread(ctx, p.Account.ID)
+		if e != nil {
+			return e
+		}
+		if s.typing != nil && connection != "" {
+			out.Typing, e = s.typing(ctx, tx, p.Account.ID)
+		}
 		return e
 	})
 	return
@@ -154,7 +162,7 @@ func (s *Store) Ack(ctx context.Context, c access.Credentials, id string) error 
 	if !access.ValidID(id) {
 		return fail(apperror.ValidationFailed)
 	}
-	return s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, _ pgtype.Timestamptz) error {
+	return s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, _ pgtype.Timestamptz, tx pgx.Tx) error {
 		n, e := q.Acknowledge(ctx, realtimesql.AcknowledgeParams{ID: id, AccountID: p.Account.ID})
 		if e == nil && n != 1 {
 			return fail(apperror.NotFound)
@@ -163,11 +171,17 @@ func (s *Store) Ack(ctx context.Context, c access.Credentials, id string) error 
 	})
 }
 func (s *Store) Presence(ctx context.Context, c access.Credentials) (out realtime.Presence, err error) {
-	err = s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, _ pgtype.Timestamptz) error {
+	err = s.within(ctx, c, func(ctx context.Context, q *realtimesql.Queries, p identity.Principal, _ pgtype.Timestamptz, tx pgx.Tx) error {
 		var e error
 		out.Connections, e = q.OwnPresence(ctx, p.Account.ID)
 		out.Online = out.Connections > 0
 		return e
 	})
 	return
+}
+
+// WithTyping is configured once at startup, before the store is shared.
+func (s *Store) WithTyping(reader func(context.Context, pgx.Tx, string) ([]json.RawMessage, error)) *Store {
+	s.typing = reader
+	return s
 }

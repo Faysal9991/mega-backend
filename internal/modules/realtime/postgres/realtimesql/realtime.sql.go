@@ -12,7 +12,7 @@ import (
 )
 
 const acknowledge = `-- name: Acknowledge :execrows
-UPDATE app.notifications SET read_at=coalesce(read_at,clock_timestamp()) WHERE id=$1 AND account_id=$2 AND expires_at>clock_timestamp()
+UPDATE app.notifications SET read_at=coalesce(read_at,clock_timestamp()) WHERE id=$1 AND account_id=$2 AND expires_at>clock_timestamp() AND (kind<>'messenger_event' OR app.messenger_visible(account_id,payload->>'conversation_id'))
 `
 
 type AcknowledgeParams struct {
@@ -59,7 +59,7 @@ func (q *Queries) ConnectionCount(ctx context.Context, arg ConnectionCountParams
 }
 
 const cursor = `-- name: Cursor :one
-SELECT sequence FROM app.notifications WHERE id=$1 AND account_id=$2 AND expires_at>clock_timestamp()
+SELECT sequence FROM app.notifications WHERE id=$1 AND account_id=$2 AND expires_at>clock_timestamp() AND (kind<>'messenger_event' OR app.messenger_visible(account_id,payload->>'conversation_id'))
 `
 
 type CursorParams struct {
@@ -75,7 +75,7 @@ func (q *Queries) Cursor(ctx context.Context, arg CursorParams) (int64, error) {
 }
 
 const inbox = `-- name: Inbox :many
-SELECT n.id,n.sequence,n.version,n.kind,n.reference,n.payload,n.created_at,n.read_at,coalesce(a.template,'')::text AS template FROM app.notifications n LEFT JOIN app.delivery_announcements a ON a.id=n.reference WHERE n.account_id=$1 AND n.sequence>$3::bigint AND n.expires_at>clock_timestamp() ORDER BY n.sequence LIMIT $2
+SELECT n.id,n.sequence,n.version,n.kind,n.reference,n.payload,n.created_at,n.read_at,coalesce(a.template,'')::text AS template FROM app.notifications n LEFT JOIN app.delivery_announcements a ON a.id=n.reference WHERE n.account_id=$1 AND n.sequence>$3::bigint AND n.expires_at>clock_timestamp() AND (n.kind<>'messenger_event' OR app.messenger_visible(n.account_id,n.payload->>'conversation_id')) ORDER BY n.sequence LIMIT $2
 `
 
 type InboxParams struct {
@@ -215,7 +215,7 @@ func (q *Queries) TouchConnection(ctx context.Context, arg TouchConnectionParams
 }
 
 const unread = `-- name: Unread :one
-SELECT count(*) FROM app.notifications WHERE account_id=$1 AND read_at IS NULL AND expires_at>clock_timestamp()
+SELECT count(*) FROM app.notifications WHERE account_id=$1 AND read_at IS NULL AND expires_at>clock_timestamp() AND (kind<>'messenger_event' OR app.messenger_visible(account_id,payload->>'conversation_id'))
 `
 
 func (q *Queries) Unread(ctx context.Context, accountID string) (int64, error) {

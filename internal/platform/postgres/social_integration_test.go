@@ -33,7 +33,7 @@ func TestIntegrationSocialSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 21 {
+	if v, e := m.Version(ctx); e != nil || v != 22 {
 		t.Fatal("latest social schema", e)
 	}
 	var safe bool

@@ -132,3 +132,13 @@ indexed by actor/time/id, actor/key idempotency receipts, own privacy and O(1)
 transactional follow counters. Identity foreign keys remove deleted accounts' edges;
 financial tables and migrations1–20 unchanged. No expensive aggregate in list/count
 endpoints. Retained-state rollback refuses; no historical import or legacy adapter.
+
+Messenger migration22 (ADR0024): canonical conversation pair; indexed per-account
+activity list; conversation/sequence and revision keysets; counter-backed unread
+pending rows capped by policy, cumulative/device markers with first receipt times;
+message reply FK constrained to same conversation, per-actor reactions, per-user
+hidden rows, edit metadata/body redaction, immutable reference events/commands/
+report records. Private Media references retained by existing GC. UNLOGGED typing
+has TTL index/bounded cleanup; last-seen stores only aggregate heartbeat time.
+Reports/retained conversations use restrictive identity FKs, no implicit erasure.
+No financial schema changes. Unused22 down supported; retained state refuses down.

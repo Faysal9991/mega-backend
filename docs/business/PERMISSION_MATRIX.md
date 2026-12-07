@@ -168,3 +168,12 @@ social consent and authorized presence; only mutual friends with target consent
 see online IDs. Live seat invitation checks blocks, without room kicks/global bans.
 Existing account-wide restriction uses Identity restricted; no new banned/deleted
 status is invented. Missing/hard-deleted accounts cannot authenticate or interact.
+
+Messenger (ADR0024): current active participant plus current active mutual friend
+and no either-direction block for send/read/event/receipt/reaction/edit/typing/
+presence/private attachment. Sender alone edits/deletes for everyone at current
+revision. Self-hide/report require current active participant; restricted peer may
+still be reported without interaction. No staff/package/private-read bypass.
+Online/last-seen additionally require target presence=friends. Private Media has
+no public URL; only an authorized visible message can proxy image bytes. LiveKit
+room rights, Social follow/block, staff financial powers and Wallet do not change.

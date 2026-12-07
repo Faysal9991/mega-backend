@@ -20,10 +20,11 @@ type Event struct {
 	ReadAt    *time.Time      `json:"read_at"`
 }
 type Page struct {
-	Events []Event `json:"notifications"`
-	Unread int64   `json:"unread_count"`
-	More   bool    `json:"has_more"`
-	Cursor string  `json:"next_cursor"`
+	Events []Event           `json:"notifications"`
+	Typing []json.RawMessage `json:"-"`
+	Unread int64             `json:"unread_count"`
+	More   bool              `json:"has_more"`
+	Cursor string            `json:"next_cursor"`
 }
 type Presence struct {
 	Online      bool  `json:"online"`

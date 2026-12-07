@@ -1,0 +1,8 @@
+# Private Messenger Phase1
+Baseline5b77997: one authorized Social-only local checkpoint; clean after commit.
+1. Reuse Social's current Identity authorization and sorted account gates; friends-only reads/sends, membership on every resource, blocks win. Safety report/self-hide remain available to own participants without contacting peer.
+2. Migration22: unique pair conversations, member counters/markers, ordered messages/events, edits, per-user hides, reactions, reports, bounded UNLOGGED typing and private heartbeat last-seen. Existing inbox/outbox transports reference-only events; no message bodies in push/logs.
+3. Reuse Media image validation with messenger_image private purpose/private keys/no public URLs and authorized REST binary proxy. Audio validation absent: voice BLOCKED. Existing effective Package projection, live expiry/revocation/deny.
+4. Strict REST/OpenAPI, optional gateway ephemeral snapshot extension, focused unit/API and isolated two-pool/WSS tests; one final verification pass. No new Messenger commit/push/deploy; independent review pending. Historical403/503/timeouts UNRESOLVED, not investigated.
+Limits configurable in Go composition: UTF8 text4KiB, pages50/100, images2MiB existing pipeline, unread backlog1000, sends30/min, typing TTL6s, bounded1000 newly acknowledged messages. Default edits/deletes restricted to author with optimistic revision; immutable edit history retained privately, no hidden/admin content reader. No E2EE claim.
+Next-phase calls: immutable call session, signaling state machine, provider interface and Wallet-owned reserve/capture/release; no implementation until currency/payer/rounding/evidence/settlement approval.

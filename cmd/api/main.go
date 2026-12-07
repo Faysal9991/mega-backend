@@ -26,6 +26,9 @@ import (
 	livehttp "github.com/Faysal9991/mega-backend/internal/modules/live/httpapi"
 	livepg "github.com/Faysal9991/mega-backend/internal/modules/live/postgres"
 	liveprovider "github.com/Faysal9991/mega-backend/internal/modules/live/provider"
+	"github.com/Faysal9991/mega-backend/internal/modules/messenger"
+	messengerhttp "github.com/Faysal9991/mega-backend/internal/modules/messenger/httpapi"
+	messengerpg "github.com/Faysal9991/mega-backend/internal/modules/messenger/postgres"
 	packagehttp "github.com/Faysal9991/mega-backend/internal/modules/packages/httpapi"
 	packagepg "github.com/Faysal9991/mega-backend/internal/modules/packages/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/realtime"
@@ -141,6 +144,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			return databaseRuntime{}, err
 		}
 
+		messengerStore, err := messengerpg.New(pool, 8*time.Second, messenger.DefaultLimits())
+		if err != nil {
+			pool.Close()
+			return databaseRuntime{}, err
+		}
 		if err := checkIdentitySchema(ctx, cfg.ConnectTimeout, func(check context.Context) error {
 			if err := repository.Ready(check); err != nil {
 				return err
@@ -155,6 +163,9 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			if err := socialStore.Ready(check); err != nil {
+				return err
+			}
+			if err := messengerStore.Ready(check); err != nil {
 				return err
 			}
 			return packageRepo.Ready(check)
@@ -220,11 +231,17 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			sh.Mount(router)
+			mh, err := messengerhttp.New(messengerStore, deliveryRepo, logger)
+			if err != nil {
+				return err
+			}
+			mh.Mount(router)
 			if wsConfig.Enabled {
 				store, e := realtimepg.New(pool)
 				if e != nil {
 					return e
 				}
+				store.WithTyping(messengerStore.TypingSnapshot)
 				gateway, e = realtime.New(store, wsConfig, logger)
 				if e != nil {
 					return e

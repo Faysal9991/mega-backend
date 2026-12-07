@@ -118,3 +118,13 @@ and independent. Requests and presence default nobody, opt-in everyone/friends
 respectively. Block cancels requests/removes friendship and both follows, suppresses
 authored personal notices, never changes Live participation or financial powers.
 Unblock restores nothing. Own-user graph/counts only; see social.openapi.json.
+
+Private Messenger (owner2026-12-07, ADR0024): one conversation/pair; current active
+mutual friends, no blocks for ordinary access. Follow confers no message rights.
+Unblock never restores friendship. Explicit incoming delivery/seen ACKs with first
+server timestamps and monotonic aggregate/device markers, no transport-as-seen.
+Actor/key-bound retries, sender-only edit/delete-everyone CAS, private self-hide,
+current visible same-conversation reply references and reviewed emoji reactions.
+Delete-everyone purges old edit bodies and produces authorized tombstones. Reports
+and private self-hide remain participant-only during blocks/peer restriction.
+Private READY sender-owned images only, no unchecked voice; no E2EE/paid calls.

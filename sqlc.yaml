@@ -99,3 +99,12 @@ sql:
         out: internal/modules/social/postgres/socialsql
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries/messenger
+    gen:
+      go:
+        package: messengersql
+        out: internal/modules/messenger/postgres/messengersql
+        sql_package: pgx/v5
+        emit_empty_slices: true

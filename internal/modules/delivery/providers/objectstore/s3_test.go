@@ -80,3 +80,20 @@ func TestS3Cancellation(t *testing.T) {
 		t.Fatal("timeout ignored")
 	}
 }
+
+func TestPersonalImagePrivateCacheAndACL(t *testing.T) {
+	called := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		if r.Header.Get("Cache-Control") != "private,no-store" || r.Header.Get("X-Amz-Acl") != "private" || r.Header.Get("Content-Type") != "image/png" {
+			t.Error("private upload policy")
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	s := NewS3(srv.URL, "test", "private-assets", "synthetic-key", "synthetic-secret", true)
+	defer s.Close()
+	if e := s.PutPrivate(context.Background(), "test/private/messenger/approved/id/image.png", []byte("synthetic"), "image/png"); e != nil || !called {
+		t.Fatal("private object write", e)
+	}
+}

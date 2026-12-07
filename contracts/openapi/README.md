@@ -132,3 +132,5 @@ through existing validators/storage. See ADR0022 for key injection/retention and
 migration20 rollback gates; real payout APIs remain excluded.
 
 Social: `social.openapi.json`, `fixtures/social.json`, `validate_social.py`; ADR0023.
+
+Messenger Phase1: `messenger.openapi.json`, `fixtures/messenger.json`, `validate_messenger.py`; existing notification and typing frame extensions; ADR0024.

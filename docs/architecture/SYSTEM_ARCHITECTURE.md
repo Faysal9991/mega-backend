@@ -146,3 +146,11 @@ requirement, process-local relationship state, financial writer or Live-room ban
 is added. Existing Live seat invitations check the shared block projection while
 holding current actor/target authorization locks. See social.openapi.json and
 SOCIAL_VERIFICATION.md for scope and actual acceptance evidence.
+
+Messenger Phase1 composes Social-owned Identity/pair authorization, Media private
+image processing/authorized proxy, Package effective projections and the existing
+personal Realtime/Delivery inbox/outbox/gateway/FCM. Only a bounded optional typing
+snapshot callback extends the existing gateway. Durable messages/receipts/events
+live in PostgreSQL, not socket memory; ephemeral typing uses expiring UNLOGGED rows.
+No new queue, subscriber framework, Redis dependency, financial writer or staff
+private-content access. ADR0024 and MESSENGER_VERIFICATION.md define exact gates.

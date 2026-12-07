@@ -311,6 +311,9 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
 			}
 			cursor = event.ID
 		}
+		if p.Typing != nil && !g.write(conn, map[string]any{"type": "messenger_typing", "version": 1, "items": p.Typing}) {
+			return false
+		}
 		return g.write(conn, map[string]any{"type": "state", "version": 1, "unread_count": p.Unread, "has_more": p.More})
 	}
 	if !send() {

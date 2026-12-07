@@ -3775,7 +3775,8 @@
               "package_badge",
               "entrance_effect",
               "vehicle_effect",
-              "withdrawal_method_logo"
+              "withdrawal_method_logo",
+              "messenger_image"
             ]
           },
           "target_id": {
@@ -3958,7 +3959,7 @@
             }
           }
         ],
-        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target."
+        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target. messenger_image is own-only without media.manage, PNG/JPEG validation to private PNG READY main/thumbnail, no public URLs; private message authorization required for download. No audio format accepted."
       },
       "AttachRequest": {
         "type": "object",
@@ -4235,7 +4236,8 @@
               "package_badge",
               "entrance_effect",
               "vehicle_effect",
-              "withdrawal_method_logo"
+              "withdrawal_method_logo",
+              "messenger_image"
             ]
           },
           "state": {
@@ -4724,7 +4726,8 @@
               "withdrawal_rejected",
               "withdrawal_cancelled",
               "friend_request_received",
-              "friend_request_accepted"
+              "friend_request_accepted",
+              "messenger_event"
             ]
           },
           "reference": {

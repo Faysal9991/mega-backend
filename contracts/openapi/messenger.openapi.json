@@ -1,0 +1,2149 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biho private Messenger Phase1",
+    "version": "1.0.0",
+    "description": "No E2EE claim. Server-side private content, TLS and current participant authorization. Default friends-only; no implicit friend creation, following does not grant access. Existing Social shared budget120 actor attempts/minute plus Messenger sends30/min; defaults programmatically bounded in messenger.Limits, DB8s runtime/30s isolated fixtures. Strict snake_case JSON20KiB max, text4096 UTF8 bytes, no unknown/duplicate/null fields. Realtime uses existing version1 notification frames of type messenger_event with minimal IDs/type only; no message/push previews by default. Inbox retained1000/30days, use durable events API or snapshot after cursor reset. Generic account_event offline push only for new messages to other recipient, existing account_event opt-in/suppression/retries; receipt/edit/react/self-hide events never push. At-least-once delivery, deduplicate IDs. Current authorization filters inbox cursor/ACK/unread/push as well as reads and writes. Already-authorized bytes cannot be retracted. TypingFrame extends gateway outbound snapshots; inbound controls remain ACK/ping/close, mutations over REST. Retention/erasure beyond tombstones needs separate approved lifecycle; account deletion with retained conversations requires reviewed recovery. Calls/paid billing deferred."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/messenger/conversations": {
+      "post": {
+        "operationId": "messenger_open",
+        "description": "Unique canonical pair, active mutual friends only. Actor from current session; self422, no staff/package bypass. Repeated open preserves state. Conversation retained across block/friendship removal but all ordinary access denied until renewed mutual friendship.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Open"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "messenger_conversations",
+        "description": "Own visible friend conversations only. Current private preview excludes self-hidden messages and redacts tombstones. O(1) maintained unread count; excludes self-hidden/deleted/seen incoming messages. Notification inbox ACK is separate from conversation seen state.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Conversations descending activity:conversation_id. Messages descending sequence (older page). Events ascending revision. Empty/missing initial; terminal next_cursor=null. Sequences/revisions positive int64; event revisions may have gaps from other participant self-hides. Conversation activity moves under concurrent writes; refresh first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/commands": {
+      "post": {
+        "operationId": "messenger_command",
+        "description": "Bound actor/key fingerprint includes conversation/action/payload; retries return original committed reference result, current authority first. Send timestamp is committed server creation time. No body in receipt cache. Only sender edits/deletes for everyone, with current revision. CAS conflict409. Delete-everyone clears body/attachment/reply and old edit bodies; retains tombstone and metadata. Private self-hide syncs only own devices; peer event API hides those events. Replies reference same-conversation visible nondeleted message without copying quoted private content. One reaction per actor, reviewed bounded emoji set; empty removes. delivered/seen acknowledge incoming visible messages <=through_seq, max existing sequence; seen implies delivered, timestamps first-write retained, global markers monotonic across own installations, no device IDs exposed. Mere socket write/inbox ACK never means message seen/delivered. Backlog max1000, send30/min;429 asks recipient to advance read marker or sender to retry later. Reports participant-only reason enum, no hidden/admin reader. Reports/private hides allowed while blocked or peer restricted; actor must remain active. No binary in WS. Voice unsupported/BLOCKED.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/messages": {
+      "get": {
+        "operationId": "messenger_history",
+        "description": "Participant plus current active mutual-friend/block authorization on every read. Descending keyset; empty[]. Pages may return fewer than limit under the central response byte budget, including worst-case JSON escaping. Safe message DTO; reply_id only, quoted body must resolve current authorization. Live per-author existing effective visuals (bubble_color/chat_bubble_frame/profile_frame/badge), current expiry/revocation/denies; PNG/GIF/approved limited SVGA references, never client VIP styles. Two batched author projections per page, no per-message remote calls.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Conversations descending activity:conversation_id. Messages descending sequence (older page). Events ascending revision. Empty/missing initial; terminal next_cursor=null. Sequences/revisions positive int64; event revisions may have gaps from other participant self-hides. Conversation activity moves under concurrent writes; refresh first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/events": {
+      "get": {
+        "operationId": "messenger_events",
+        "description": "Durable ordered reference-only recovery beyond the bounded notification inbox. Current friendship/block authorization. Deduplicate event_id; revision ordering per conversation, gaps allowed. Fetch current message snapshot after hints; no historical content replay.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Conversations descending activity:conversation_id. Messages descending sequence (older page). Events ascending revision. Empty/missing initial; terminal next_cursor=null. Sequences/revisions positive int64; event revisions may have gaps from other participant self-hides. Conversation activity moves under concurrent writes; refresh first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/typing": {
+      "put": {
+        "operationId": "messenger_typing",
+        "description": "Start/stop expiring intent, TTL6s; no durable event/outbox. Existing gateway sends messenger_typing snapshots every poll, at most8; empty snapshot clears, expire by expires_at. Current friends only, filtered again on delivery. UNLOGGED PostgreSQL state, Redis optional; crash can discard. Not a public online lookup.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Typing"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/presence": {
+      "get": {
+        "operationId": "messenger_presence",
+        "description": "Existing privacy default nobody returns false/null; opt-in friends yields aggregate authorized current online boolean and coalesced authenticated WS heartbeat (15s write window; approximate, never exact offline time). No installation/session/device/count disclosure. Consent revocation and blocks take precedence.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresenceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messenger/conversations/{id}/messages/{message_id}/attachment": {
+      "get": {
+        "operationId": "messenger_private_attachment",
+        "description": "Authorized visible message only; Media-owned READY messenger_image bound to original sender. Private re-encoded PNG main or safe thumbnail, original upload PNG/JPEG only. Rechecks message authorization after remote I/O, outside DB transaction. 2 bounded concurrent image reads/processors;8MiB response maximum. Existing /media upload/complete pipeline, no public URL or signed GET, no admin-content bypass. private,no-store/nosniff. Real Garage E2E NOT TESTED.",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private PNG bytes",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private,no-store"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Safe error.429 Retry-After60s;400/422 malformed/null/unknown/invalid fields,401 invalid current proof,403 safety/privacy,404 missing/nonparticipant/hidden resource,409 key/CAS/state conflict,503 unavailable authority/storage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Open": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "peer_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          }
+        },
+        "required": [
+          "peer_id"
+        ]
+      },
+      "Typing": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "Presence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "online": {
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "online",
+          "last_seen_at"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "message_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "event_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "report_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          }
+        },
+        "required": [
+          "sent_at",
+          "conversation_id",
+          "message_id",
+          "event_id",
+          "revision",
+          "sequence",
+          "report_id"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sender_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4096,
+            "x-utf8-max-bytes": 4096,
+            "description": "Valid UTF8; max4096 UTF8 bytes, nonblank except image captions; LF/tab allowed, other control bytes rejected. No E2EE.",
+            "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f]*(?![\\s\\S])",
+            "x-utf8-byte-length": {
+              "min": 0,
+              "max": 4096
+            }
+          },
+          "asset_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "reply_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "edited_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "delivered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reactions": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                },
+                "emoji": {
+                  "enum": [
+                    "\ud83d\udc4d",
+                    "\ud83d\udc4e",
+                    "\u2764\ufe0f",
+                    "\ud83d\ude02",
+                    "\ud83d\ude2e",
+                    "\ud83d\ude22",
+                    "\ud83d\ude4f",
+                    "\ud83d\udd25",
+                    "\ud83c\udf89",
+                    "\ud83d\ude0d",
+                    "\u2705"
+                  ]
+                }
+              },
+              "required": [
+                "account_id",
+                "emoji"
+              ]
+            }
+          }
+        },
+        "required": [
+          "message_id",
+          "sequence",
+          "sender_id",
+          "text",
+          "asset_id",
+          "reply_id",
+          "revision",
+          "deleted",
+          "created_at",
+          "edited_at",
+          "deleted_at",
+          "delivered_at",
+          "seen_at",
+          "reactions"
+        ]
+      },
+      "Conversation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "peer_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "unread_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "delivered_sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seen_sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "preview": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "last_message_sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "peer_id",
+          "unread_count",
+          "delivered_sequence",
+          "seen_sequence",
+          "preview",
+          "last_message_sequence",
+          "deleted"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "enum": [
+              "message_sent",
+              "messages_seen",
+              "messages_delivered",
+              "message_edited",
+              "message_deleted",
+              "message_hidden",
+              "reaction_updated"
+            ]
+          },
+          "message_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "actor_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "event_id",
+          "revision",
+          "type",
+          "message_id",
+          "actor_id",
+          "created_at"
+        ]
+      },
+      "TypingFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "messenger_typing"
+          },
+          "version": {
+            "const": 1
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversation_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                },
+                "actor_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "conversation_id",
+                "actor_id",
+                "expires_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "items"
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "send"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 4096,
+                "x-utf8-max-bytes": 4096,
+                "description": "Valid UTF8; max4096 UTF8 bytes, nonblank except image captions; LF/tab allowed, other control bytes rejected. No E2EE.",
+                "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f]*(?![\\s\\S])",
+                "x-utf8-byte-length": {
+                  "min": 0,
+                  "max": 4096
+                }
+              },
+              "asset_id": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                  },
+                  {
+                    "const": ""
+                  }
+                ]
+              },
+              "reply_id": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                  },
+                  {
+                    "const": ""
+                  }
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "minLength": 1,
+                    "pattern": "[\\s\\S]*\\S[\\s\\S]*"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "asset_id"
+                ],
+                "properties": {
+                  "asset_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "edit"
+              },
+              "message_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "x-integer-json-token": true
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 4096,
+                "x-utf8-max-bytes": 4096,
+                "description": "Valid UTF8; max4096 UTF8 bytes, nonblank except image captions; LF/tab allowed, other control bytes rejected. No E2EE.",
+                "minLength": 1,
+                "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f]*(?![\\s\\S])",
+                "x-utf8-byte-length": {
+                  "min": 0,
+                  "max": 4096
+                },
+                "allOf": [
+                  {
+                    "pattern": "[\\s\\S]*\\S[\\s\\S]*"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "message_id",
+              "revision",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "delete_everyone"
+              },
+              "message_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "x-integer-json-token": true
+              }
+            },
+            "required": [
+              "action",
+              "message_id",
+              "revision"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "delete_self"
+              },
+              "message_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              }
+            },
+            "required": [
+              "action",
+              "message_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "react"
+              },
+              "message_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              "emoji": {
+                "enum": [
+                  "",
+                  "\ud83d\udc4d",
+                  "\ud83d\udc4e",
+                  "\u2764\ufe0f",
+                  "\ud83d\ude02",
+                  "\ud83d\ude2e",
+                  "\ud83d\ude22",
+                  "\ud83d\ude4f",
+                  "\ud83d\udd25",
+                  "\ud83c\udf89",
+                  "\ud83d\ude0d",
+                  "\u2705"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "message_id"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "delivered",
+                  "seen"
+                ]
+              },
+              "through_seq": {
+                "type": "integer",
+                "minimum": 1,
+                "x-integer-json-token": true
+              }
+            },
+            "required": [
+              "action",
+              "through_seq"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "report"
+              },
+              "message_id": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                  },
+                  {
+                    "const": ""
+                  }
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "spam",
+                  "abuse",
+                  "other"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "reason"
+            ]
+          }
+        ]
+      },
+      "Messages": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          },
+          "visuals": {
+            "type": "object",
+            "maxProperties": 2,
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "$ref": "capabilities.openapi.json#/components/schemas/VisualBenefit"
+              }
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current conversation revision captured with this authorized snapshot. Bootstrap history at this watermark; consume Events after last applied revision, following next_cursor until terminal. Private self-hide gaps allowed."
+          }
+        },
+        "required": [
+          "items",
+          "visuals",
+          "revision"
+        ]
+      },
+      "Conversations": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Events": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current conversation revision captured with this authorized snapshot. Bootstrap history at this watermark; consume Events after last applied revision, following next_cursor until terminal. Private self-hide gaps allowed."
+          }
+        },
+        "required": [
+          "items",
+          "revision"
+        ]
+      },
+      "ResultResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "PresenceResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Presence"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "MessagesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Messages"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pagination": {
+                "$ref": "common.openapi.json#/components/schemas/Pagination"
+              }
+            },
+            "required": [
+              "pagination"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "ConversationsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Conversations"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pagination": {
+                "$ref": "common.openapi.json#/components/schemas/Pagination"
+              }
+            },
+            "required": [
+              "pagination"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "EventsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Events"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pagination": {
+                "$ref": "common.openapi.json#/components/schemas/Pagination"
+              }
+            },
+            "required": [
+              "pagination"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "TypingResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "MESSENGER_REQUEST_COMPLETED"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accepted": {
+                "const": true
+              }
+            },
+            "required": [
+              "accepted"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      }
+    }
+  }
+}

@@ -27,7 +27,7 @@ func TestIntegrationPackageVisualSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 21 {
+	if v, e := m.Version(ctx); e != nil || v != 22 {
 		t.Fatal("schema16", e)
 	}
 	const fixture = "b1b01500000000000000000000000001"
@@ -101,7 +101,7 @@ func TestIntegrationUnusedPackageVisualUpgrade(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal("idempotent15", e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 21 {
+	if v, e := m.Version(ctx); e != nil || v != 22 {
 		t.Fatal("latest version", e)
 	}
 	var indexed bool
