@@ -128,3 +128,10 @@ current visible same-conversation reply references and reviewed emoji reactions.
 Delete-everyone purges old edit bodies and produces authorized tombstones. Reports
 and private self-hide remain participant-only during blocks/peer restriction.
 Private READY sender-owned images only, no unchecked voice; no E2EE/paid calls.
+
+Private calls (CAL-001, ADR0025): isolated test only; current mutual Messenger friends,
+active accounts/selected sessions and no blocks. First callee device acceptance is
+not media connection; exact trusted provider ACTIVE evidence required. Block/remove
+ends matching call, unblock never restores it. Reports and audited explicit termination
+have no inspection/media bypass. Observed connection duration is not billable evidence.
+No charging/recording/E2EE claim; production remains disabled pending later acceptance.

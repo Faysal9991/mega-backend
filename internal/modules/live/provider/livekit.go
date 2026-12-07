@@ -40,7 +40,11 @@ func (c *Client) Create(ctx context.Context, r live.Room) error {
 		return e
 	}
 	defer done()
-	_, e = c.rooms.CreateRoom(ctx, &livekit.CreateRoomRequest{Name: r.SessionID, MaxParticipants: uint32(r.Capacity), EmptyTimeout: 300, DepartureTimeout: 30, Metadata: `{"room_id":"` + r.ID + `","room_type":"` + r.Kind + `"}`})
+	empty, departure, capacity := uint32(300), uint32(30), uint32(r.Capacity)
+	if strings.HasPrefix(r.SessionID, "pc_") {
+		empty, departure, capacity = 30, 30, 2
+	}
+	_, e = c.rooms.CreateRoom(ctx, &livekit.CreateRoomRequest{Name: r.SessionID, MaxParticipants: capacity, EmptyTimeout: empty, DepartureTimeout: departure, Metadata: `{"room_id":"` + r.ID + `","room_type":"` + r.Kind + `"}`})
 	return e
 }
 func (c *Client) Close(ctx context.Context, r live.Room) error {
@@ -92,6 +96,22 @@ func (c *Client) Snapshot(ctx context.Context, r live.Room) (live.Snapshot, erro
 		return live.Snapshot{}, e
 	}
 	defer done()
+	sid := ""
+	capacity := uint32(0)
+	if strings.HasPrefix(r.SessionID, "pc_") {
+		rooms, err := c.rooms.ListRooms(ctx, &livekit.ListRoomsRequest{Names: []string{r.SessionID}})
+		if err != nil {
+			return live.Snapshot{}, err
+		}
+		if len(rooms.Rooms) == 0 {
+			return live.Snapshot{Exists: false, Participants: []live.Participant{}}, nil
+		}
+		if len(rooms.Rooms) != 1 {
+			return live.Snapshot{}, errors.New("livekit: private room ambiguity")
+		}
+		sid = rooms.Rooms[0].Sid
+		capacity = rooms.Rooms[0].MaxParticipants
+	}
 	v, e := c.rooms.ListParticipants(ctx, &livekit.ListParticipantsRequest{Room: r.SessionID})
 	if missing(e) {
 		return live.Snapshot{Exists: false, Participants: []live.Participant{}}, nil
@@ -111,13 +131,21 @@ func (c *Client) Snapshot(ctx context.Context, r live.Room) (live.Snapshot, erro
 		for _, t := range p.Tracks {
 			tracks = append(tracks, live.Track{ID: t.Sid, Source: strings.ToLower(t.Source.String()), Muted: t.Muted})
 		}
-		out = append(out, live.Participant{Identity: p.Identity, SID: p.Sid, Tracks: tracks, Hidden: p.GetPermission().GetHidden()})
+		item := live.Participant{Identity: p.Identity, SID: p.Sid, Tracks: tracks, Hidden: p.GetPermission().GetHidden()}
+		if strings.HasPrefix(r.SessionID, "pc_") {
+			item.ConnectionState = strings.ToLower(p.State.String())
+			item.Kind = strings.ToLower(p.Kind.String())
+		}
+		out = append(out, item)
 	}
-	return live.Snapshot{Exists: true, Participants: out}, nil
+	return live.Snapshot{Exists: true, Participants: out, RoomSID: sid, Capacity: capacity}, nil
 }
 func (c *Client) Token(g live.Grant, ttl time.Duration) (string, error) {
 	publish, yes, no := live.CanPublish(g.Room, g.Member) && !g.Member.Hidden, true, false
 	grant := &auth.VideoGrant{RoomJoin: true, Room: g.Room.SessionID, CanPublish: &publish, CanSubscribe: &yes, CanPublishData: &no, CanUpdateOwnMetadata: &no, Hidden: g.Member.Hidden}
+	if strings.HasPrefix(g.Room.SessionID, "pc_") {
+		grant.CanSubscribeMetrics = &no
+	}
 	if publish {
 		grant.SetCanPublishSources(sources(g.Room))
 	}
@@ -135,6 +163,10 @@ func (c *Client) Verify(r *http.Request) (live.Event, error) {
 		return live.Event{}, err
 	}
 	event := live.Event{ID: e.Id, Type: e.Event, SessionID: e.GetRoom().GetName(), RoomSID: e.GetRoom().GetSid(), AccountID: e.GetParticipant().GetIdentity(), ParticipantSID: e.GetParticipant().GetSid(), At: time.Unix(e.CreatedAt, 0).UTC(), Hidden: e.GetParticipant().GetPermission().GetHidden()}
+	if strings.HasPrefix(event.SessionID, "pc_") {
+		event.ConnectionState = strings.ToLower(e.GetParticipant().GetState().String())
+		event.ParticipantKind = strings.ToLower(e.GetParticipant().GetKind().String())
+	}
 	if e.GetTrack() != nil {
 		event.Track = live.Track{ID: e.Track.Sid, Source: strings.ToLower(e.Track.Source.String()), Muted: e.Track.Muted}
 	}

@@ -23,6 +23,7 @@ type Store struct {
 	pool     *pgxpool.Pool
 	identity *identitypg.Repository
 	budget   time.Duration
+	safety   func(context.Context, pgx.Tx, string, string) error
 }
 
 func New(p *pgxpool.Pool, budget time.Duration) (*Store, error) {
@@ -228,7 +229,8 @@ func (s *Store) Mutate(ctx context.Context, c access.Credentials, target, key st
 		return out, social.Fail(apperror.ValidationFailed)
 	}
 	fingerprint := identity.Digest(target + ":" + in.Action + ":" + in.RequestID)
-	err = s.within(ctx, c, target, func(ctx context.Context, q *socialsql.Queries, a string) error {
+	err = s.Authorized(ctx, c, target, func(ctx context.Context, tx pgx.Tx, a string) error {
+		q := socialsql.New(tx)
 		if a == target {
 			return social.Fail(apperror.ValidationFailed)
 		}
@@ -378,6 +380,11 @@ func (s *Store) Mutate(ctx context.Context, c access.Credentials, target, key st
 				}
 			}
 		}
+		if s.safety != nil && (in.Action == "block" || in.Action == "remove") {
+			if e = s.safety(ctx, tx, a, target); e != nil {
+				return e
+			}
+		}
 		out, e = relation(ctx, q, a, target)
 		if e != nil {
 			return e
@@ -415,4 +422,10 @@ func (s *Store) Authorized(ctx context.Context, c access.Credentials, target str
 // Messenger uses this for participant reports and private self-hides, not contact.
 func (s *Store) AuthorizedSafety(ctx context.Context, c access.Credentials, target string, fn func(context.Context, pgx.Tx, string) error) error {
 	return s.authorized(ctx, c, target, false, fn)
+}
+
+// WithSafety is configured once at startup before concurrent requests.
+func (s *Store) WithSafety(hook func(context.Context, pgx.Tx, string, string) error) *Store {
+	s.safety = hook
+	return s
 }

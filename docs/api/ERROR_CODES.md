@@ -77,3 +77,9 @@ attachment denial; NOT_FOUND: missing/nonparticipant/self-hidden resource; CONFL
 key mismatch/stale edit/deleted state; RATE_LIMITED: actor/send/backlog/admission
 (Retry-After60s); SERVICE_UNAVAILABLE: unavailable authority/private storage. No
 message body, object key, SQL or secret is echoed in errors/logs/push previews.
+
+Calling isolated-test-only endpoints use CALL_REQUEST_COMPLETED and existing
+VALIDATION_FAILED/UNAUTHENTICATED/FORBIDDEN/NOT_FOUND/CONFLICT/RATE_LIMITED/
+SERVICE_UNAVAILABLE errors plus shared decode/body-limit errors. Conflict covers
+state/device/idempotency mismatch; no call/provider credentials in errors. Contract:
+contracts/openapi/calling.openapi.json;429 Retry-After60,503 Retry-After1.

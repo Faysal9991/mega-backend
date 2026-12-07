@@ -4969,7 +4969,8 @@
                 "room.lock",
                 "room.unlock",
                 "room.comment.mute",
-                "room.comment.delete"
+                "room.comment.delete",
+                "calls.terminate"
               ]
             }
           },
@@ -5037,7 +5038,8 @@
                 "room.lock",
                 "room.unlock",
                 "room.comment.mute",
-                "room.comment.delete"
+                "room.comment.delete",
+                "calls.terminate"
               ]
             },
             "maxItems": 45,
@@ -5118,7 +5120,8 @@
                 "room.lock",
                 "room.unlock",
                 "room.comment.mute",
-                "room.comment.delete"
+                "room.comment.delete",
+                "calls.terminate"
               ]
             }
           }
@@ -5196,7 +5199,8 @@
                 "room.lock",
                 "room.unlock",
                 "room.comment.mute",
-                "room.comment.delete"
+                "room.comment.delete",
+                "calls.terminate"
               ]
             }
           },

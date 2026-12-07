@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Faysal9991/mega-backend/internal/modules/calling"
+	callingpg "github.com/Faysal9991/mega-backend/internal/modules/calling/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery"
 	deliverypg "github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/fcm"
@@ -50,6 +52,10 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 	if e != nil {
 		return e
 	}
+	callsEnabled, e := config.LoadCalling(lookup, base.Environment, db, live.Enabled)
+	if e != nil {
+		return e
+	}
 	pool, e := postgres.Open(ctx, db)
 	if e != nil {
 		return e
@@ -76,6 +82,20 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 		return e
 	}
 	d := &deliverypg.Dispatcher{Repo: repo, Workers: cfg.Workers, Logger: logger.With("component", "delivery_worker")}
+	if callsEnabled {
+		callProvider := liveprovider.New(live.URL, live.Key, live.Secret)
+		calls, err := callingpg.New(pool, true, calling.DefaultLimits(), callProvider, live.URL)
+		if err != nil {
+			return err
+		}
+		ready, done := context.WithTimeout(ctx, db.ConnectTimeout)
+		err = calls.Ready(ready)
+		done()
+		if err != nil {
+			return err
+		}
+		d.Calls = calls
+	}
 	if live.Enabled {
 		d.Rooms = roomdata.NewLiveKit(live.URL, live.Key, live.Secret)
 	}

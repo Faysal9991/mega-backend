@@ -244,3 +244,85 @@ func TestExpiredTokenAndSignedTrackEvidence(t *testing.T) {
 		t.Fatal("track evidence lost", v, e)
 	}
 }
+
+func TestPrivateCallTokenRestrictions(t *testing.T) {
+	c := New("https://provider.invalid", "fixture-key", testSecret)
+	for _, kind := range []string{"audio", "video"} {
+		token, e := c.Token(live.Grant{Room: live.Room{SessionID: "pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Kind: kind, Capacity: 2, Visibility: "private"}, Member: live.Member{State: "active", Role: "host"}, Identity: "opaque-participant"}, 30*time.Second)
+		if e != nil {
+			t.Fatal(e)
+		}
+		verifier, e := auth.ParseAPIToken(token)
+		if e != nil {
+			t.Fatal(e)
+		}
+		_, claims, e := verifier.Verify(testSecret)
+		if e != nil {
+			t.Fatal(e)
+		}
+		g := claims.Video
+		if claims.Identity != "opaque-participant" || g.Room != "pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" || !g.RoomJoin || !g.GetCanPublish() || !g.GetCanSubscribe() || g.GetCanPublishData() || g.RoomAdmin || g.RoomCreate || g.RoomList || g.RoomRecord || g.Hidden || g.Recorder || g.Agent || g.IngressAdmin || g.CanUpdateOwnMetadata == nil || *g.CanUpdateOwnMetadata || g.CanSubscribeMetrics == nil || *g.CanSubscribeMetrics {
+			t.Fatal("unsafe private grants")
+		}
+		want := 1
+		if kind == "video" {
+			want = 2
+		}
+		if len(g.CanPublishSources) != want || g.CanPublishSources[0] != "microphone" || want == 2 && g.CanPublishSources[1] != "camera" {
+			t.Fatal("unsafe private sources")
+		}
+		parts := strings.Split(token, ".")
+		b, _ := base64.RawURLEncoding.DecodeString(parts[1])
+		var dates map[string]any
+		if json.Unmarshal(b, &dates) != nil || dates["exp"].(float64)-dates["nbf"].(float64) > 30 {
+			t.Fatal("token expiry")
+		}
+	}
+	body := []byte(`{"event":"participant_joined","id":"private-event","createdAt":"1795560000","room":{"name":"pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sid":"RM_private"},"participant":{"identity":"opaque","sid":"PA_private","state":"ACTIVE","kind":"STANDARD"}}`)
+	v, e := c.Verify(signed(t, body))
+	if e != nil || v.ConnectionState != "active" || v.ParticipantKind != "standard" {
+		t.Fatal("verified evidence missing", e)
+	}
+}
+
+func TestPrivateRoomCapacityAndSnapshotEvidence(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var response proto.Message
+		switch {
+		case strings.HasSuffix(r.URL.Path, "CreateRoom"):
+			var v livekit.CreateRoomRequest
+			b, e := io.ReadAll(io.LimitReader(r.Body, 8192))
+			if e != nil || proto.Unmarshal(b, &v) != nil || v.Name != "pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" || v.MaxParticipants != 2 || v.EmptyTimeout != 30 || v.DepartureTimeout != 30 {
+				t.Error("private room isolation/capacity")
+			}
+			response = &livekit.Room{Sid: "RM_private", Name: v.Name, MaxParticipants: 2}
+		case strings.HasSuffix(r.URL.Path, "ListRooms"):
+			response = &livekit.ListRoomsResponse{Rooms: []*livekit.Room{{Sid: "RM_private", Name: "pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", MaxParticipants: 2}}}
+		case strings.HasSuffix(r.URL.Path, "ListParticipants"):
+			response = &livekit.ListParticipantsResponse{Participants: []*livekit.ParticipantInfo{{Sid: "PA_private", Identity: "opaque", State: livekit.ParticipantInfo_ACTIVE, Kind: livekit.ParticipantInfo_STANDARD}}}
+		default:
+			t.Error("unexpected provider operation")
+			w.WriteHeader(500)
+			return
+		}
+		b, e := proto.Marshal(response)
+		if e != nil {
+			t.Error(e)
+			return
+		}
+		w.Header().Set("Content-Type", "application/protobuf")
+		_, _ = w.Write(b)
+	}))
+	defer server.Close()
+	c := New(server.URL, "fixture-key", testSecret)
+	r := live.Room{SessionID: "pc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Capacity: 999, Kind: "audio"}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if e := c.Create(ctx, r); e != nil {
+		t.Fatal(e)
+	}
+	v, e := c.Snapshot(ctx, r)
+	if e != nil || !v.Exists || v.RoomSID != "RM_private" || v.Capacity != 2 || len(v.Participants) != 1 || v.Participants[0].ConnectionState != "active" || v.Participants[0].Kind != "standard" || v.MediaContinuityVerified {
+		t.Fatal("trusted private snapshot", e)
+	}
+}

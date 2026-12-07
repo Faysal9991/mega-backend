@@ -4727,7 +4727,8 @@
               "withdrawal_cancelled",
               "friend_request_received",
               "friend_request_accepted",
-              "messenger_event"
+              "messenger_event",
+              "call_event"
             ]
           },
           "reference": {

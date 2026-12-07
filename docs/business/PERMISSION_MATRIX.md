@@ -177,3 +177,10 @@ still be reported without interaction. No staff/package/private-read bypass.
 Online/last-seen additionally require target presence=friends. Private Media has
 no public URL; only an authorized visible message can proxy image bytes. LiveKit
 room rights, Social follow/block, staff financial powers and Wallet do not change.
+
+Private calling: current participants/friends may initiate/read; first callee session
+accepts, initiating caller session cancels, selected sessions hangup/reconnect/token.
+Blocks/restrictions override contact/history/replay; active participant safety reports
+remain allowed with blocked/restricted peer. calls.terminate is explicit, audited,
+default-deny and package-unsafe; no staff history/token/media permission. Agency Host
+classifications and global live-room bans are independent. ADR0025.

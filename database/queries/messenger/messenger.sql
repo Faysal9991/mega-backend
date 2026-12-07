@@ -70,7 +70,7 @@ UPDATE app.messenger_members SET activity=$2 WHERE conversation_id=$1;
 -- name: Notify :exec
 INSERT INTO app.notifications(id,account_id,kind,reference,payload) VALUES($1,$2,'messenger_event',$3,jsonb_build_object('actor_id',sqlc.arg(actor)::text,'conversation_id',sqlc.arg(conversation)::text,'event_id',$3::text,'event_type',sqlc.arg(event_type)::text));
 -- name: Events :many
-SELECT id,revision,event_type,coalesce(message_id,'')::text AS message_id,actor_id,created_at FROM app.messenger_events WHERE conversation_id=$1 AND (event_type<>'message_hidden' OR actor_id=sqlc.arg(actor)::text) AND revision>sqlc.arg(after_revision)::bigint ORDER BY revision LIMIT sqlc.arg(page_limit);
+SELECT id,revision,event_type,coalesce(message_id,'')::text AS message_id,coalesce(call_id,'')::text AS call_id,actor_id,created_at FROM app.messenger_events WHERE conversation_id=$1 AND (event_type<>'message_hidden' OR actor_id=sqlc.arg(actor)::text) AND revision>sqlc.arg(after_revision)::bigint ORDER BY revision LIMIT sqlc.arg(page_limit);
 -- name: Report :one
 INSERT INTO app.messenger_reports(id,conversation_id,message_id,actor_id,reason) VALUES($1,$2,NULLIF(sqlc.arg(message)::text,''),$3,$4) RETURNING id;
 -- name: Typing :exec
@@ -86,3 +86,6 @@ SELECT id FROM app.delivery_assets WHERE id=$1 AND owner_id=$2 AND purpose='mess
 
 -- name: RedactEdits :exec
 UPDATE app.messenger_edits SET body='' WHERE message_id=$1;
+
+-- name: SaveCallEvent :exec
+INSERT INTO app.messenger_events(id,conversation_id,revision,event_type,actor_id,call_id) VALUES($1,$2,$3,'call_updated',$4,$5);

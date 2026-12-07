@@ -1,0 +1,44 @@
+[
+  {
+    "schema": "Start",
+    "body": {
+      "conversation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "call_type": "audio"
+    }
+  },
+  {
+    "schema": "Command",
+    "body": {
+      "action": "accept"
+    }
+  },
+  {
+    "schema": "CallResponse",
+    "body": {
+      "success": true,
+      "code": "CALL_REQUEST_COMPLETED",
+      "data": {
+        "call_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "conversation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "caller_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "callee_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "call_type": "audio",
+        "state": "accepted",
+        "revision": 2,
+        "epoch": 1,
+        "created_at": "2026-12-07T00:00:00Z",
+        "accepted_at": "2026-12-07T00:00:00Z",
+        "media_connected_at": null,
+        "ended_at": null,
+        "duration_ms": 0,
+        "state_reason": "",
+        "termination_reason": "",
+        "provider_cleanup_pending": false,
+        "media_active": false,
+        "billing_state": "disabled",
+        "pricing_policy_ref": null
+      },
+      "request_id": "fixture"
+    }
+  }
+]

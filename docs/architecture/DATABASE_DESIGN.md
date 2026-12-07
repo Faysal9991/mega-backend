@@ -142,3 +142,10 @@ report records. Private Media references retained by existing GC. UNLOGGED typin
 has TTL index/bounded cleanup; last-seen stores only aggregate heartbeat time.
 Reports/retained conversations use restrictive identity FKs, no implicit erasure.
 No financial schema changes. Unused22 down supported; retained state refuses down.
+
+Private calling migration23: account-unique active slots; participant/session pins;
+max16 opaque provider room epochs; indexed recovery time and participant timestamp/ID
+history; append-only evidence/events/reports/receipts; close-once observed segments.
+Immutable identity/pricing-null/terminal metadata; explicit default-deny termination
+capability. Short sorted pair transactions; remote provider I/O after commit.
+No Wallet or financial schema changes. ADR0025 and CALLING_VERIFICATION.md.

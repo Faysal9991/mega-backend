@@ -154,3 +154,9 @@ snapshot callback extends the existing gateway. Durable messages/receipts/events
 live in PostgreSQL, not socket memory; ephemeral typing uses expiring UNLOGGED rows.
 No new queue, subscriber framework, Redis dependency, financial writer or staff
 private-content access. ADR0024 and MESSENGER_VERIFICATION.md define exact gates.
+
+Private calling is a test-gated module composing Messenger/Social current authorization,
+existing LiveKit adapter and signed webhook ingress, Access audits and Delivery durable
+outbox/inbox/WSS/FCM. No new transport/queue/financial writer. ADR0025 describes
+state/locks/provider recovery and self-hosted token revocation limits. Production
+enablement, paid calling and actual mobile RTC acceptance remain deferred.

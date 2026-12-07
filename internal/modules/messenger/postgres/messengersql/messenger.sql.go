@@ -320,7 +320,7 @@ func (q *Queries) Event(ctx context.Context, id string) (EventRow, error) {
 }
 
 const events = `-- name: Events :many
-SELECT id,revision,event_type,coalesce(message_id,'')::text AS message_id,actor_id,created_at FROM app.messenger_events WHERE conversation_id=$1 AND (event_type<>'message_hidden' OR actor_id=$2::text) AND revision>$3::bigint ORDER BY revision LIMIT $4
+SELECT id,revision,event_type,coalesce(message_id,'')::text AS message_id,coalesce(call_id,'')::text AS call_id,actor_id,created_at FROM app.messenger_events WHERE conversation_id=$1 AND (event_type<>'message_hidden' OR actor_id=$2::text) AND revision>$3::bigint ORDER BY revision LIMIT $4
 `
 
 type EventsParams struct {
@@ -335,6 +335,7 @@ type EventsRow struct {
 	Revision  int64
 	EventType string
 	MessageID string
+	CallID    string
 	ActorID   string
 	CreatedAt pgtype.Timestamptz
 }
@@ -358,6 +359,7 @@ func (q *Queries) Events(ctx context.Context, arg EventsParams) ([]EventsRow, er
 			&i.Revision,
 			&i.EventType,
 			&i.MessageID,
+			&i.CallID,
 			&i.ActorID,
 			&i.CreatedAt,
 		); err != nil {
@@ -771,6 +773,29 @@ func (q *Queries) Report(ctx context.Context, arg ReportParams) (string, error) 
 	var id string
 	err := row.Scan(&id)
 	return id, err
+}
+
+const saveCallEvent = `-- name: SaveCallEvent :exec
+INSERT INTO app.messenger_events(id,conversation_id,revision,event_type,actor_id,call_id) VALUES($1,$2,$3,'call_updated',$4,$5)
+`
+
+type SaveCallEventParams struct {
+	ID             string
+	ConversationID string
+	Revision       int64
+	ActorID        string
+	CallID         pgtype.Text
+}
+
+func (q *Queries) SaveCallEvent(ctx context.Context, arg SaveCallEventParams) error {
+	_, err := q.db.Exec(ctx, saveCallEvent,
+		arg.ID,
+		arg.ConversationID,
+		arg.Revision,
+		arg.ActorID,
+		arg.CallID,
+	)
+	return err
 }
 
 const saveCommand = `-- name: SaveCommand :exec

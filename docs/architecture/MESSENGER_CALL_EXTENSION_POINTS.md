@@ -24,3 +24,7 @@ notification receipt, client clocks or unverified participant reports.
 Call/conversation safety reports can later link call_session_id under a separately
 approved retention and audited moderation policy. No hidden monitoring, staff
 content reader, silent recording, pricing rule or billing behavior is authorized.
+
+2026-12-07 update: private backend signaling/history is now implemented for the
+authorized isolated test configuration only (ADR0025, CALLING_VERIFICATION.md).
+The paid financial boundary and real RTC/production acceptance remain deferred.

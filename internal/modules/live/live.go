@@ -279,17 +279,23 @@ func CanPublish(r Room, m Member) bool {
 }
 
 type Event struct {
+	ConnectionState                                         string `json:"ConnectionState,omitempty"`
+	ParticipantKind                                         string `json:"ParticipantKind,omitempty"`
 	ID, Type, SessionID, RoomSID, AccountID, ParticipantSID string
 	Track                                                   Track `json:"Track,omitzero"`
 	Hidden                                                  bool  `json:"Hidden,omitempty"`
 	At                                                      time.Time
 }
 type Participant struct {
-	Identity, SID string
-	Tracks        []Track
-	Hidden        bool
+	ConnectionState string `json:"connection_state,omitempty"`
+	Kind            string `json:"kind,omitempty"`
+	Identity, SID   string
+	Tracks          []Track
+	Hidden          bool
 }
 type Snapshot struct {
+	RoomSID  string `json:"room_sid,omitempty"`
+	Capacity uint32 `json:"capacity,omitempty"`
 	// MediaContinuityVerified may only be set by a trusted continuous event
 	// collector that proves source/mute continuity between observations. Plain
 	// ListParticipants snapshots cannot establish this and MUST leave it false.
@@ -314,7 +320,11 @@ type Store interface {
 	Ingest(context.Context, Event) error
 	Reconcile(context.Context, access.Credentials, string, Provider) error
 }
+type PrivateEventHandler interface {
+	Ingest(context.Context, Event) error
+}
 type Service struct {
+	private  PrivateEventHandler
 	store    Store
 	provider Provider
 	limits   Limits
@@ -328,7 +338,7 @@ func New(s Store, p Provider, l Limits, endpoint string) (*Service, error) {
 	if e := l.Validate(); e != nil {
 		return nil, e
 	}
-	return &Service{s, p, l, strings.Replace(endpoint, "https://", "wss://", 1)}, nil
+	return &Service{store: s, provider: p, limits: l, endpoint: strings.Replace(endpoint, "https://", "wss://", 1)}, nil
 }
 func (s *Service) Execute(ctx context.Context, c access.Credentials, in Command) (Result, error) {
 	if e := in.Validate(s.limits); e != nil {
@@ -370,6 +380,12 @@ func (s *Service) Token(ctx context.Context, c access.Credentials, id string) (a
 	}{token, s.endpoint, int(s.limits.TokenTTL.Seconds()), g.Room.SessionID}, nil
 }
 func (s *Service) Ingest(ctx context.Context, e Event) error {
+	if strings.HasPrefix(e.SessionID, "pc_") {
+		if s.private == nil {
+			return Fail(apperror.NotFound)
+		}
+		return s.private.Ingest(ctx, e)
+	}
 	if err := s.store.Ingest(ctx, e); err != nil {
 		return err
 	}
@@ -394,4 +410,9 @@ type MediaStatus struct {
 	ObservedAt     *time.Time `json:"observed_at"`
 	ViolationSince *time.Time `json:"violation_since"`
 	PolicyID       string     `json:"policy_id"`
+}
+
+func (s *Service) WithPrivateCalls(handler PrivateEventHandler) *Service {
+	s.private = handler
+	return s
 }

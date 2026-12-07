@@ -3,7 +3,7 @@
   "info": {
     "title": "Biho private Messenger Phase1",
     "version": "1.0.0",
-    "description": "No E2EE claim. Server-side private content, TLS and current participant authorization. Default friends-only; no implicit friend creation, following does not grant access. Existing Social shared budget120 actor attempts/minute plus Messenger sends30/min; defaults programmatically bounded in messenger.Limits, DB8s runtime/30s isolated fixtures. Strict snake_case JSON20KiB max, text4096 UTF8 bytes, no unknown/duplicate/null fields. Realtime uses existing version1 notification frames of type messenger_event with minimal IDs/type only; no message/push previews by default. Inbox retained1000/30days, use durable events API or snapshot after cursor reset. Generic account_event offline push only for new messages to other recipient, existing account_event opt-in/suppression/retries; receipt/edit/react/self-hide events never push. At-least-once delivery, deduplicate IDs. Current authorization filters inbox cursor/ACK/unread/push as well as reads and writes. Already-authorized bytes cannot be retracted. TypingFrame extends gateway outbound snapshots; inbound controls remain ACK/ping/close, mutations over REST. Retention/erasure beyond tombstones needs separate approved lifecycle; account deletion with retained conversations requires reviewed recovery. Calls/paid billing deferred."
+    "description": "No E2EE claim. Server-side private content, TLS and current participant authorization. Default friends-only; no implicit friend creation, following does not grant access. Existing Social shared budget120 actor attempts/minute plus Messenger sends30/min; defaults programmatically bounded in messenger.Limits, DB8s runtime/30s isolated fixtures. Strict snake_case JSON20KiB max, text4096 UTF8 bytes, no unknown/duplicate/null fields. Realtime uses existing version1 notification frames of type messenger_event with minimal IDs/type only; no message/push previews by default. Inbox retained1000/30days, use durable events API or snapshot after cursor reset. Generic account_event offline push only for new messages to other recipient, existing account_event opt-in/suppression/retries; receipt/edit/react/self-hide events never push. At-least-once delivery, deduplicate IDs. Current authorization filters inbox cursor/ACK/unread/push as well as reads and writes. Already-authorized bytes cannot be retracted. TypingFrame extends gateway outbound snapshots; inbound controls remain ACK/ping/close, mutations over REST. Retention/erasure beyond tombstones needs separate approved lifecycle; account deletion with retained conversations requires reviewed recovery. Private call references extend conversation events; calling is isolated-test-only under its separate contract. Paid billing deferred."
   },
   "servers": [
     {
@@ -1549,7 +1549,8 @@
               "message_edited",
               "message_deleted",
               "message_hidden",
-              "reaction_updated"
+              "reaction_updated",
+              "call_updated"
             ]
           },
           "message_id": {
@@ -1570,6 +1571,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "call_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           }
         },
         "required": [

@@ -530,6 +530,7 @@ type AppMessengerEvent struct {
 	MessageID      pgtype.Text
 	ActorID        string
 	CreatedAt      pgtype.Timestamptz
+	CallID         pgtype.Text
 }
 
 type AppMessengerHidden struct {
@@ -731,6 +732,111 @@ type AppPackageVisualVersion struct {
 type AppPersonalLastSeen struct {
 	AccountID  string
 	LastSeenAt pgtype.Timestamptz
+}
+
+type AppPrivateCall struct {
+	ID               string
+	ConversationID   string
+	CallerID         string
+	CalleeID         string
+	CallType         string
+	State            string
+	Revision         int64
+	Epoch            int64
+	EvidenceVersion  int64
+	CreatedAt        pgtype.Timestamptz
+	AcceptedAt       pgtype.Timestamptz
+	MediaConnectedAt pgtype.Timestamptz
+	EndedAt          pgtype.Timestamptz
+	Reason           string
+	Deadline         pgtype.Timestamptz
+	NextRecoveryAt   pgtype.Timestamptz
+	LastObservedAt   pgtype.Timestamptz
+	SegmentStartedAt pgtype.Timestamptz
+	DurationMs       int64
+	CleanupPending   bool
+	PricingPolicyRef pgtype.Text
+}
+
+type AppPrivateCallCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	Result      []byte
+}
+
+type AppPrivateCallEvent struct {
+	ID        string
+	CallID    string
+	Revision  int64
+	State     string
+	Reason    string
+	Source    string
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppPrivateCallEvidence struct {
+	EventID        string
+	CallID         string
+	Epoch          int64
+	Fingerprint    string
+	EventType      string
+	RoomSid        string
+	Identity       string
+	ParticipantSid string
+	ProviderAt     pgtype.Timestamptz
+	ReceivedAt     pgtype.Timestamptz
+	Disposition    string
+}
+
+type AppPrivateCallHistory struct {
+	AccountID string
+	CallID    string
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppPrivateCallMember struct {
+	CallID         string
+	AccountID      string
+	InstallationID pgtype.Text
+	SessionID      pgtype.Text
+	Identity       string
+	ParticipantSid string
+	JoinedAt       pgtype.Timestamptz
+	LeftAt         pgtype.Timestamptz
+	LastProviderAt pgtype.Timestamptz
+}
+
+type AppPrivateCallReport struct {
+	ID        string
+	CallID    string
+	ActorID   string
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppPrivateCallRoom struct {
+	CallID             string
+	Epoch              int64
+	RoomName           string
+	ProviderSid        string
+	Ready              bool
+	Closed             bool
+	ReapUntil          pgtype.Timestamptz
+	LastTokenExpiresAt pgtype.Timestamptz
+}
+
+type AppPrivateCallSegment struct {
+	CallID    string
+	Segment   int64
+	Epoch     int64
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+}
+
+type AppPrivateCallSlot struct {
+	AccountID string
+	CallID    string
 }
 
 type AppProfile struct {

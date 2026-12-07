@@ -4801,7 +4801,8 @@
               "room.lock",
               "room.unlock",
               "room.comment.mute",
-              "room.comment.delete"
+              "room.comment.delete",
+              "calls.terminate"
             ]
           },
           "room_id": {
@@ -4945,7 +4946,8 @@
                     "room.lock",
                     "room.unlock",
                     "room.comment.mute",
-                    "room.comment.delete"
+                    "room.comment.delete",
+                    "calls.terminate"
                   ]
                 },
                 "package_safe": {
@@ -5011,7 +5013,8 @@
                 "room.lock",
                 "room.unlock",
                 "room.comment.mute",
-                "room.comment.delete"
+                "room.comment.delete",
+                "calls.terminate"
               ]
             },
             "maxItems": 45

@@ -15,6 +15,9 @@ import (
 	accesshttp "github.com/Faysal9991/mega-backend/internal/modules/access/httpapi"
 	accesspg "github.com/Faysal9991/mega-backend/internal/modules/access/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/agency"
+	"github.com/Faysal9991/mega-backend/internal/modules/calling"
+	callinghttp "github.com/Faysal9991/mega-backend/internal/modules/calling/httpapi"
+	callingpg "github.com/Faysal9991/mega-backend/internal/modules/calling/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery"
 	deliveryhttp "github.com/Faysal9991/mega-backend/internal/modules/delivery/httpapi"
 	deliverypg "github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres"
@@ -144,6 +147,18 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			return databaseRuntime{}, err
 		}
 
+		callsEnabled, err := config.LoadCalling(lookup, cfg.Environment, cfg, liveConfig.Enabled)
+		if err != nil {
+			pool.Close()
+			return databaseRuntime{}, err
+		}
+		calls, err := callingpg.New(pool, callsEnabled, calling.DefaultLimits(), provider, liveConfig.URL)
+		if err != nil {
+			pool.Close()
+			return databaseRuntime{}, err
+		}
+		socialStore.WithSafety(calls.Invalidate)
+		liveService.WithPrivateCalls(calls)
 		messengerStore, err := messengerpg.New(pool, 8*time.Second, messenger.DefaultLimits())
 		if err != nil {
 			pool.Close()
@@ -166,6 +181,9 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			if err := messengerStore.Ready(check); err != nil {
+				return err
+			}
+			if err := calls.Ready(check); err != nil {
 				return err
 			}
 			return packageRepo.Ready(check)
@@ -236,6 +254,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			mh.Mount(router)
+			ch, err := callinghttp.New(calls, logger)
+			if err != nil {
+				return err
+			}
+			ch.Mount(router)
 			if wsConfig.Enabled {
 				store, e := realtimepg.New(pool)
 				if e != nil {

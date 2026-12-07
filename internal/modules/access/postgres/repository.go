@@ -68,7 +68,7 @@ func (r *Repository) Within(ctx context.Context, c access.Credentials, permissio
 }
 
 // within chooses the lock once, before any authoritative reads. No upgrade.
-func (r *Repository) within(ctx context.Context, c access.Credentials, permission string, owner bool, target string, readOnly bool, fn func(access.Unit) error) error {
+func (r *Repository) withinTargets(ctx context.Context, c access.Credentials, permission string, owner bool, target string, readOnly bool, extra []string, fn func(access.Unit) error) error {
 	if fn == nil {
 		return access.Failure(apperror.ServiceUnavailable)
 	}
@@ -144,7 +144,9 @@ func (r *Repository) within(ctx context.Context, c access.Credentials, permissio
 		if target != "" && target != p.Account.ID {
 			ids = append(ids, target)
 		}
+		ids = append(ids, extra...)
 		slices.Sort(ids)
+		ids = slices.Compact(ids)
 		for _, id := range ids {
 			if readOnly {
 				if _, e := security.ReadAccount(ctx, id); e != nil {
@@ -422,4 +424,22 @@ func (r *Repository) Financial(ctx context.Context, c access.Credentials, permis
 // authorization and immutable audit remain owned by Access.
 func (r *Repository) Authorized(ctx context.Context, c access.Credentials, permission string, owner bool, target string, fn func(context.Context, pgx.Tx, access.Unit) error) error {
 	return r.Within(ctx, c, permission, owner, target, func(u access.Unit) error { return fn(ctx, u.(*unit).transaction, u) })
+}
+
+func (r *Repository) within(ctx context.Context, c access.Credentials, permission string, owner bool, target string, readOnly bool, fn func(access.Unit) error) error {
+	return r.withinTargets(ctx, c, permission, owner, target, readOnly, nil, fn)
+}
+
+// AuthorizedParticipants preserves Access's security gate and deterministic
+// account order when a scoped audited staff action affects a private pair.
+func (r *Repository) AuthorizedParticipants(ctx context.Context, c access.Credentials, permission string, targets []string, fn func(context.Context, pgx.Tx, access.Unit) error) error {
+	if len(targets) > 2 {
+		return access.Failure(apperror.ValidationFailed)
+	}
+	for _, id := range targets {
+		if !access.ValidID(id) {
+			return access.Failure(apperror.ValidationFailed)
+		}
+	}
+	return r.withinTargets(ctx, c, permission, false, "", false, targets, func(u access.Unit) error { return fn(ctx, u.(*unit).transaction, u) })
 }

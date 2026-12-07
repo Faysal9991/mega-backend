@@ -443,7 +443,11 @@ func (s *Store) List(ctx context.Context, c access.Credentials, resource, cursor
 				out.Next = &n
 			}
 			for _, v := range rows {
-				items = append(items, map[string]any{"event_id": v.ID, "revision": v.Revision, "type": v.EventType, "message_id": v.MessageID, "actor_id": v.ActorID, "created_at": v.CreatedAt.Time.UTC()})
+				item := map[string]any{"event_id": v.ID, "revision": v.Revision, "type": v.EventType, "message_id": v.MessageID, "actor_id": v.ActorID, "created_at": v.CreatedAt.Time.UTC()}
+				if v.CallID != "" {
+					item["call_id"] = v.CallID
+				}
+				items = append(items, item)
 			}
 			out.Items = items
 			return nil

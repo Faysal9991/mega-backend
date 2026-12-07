@@ -327,3 +327,11 @@ Packages and personal gateway/inbox/outbox/FCM reused; no new dependency/worker.
 Calls and charging deferred, extension points in MESSENGER_CALL_EXTENSION_POINTS.md.
 No new batch commit/push/deploy/infrastructure; independent review pending.
 Historical403/503/fixture timeouts remain UNRESOLVED, uninvestigated.
+
+2026-12-07 private calling: Messenger-only local checkpoint113c8ec completed after
+scoped diff/secret checks. Owner authorizes isolated-test-only audio/video signaling,
+history and provider recovery per ADR0025/CALLING_PLAN.md. CAL-001 implemented;
+CALLING_VERIFICATION.md records actual checks and limitations. No calling commit,
+push/deployment, paid rule or financial write. Independent review pending; production
+gate requires later paid-calling/financial and real RTC acceptance. Historical403/503
+and fixture timeouts remain UNRESOLVED, without investigation. CAL-002 deferred.

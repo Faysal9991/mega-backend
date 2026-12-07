@@ -33,7 +33,7 @@ func TestIntegrationPersonalRealtimeSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 22 {
+	if v, e := m.Version(ctx); e != nil || v != 23 {
 		t.Fatal("latest19")
 	}
 	var safe bool

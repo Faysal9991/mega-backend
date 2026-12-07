@@ -19,7 +19,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type PrivateCalls interface {
+	Deliver(context.Context, string, string, json.RawMessage) error
+	Recover(context.Context) error
+}
 type Dispatcher struct {
+	Calls   PrivateCalls
 	Repo    *Repository
 	Rooms   delivery.RoomProvider
 	Push    delivery.PushProvider
@@ -44,6 +49,9 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 		return errors.New("invalid dispatcher configuration")
 	}
 	topics := []string{"notification_fanout"}
+	if d.Calls != nil {
+		topics = append(topics, "private_call")
+	}
 	if d.Rooms != nil {
 		topics = append(topics, "gift")
 		if _, ok := d.Rooms.(delivery.CommentProvider); ok {
@@ -61,6 +69,25 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 		return nil
 	}
 	var wg sync.WaitGroup
+	if d.Calls != nil {
+		wg.Go(func() {
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					call, cancel := context.WithTimeout(ctx, 30*time.Second)
+					e := d.Calls.Recover(call)
+					cancel()
+					if e != nil && d.Logger != nil {
+						d.Logger.Warn("calling.recovery_failed", "failure_code", "CALL_RECOVERY_UNAVAILABLE")
+					}
+				}
+			}
+		})
+	}
 	wg.Go(func() {
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
@@ -146,6 +173,12 @@ func (d *Dispatcher) Step(ctx context.Context, topics []string) (bool, error) {
 func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (string, string, error) {
 	q := deliverysql.New(d.Repo.pool)
 	switch job.Topic {
+	case "private_call":
+		if d.Calls == nil {
+			return "", "", errors.New("private calling unavailable")
+		}
+		e := d.Calls.Deliver(ctx, job.ID, job.LeaseID, job.Payload)
+		return "delivered", "", e
 	case "notification_fanout":
 		done, e := q.NotificationFanoutStep(ctx, deliverysql.NotificationFanoutStepParams{JobID: job.ID, Lease: job.LeaseID})
 		if e != nil {
@@ -207,7 +240,7 @@ func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (str
 		}
 		remote, cancel := context.WithTimeout(ctx, 5*time.Second)
 		kind := v.Kind
-		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" {
+		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" || kind == "call_event" {
 			kind = "account_event"
 		}
 		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: kind, EventID: v.ID, Template: v.Template})
