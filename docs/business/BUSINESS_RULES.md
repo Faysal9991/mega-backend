@@ -135,3 +135,10 @@ not media connection; exact trusted provider ACTIVE evidence required. Block/rem
 ends matching call, unblock never restores it. Reports and audited explicit termination
 have no inspection/media bypass. Observed connection duration is not billable evidence.
 No charging/recording/E2EE claim; production remains disabled pending later acceptance.
+
+CAL-002/ADR0026: Admin audio/video rates use unassigned metadata units/minute; requested
+charges toggle never enables money. Owner payer/equivalence/rounding/revenue rules are
+unapproved. Quotes60s/current-session/version bound; snapshots immutable. Receipt
+amount/payer/billable duration/Wallet operation null, no-charge or policy-blocked state.
+Provider samples/acceptance/client time are not billable proof. Wallet hard-denies
+private call payments before balance lookup; no affordability/payout/revenue inferred.

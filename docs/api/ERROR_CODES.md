@@ -83,3 +83,9 @@ VALIDATION_FAILED/UNAUTHENTICATED/FORBIDDEN/NOT_FOUND/CONFLICT/RATE_LIMITED/
 SERVICE_UNAVAILABLE errors plus shared decode/body-limit errors. Conflict covers
 state/device/idempotency mismatch; no call/provider credentials in errors. Contract:
 contracts/openapi/calling.openapi.json;429 Retry-After60,503 Retry-After1.
+
+Call pricing APIs retain CALL_REQUEST_COMPLETED for metadata/intent receipts;
+status disabled/blocked_policy and financial_effect none never imply money success.
+Wallet private-call interface returns FINANCIAL_CONFIGURATION_REQUIRED before balance
+lookup; no invented insufficient-funds result. Stale/expired/used quote or key/CAS
+mismatch409; foreign resource404/current privacy403. call_pricing.openapi.json.

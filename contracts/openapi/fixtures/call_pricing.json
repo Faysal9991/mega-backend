@@ -1,0 +1,22 @@
+[
+  {
+    "schema": "PriceChange",
+    "body": {
+      "previous_policy_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rate_units_per_minute": 100,
+      "charges_requested": true,
+      "reason": "Synthetic pricing metadata"
+    }
+  },
+  {
+    "schema": "Intent",
+    "body": {
+      "intent_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "call_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "action": "reserve",
+      "status": "blocked_policy",
+      "financial_effect": "none",
+      "wallet_operation_id": null
+    }
+  }
+]

@@ -4728,7 +4728,8 @@
               "friend_request_received",
               "friend_request_accepted",
               "messenger_event",
-              "call_event"
+              "call_event",
+              "call_billing"
             ]
           },
           "reference": {

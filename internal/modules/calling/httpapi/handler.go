@@ -67,10 +67,14 @@ func key(r *http.Request) (string, error) {
 	return r.Header.Get("Idempotency-Key"), nil
 }
 func (h *Handler) Mount(r chi.Router) {
+	if p, ok := h.api.(calling.PricingAPI); ok {
+		h.mountPricing(r, p)
+	}
 	r.Post("/calls", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Conversation string `json:"conversation_id"`
 			Type         string `json:"call_type"`
+			Quote        string `json:"quote_id,omitempty"`
 		}
 		e := h.d.Decode(r, &in)
 		k, ke := key(r)
@@ -82,7 +86,13 @@ func (h *Handler) Mount(r chi.Router) {
 		}
 		var v calling.Call
 		if e == nil {
-			v, e = h.api.Start(r.Context(), credentials(r), in.Conversation, in.Type, k)
+			if in.Quote == "" {
+				v, e = h.api.Start(r.Context(), credentials(r), in.Conversation, in.Type, k)
+			} else if p, ok := h.api.(calling.PricingAPI); ok {
+				v, e = p.StartQuoted(r.Context(), credentials(r), in.Conversation, in.Type, in.Quote, k)
+			} else {
+				e = calling.Fail(apperror.ServiceUnavailable)
+			}
 		}
 		h.write(w, r, v, e, response.Options{})
 	})

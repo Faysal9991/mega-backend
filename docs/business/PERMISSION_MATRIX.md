@@ -184,3 +184,8 @@ Blocks/restrictions override contact/history/replay; active participant safety r
 remain allowed with blocked/restricted peer. calls.terminate is explicit, audited,
 default-deny and package-unsafe; no staff history/token/media permission. Agency Host
 classifications and global live-room bans are independent. ADR0025.
+
+Private price metadata: calls.pricing.read and calls.pricing.write are protected,
+non-package-safe explicit capabilities; reads/writes audited, no preset grants. Current
+participants/friends only for quotes/receipts/intents/replay; no staff inspection or
+monetary override. Financial acceptance cannot be changed by a pricing capability.

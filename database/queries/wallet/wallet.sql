@@ -74,3 +74,6 @@ SELECT id,public_url,format,width,height,frame_count,duration_ms,processing_prof
 INSERT INTO app.withdrawal_receiver_snapshots(withdrawal_id,method_version_id,method_snapshot,receiver_cipher,masked_details) VALUES($1,$2,sqlc.arg(method_snapshot)::text::jsonb,$3,sqlc.arg(masked_details)::text::jsonb);
 -- name: Receiver :one
 SELECT method_snapshot,receiver_cipher,masked_details FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id=$1;
+
+-- name: PrivateCallPaymentGate :one
+SELECT s.version_id,app.call_money_enabled() AS money_enabled FROM app.call_billing_snapshots s WHERE s.call_id=$1 AND app.private_call_visible(sqlc.arg(actor)::text,s.call_id);

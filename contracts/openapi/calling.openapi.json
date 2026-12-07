@@ -19,7 +19,7 @@
     "/calls": {
       "post": {
         "operationId": "call_start",
-        "description": "Current mutual Messenger friends only. Actor from session; one active slot/account. Other busy callee yields terminal busy reference to caller only; no ringing push. Keys include current device session. Repeated keys return current authoritative state.",
+        "description": "Current mutual Messenger friends only. Actor from session; one active slot/account. Other busy callee yields terminal busy reference to caller only; no ringing push. Keys include current device session. Repeated keys return current authoritative state. Optional quote_id binds current actor/session/conversation/type, rejects expired/stale/used/foreign quotes. Unquoted start remains only for disabled-billing isolated tests and snapshots current pricing metadata atomically. Pricing receipt is /calls/{id}/billing; existing billing_state stays operationally disabled and reserved pricing_policy_ref remains null.",
         "parameters": [
           {
             "name": "X-Installation-ID",
@@ -1166,6 +1166,10 @@
               "audio",
               "video"
             ]
+          },
+          "quote_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
           }
         },
         "required": [

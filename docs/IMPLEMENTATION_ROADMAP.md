@@ -335,3 +335,9 @@ CALLING_VERIFICATION.md records actual checks and limitations. No calling commit
 push/deployment, paid rule or financial write. Independent review pending; production
 gate requires later paid-calling/financial and real RTC acceptance. Historical403/503
 and fixture timeouts remain UNRESOLVED, without investigation. CAL-002 deferred.
+
+2026-12-07: Calling-only local checkpoint139a8c6 verified/committed. CAL-002 pricing
+metadata/quotes/disabled Wallet foundation authorized and implemented under ADR0026;
+CAL-003 monetary paid calling blocked by owner financial acceptance gate. New batch
+uncommitted; independent review pending. CALL_PRICING_VERIFICATION.md records actual
+checks. No historical403/503/WSS1013/Delivery investigation, push/deploy or Admin UI.

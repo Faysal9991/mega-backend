@@ -660,6 +660,27 @@ func (q *Queries) Post(ctx context.Context, arg PostParams) error {
 	return err
 }
 
+const privateCallPaymentGate = `-- name: PrivateCallPaymentGate :one
+SELECT s.version_id,app.call_money_enabled() AS money_enabled FROM app.call_billing_snapshots s WHERE s.call_id=$1 AND app.private_call_visible($2::text,s.call_id)
+`
+
+type PrivateCallPaymentGateParams struct {
+	CallID string
+	Actor  string
+}
+
+type PrivateCallPaymentGateRow struct {
+	VersionID    string
+	MoneyEnabled bool
+}
+
+func (q *Queries) PrivateCallPaymentGate(ctx context.Context, arg PrivateCallPaymentGateParams) (PrivateCallPaymentGateRow, error) {
+	row := q.db.QueryRow(ctx, privateCallPaymentGate, arg.CallID, arg.Actor)
+	var i PrivateCallPaymentGateRow
+	err := row.Scan(&i.VersionID, &i.MoneyEnabled)
+	return i, err
+}
+
 const receiver = `-- name: Receiver :one
 SELECT method_snapshot,receiver_cipher,masked_details FROM app.withdrawal_receiver_snapshots WHERE withdrawal_id=$1
 `

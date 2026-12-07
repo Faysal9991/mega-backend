@@ -18,6 +18,7 @@ import (
 	messengerpg "github.com/Faysal9991/mega-backend/internal/modules/messenger/postgres"
 	socialpg "github.com/Faysal9991/mega-backend/internal/modules/social/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/social/postgres/socialsql"
+	"github.com/Faysal9991/mega-backend/internal/modules/wallet"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/Faysal9991/mega-backend/internal/platform/requestmeta"
 	"github.com/jackc/pgx/v5"
@@ -38,6 +39,7 @@ type Store struct {
 	limits   calling.Limits
 	provider live.Provider
 	endpoint string
+	payments wallet.PrivateCallPayments
 }
 
 func New(pool *pgxpool.Pool, enabled bool, l calling.Limits, p live.Provider, endpoint string) (*Store, error) {
@@ -59,7 +61,7 @@ func New(pool *pgxpool.Pool, enabled bool, l calling.Limits, p live.Provider, en
 	if e != nil {
 		return nil, e
 	}
-	return &Store{pool, g, a, i, enabled, l, p, strings.Replace(endpoint, "https://", "wss://", 1)}, nil
+	return &Store{pool: pool, guard: g, staff: a, identity: i, enabled: enabled, limits: l, provider: p, endpoint: strings.Replace(endpoint, "https://", "wss://", 1), payments: wallet.DisabledPrivateCalls{}}, nil
 }
 func safe(e error) error {
 	if errors.Is(e, pgx.ErrNoRows) {
@@ -88,6 +90,10 @@ func dto(v callingsql.AppPrivateCall, now time.Time) calling.Call {
 }
 func (s *Store) Ready(ctx context.Context) error {
 	ok, e := callingsql.New(s.pool).Ready(ctx)
+	if e != nil || !ok {
+		return calling.Fail(apperror.ServiceUnavailable)
+	}
+	ok, e = qPricingReady(ctx, s.pool)
 	if e != nil || !ok {
 		return calling.Fail(apperror.ServiceUnavailable)
 	}
@@ -123,6 +129,9 @@ func signal(ctx context.Context, tx pgx.Tx, q *callingsql.Queries, v callingsql.
 		actor = v.CallerID
 	}
 	id := access.ID()
+	if e := syncBilling(ctx, q, v, callerOnly); e != nil {
+		return e
+	}
 	if e := q.AddEvent(ctx, callingsql.AddEventParams{ID: id, CallID: v.ID, Revision: v.Revision, State: v.State, Reason: v.Reason, Source: source}); e != nil {
 		return e
 	}
@@ -254,11 +263,14 @@ func (s *Store) within(ctx context.Context, c access.Credentials, id string, fri
 		return fn(ctx, tx, q, p, &v, now.Time)
 	}))
 }
-func (s *Store) Start(ctx context.Context, c access.Credentials, conversation, kind, key string) (out calling.Call, err error) {
+func (s *Store) Start(ctx context.Context, c access.Credentials, conversation, kind, key string) (calling.Call, error) {
+	return s.StartQuoted(ctx, c, conversation, kind, "", key)
+}
+func (s *Store) StartQuoted(ctx context.Context, c access.Credentials, conversation, kind, quoteID, key string) (out calling.Call, err error) {
 	if e := s.admit(); e != nil {
 		return out, e
 	}
-	if !access.ValidID(conversation) || (kind != "audio" && kind != "video") || !access.ValidCorrelation(key) || len(key) > 64 {
+	if !access.ValidID(conversation) || quoteID != "" && !access.ValidID(quoteID) || (kind != "audio" && kind != "video") || !access.ValidCorrelation(key) || len(key) > 64 {
 		return out, calling.Fail(apperror.ValidationFailed)
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.limits.Database)
@@ -271,7 +283,11 @@ func (s *Store) Start(ctx context.Context, c access.Credentials, conversation, k
 	if e != nil {
 		return out, safe(e)
 	}
-	fingerprint := identity.Digest(conversation + ":" + kind + ":" + p.SessionID)
+	binding := conversation + ":" + kind + ":" + p.SessionID
+	if quoteID != "" {
+		binding += ":quote:" + quoteID
+	}
+	fingerprint := identity.Digest(binding)
 	err = safe(s.guard.Authorized(ctx, c, peer, func(ctx context.Context, tx pgx.Tx, a string) error {
 		q := callingsql.New(tx)
 		ok, e := q.Allowed(ctx, callingsql.AllowedParams{Viewer: a, Conversation: conversation})
@@ -301,6 +317,10 @@ func (s *Store) Start(ctx context.Context, c access.Credentials, conversation, k
 			return nil
 		}
 		if !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		version, e := s.resolvePrice(ctx, q, a, p.SessionID, conversation, kind, quoteID, now.Time)
+		if e != nil {
 			return e
 		}
 		n, e := identitysql.New(tx).Rate(ctx, identity.Digest("private-call-start:"+a))
@@ -349,6 +369,9 @@ func (s *Store) Start(ctx context.Context, c access.Credentials, conversation, k
 			}
 			return now.Time.Add(s.limits.Quarantine)
 		}())}); e != nil {
+			return e
+		}
+		if e = q.SaveBillingSnapshot(ctx, callingsql.SaveBillingSnapshotParams{CallID: v.ID, VersionID: version, QuoteID: pgtype.Text{String: quoteID, Valid: quoteID != ""}}); e != nil {
 			return e
 		}
 		if e = signal(ctx, tx, q, v, a, "initiation", state == "busy"); e != nil {

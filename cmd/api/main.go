@@ -157,6 +157,7 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			pool.Close()
 			return databaseRuntime{}, err
 		}
+		calls.WithPayments(financial)
 		socialStore.WithSafety(calls.Invalidate)
 		liveService.WithPrivateCalls(calls)
 		messengerStore, err := messengerpg.New(pool, 8*time.Second, messenger.DefaultLimits())

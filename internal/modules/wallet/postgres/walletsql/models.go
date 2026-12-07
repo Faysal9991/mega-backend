@@ -94,6 +94,84 @@ type AppAgencyManager struct {
 	AccountID string
 }
 
+type AppCallBillingEvent struct {
+	ID            string
+	CallID        string
+	Revision      int64
+	State         string
+	GateReason    string
+	EvidenceState string
+	CallRevision  int64
+	CreatedAt     pgtype.Timestamptz
+}
+
+type AppCallBillingReceipt struct {
+	CallID        string
+	Revision      int64
+	CallRevision  int64
+	State         string
+	GateReason    string
+	EvidenceState string
+	ObservedMs    int64
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type AppCallBillingSnapshot struct {
+	CallID    string
+	VersionID string
+	QuoteID   pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppCallPaymentIntent struct {
+	ID          string
+	ActorID     string
+	CallID      string
+	Action      string
+	Key         string
+	Fingerprint string
+	State       string
+	CreatedAt   pgtype.Timestamptz
+}
+
+type AppCallPriceCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	VersionID   string
+}
+
+type AppCallPriceHead struct {
+	CallType  string
+	VersionID string
+}
+
+type AppCallPriceQuote struct {
+	ID             string
+	ActorID        string
+	SessionID      string
+	ConversationID string
+	CallType       string
+	VersionID      string
+	Key            string
+	Fingerprint    string
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
+type AppCallPriceVersion struct {
+	ID               string
+	CallType         string
+	Revision         int64
+	PreviousID       pgtype.Text
+	Rate             pgtype.Int8
+	ChargesRequested bool
+	Unit             string
+	ActorID          pgtype.Text
+	Reason           string
+	CreatedAt        pgtype.Timestamptz
+}
+
 type AppDeliveryAnnouncement struct {
 	ID        string
 	Template  string

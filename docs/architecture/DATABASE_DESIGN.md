@@ -149,3 +149,8 @@ history; append-only evidence/events/reports/receipts; close-once observed segme
 Immutable identity/pricing-null/terminal metadata; explicit default-deny termination
 capability. Short sorted pair transactions; remote provider I/O after commit.
 No Wallet or financial schema changes. ADR0025 and CALLING_VERIFICATION.md.
+
+Migration24 adds call price versions/CAS heads and keyset history, actor/session-bound
+quotes, immutable per-call price references, monotonic terminal-immutable nonmonetary
+receipts/events and idempotent blocked intents. Existing financial schema unchanged;
+DB call_money_enabled() hard false. ADR0026; no monetary amount/payer assumptions.
