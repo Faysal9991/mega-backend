@@ -4722,7 +4722,9 @@
               "package_updated",
               "withdrawal_approved",
               "withdrawal_rejected",
-              "withdrawal_cancelled"
+              "withdrawal_cancelled",
+              "friend_request_received",
+              "friend_request_accepted"
             ]
           },
           "reference": {

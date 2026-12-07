@@ -159,3 +159,12 @@ media.manage; READY purpose/ownership is checked before assignment, previously
 approved same-method logos may be retained by another authorized editor.
 Existing withdrawals.review alone authorizes specific audited full receiver reads;
 ordinary history, retry, administrative list and review mutation remain masked.
+
+Social (ADR0023): current active authenticated account/installation/session only;
+actor never comes from request body. Recipient alone accepts/rejects; sender alone
+cancels. Either participant removes friendship, either user controls own directional
+follow/block, own lists/counts/privacy. No staff/package bypass. Block overrides
+social consent and authorized presence; only mutual friends with target consent
+see online IDs. Live seat invitation checks blocks, without room kicks/global bans.
+Existing account-wide restriction uses Identity restricted; no new banned/deleted
+status is invented. Missing/hard-deleted accounts cannot authenticate or interact.

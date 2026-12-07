@@ -1,0 +1,47 @@
+[
+  {
+    "schema": "PrivacyResponse",
+    "body": {
+      "success": true,
+      "code": "SOCIAL_PRIVACY_FETCHED",
+      "data": {
+        "friend_requests": "nobody",
+        "presence": "nobody"
+      },
+      "request_id": "fixture-social"
+    }
+  },
+  {
+    "schema": "RelationshipResponse",
+    "body": {
+      "success": true,
+      "code": "SOCIAL_RELATIONSHIP_FETCHED",
+      "data": {
+        "friendship": "none",
+        "request_id": "",
+        "following": false,
+        "followed_by": false,
+        "blocked": false
+      },
+      "request_id": "fixture-social"
+    }
+  },
+  {
+    "schema": "PageResponse",
+    "body": {
+      "success": true,
+      "code": "SOCIAL_LIST_FETCHED",
+      "data": {
+        "items": []
+      },
+      "request_id": "fixture-social",
+      "meta": {
+        "pagination": {
+          "limit": 20,
+          "next_cursor": null,
+          "has_more": false
+        }
+      }
+    }
+  }
+]

@@ -111,3 +111,10 @@ limits apply; existing policy alone charges fees. Method fees are metadata-only,
 charging/precedence pending owner policy. Disabled/changed methods cannot alter
 saved pending snapshots or silently cancel holds. Receiver is encrypted, ordinary
 views masked, and specific full reviewer reads audited. Approval never means paid.
+
+Social (owner2026-12-07, ADR0023): friendship requires recipient acceptance of the
+current request generation; crossed requests conflict, follows remain directional
+and independent. Requests and presence default nobody, opt-in everyone/friends
+respectively. Block cancels requests/removes friendship and both follows, suppresses
+authored personal notices, never changes Live participation or financial powers.
+Unblock restores nothing. Own-user graph/counts only; see social.openapi.json.

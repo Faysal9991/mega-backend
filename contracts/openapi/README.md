@@ -130,3 +130,5 @@ Only specific audited review detail exposes plaintext; other projections are mas
 Method fee metadata is not charged. Delivery upload adds withdrawal_method_logo
 through existing validators/storage. See ADR0022 for key injection/retention and
 migration20 rollback gates; real payout APIs remain excluded.
+
+Social: `social.openapi.json`, `fixtures/social.json`, `validate_social.py`; ADR0023.

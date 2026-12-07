@@ -61,3 +61,11 @@ receiver/limit/new-method omissions, CONFLICT for stale/disabled configuration o
 mismatched retry, NOT_FOUND for missing method/withdrawal, FORBIDDEN for current
 capability denial, FINANCIAL_CONFIGURATION_REQUIRED for unavailable receiver key.
 No receiver values, configuration secrets or SQL details appear in errors.
+
+Social reuses VALIDATION_FAILED (self, ID/range/privacy), CONFLICT (crossed/stale/
+unauthorized request transition or mismatched idempotency payload), FORBIDDEN
+(current block/target restriction/privacy), UNAUTHENTICATED (invalid/revoked/
+restricted actor proof), NOT_FOUND (missing target), RATE_LIMITED (120/min, retry60s),
+and SERVICE_UNAVAILABLE (unavailable authority). Success codes:
+SOCIAL_RELATIONSHIP_FETCHED/UPDATED, SOCIAL_PRIVACY_FETCHED, SOCIAL_COUNTS_FETCHED,
+SOCIAL_LIST_FETCHED. No internal SQL/actor proof leaks.

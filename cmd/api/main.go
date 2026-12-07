@@ -30,6 +30,8 @@ import (
 	packagepg "github.com/Faysal9991/mega-backend/internal/modules/packages/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/realtime"
 	realtimepg "github.com/Faysal9991/mega-backend/internal/modules/realtime/postgres"
+	socialhttp "github.com/Faysal9991/mega-backend/internal/modules/social/httpapi"
+	socialpg "github.com/Faysal9991/mega-backend/internal/modules/social/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/wallet"
 	wallethttp "github.com/Faysal9991/mega-backend/internal/modules/wallet/httpapi"
 	walletpg "github.com/Faysal9991/mega-backend/internal/modules/wallet/postgres"
@@ -133,6 +135,12 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			return databaseRuntime{}, err
 		}
 
+		socialStore, err := socialpg.New(pool, 8*time.Second)
+		if err != nil {
+			pool.Close()
+			return databaseRuntime{}, err
+		}
+
 		if err := checkIdentitySchema(ctx, cfg.ConnectTimeout, func(check context.Context) error {
 			if err := repository.Ready(check); err != nil {
 				return err
@@ -144,6 +152,9 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			if err := deliveryRepo.Ready(check); err != nil {
+				return err
+			}
+			if err := socialStore.Ready(check); err != nil {
 				return err
 			}
 			return packageRepo.Ready(check)
@@ -204,6 +215,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			dh.Mount(router)
+			sh, err := socialhttp.New(socialStore, logger)
+			if err != nil {
+				return err
+			}
+			sh.Mount(router)
 			if wsConfig.Enabled {
 				store, e := realtimepg.New(pool)
 				if e != nil {

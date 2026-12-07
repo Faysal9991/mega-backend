@@ -207,7 +207,7 @@ func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (str
 		}
 		remote, cancel := context.WithTimeout(ctx, 5*time.Second)
 		kind := v.Kind
-		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") {
+		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") {
 			kind = "account_event"
 		}
 		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: kind, EventID: v.ID, Template: v.Template})

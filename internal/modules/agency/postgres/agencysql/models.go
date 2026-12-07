@@ -655,6 +655,48 @@ type AppRoomGift struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type AppSocialBlockHistory struct {
+	ID        string
+	ActorID   string
+	TargetID  string
+	Blocked   bool
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppSocialCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	Result      []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+type AppSocialCount struct {
+	AccountID string
+	Followers int64
+	Following int64
+}
+
+type AppSocialEdge struct {
+	OwnerID string
+	Kind    string
+	PeerID  string
+}
+
+type AppSocialPair struct {
+	LowID     string
+	HighID    string
+	RequestID string
+	Requester string
+	State     string
+}
+
+type AppSocialPrivacy struct {
+	AccountID      string
+	FriendRequests string
+	Presence       string
+}
+
 type AppWalletAccount struct {
 	ID      string
 	OwnerID pgtype.Text

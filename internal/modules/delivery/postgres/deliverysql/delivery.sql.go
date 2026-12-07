@@ -792,6 +792,29 @@ func (q *Queries) Notification(ctx context.Context, arg NotificationParams) erro
 	return err
 }
 
+const notificationActor = `-- name: NotificationActor :exec
+INSERT INTO app.notifications(id,account_id,kind,reference,payload) VALUES($1,$2,$3,$4,jsonb_build_object('actor_id',$5::text)) ON CONFLICT(account_id,kind,reference) DO NOTHING
+`
+
+type NotificationActorParams struct {
+	ID        string
+	AccountID string
+	Kind      string
+	Reference string
+	ActorID   string
+}
+
+func (q *Queries) NotificationActor(ctx context.Context, arg NotificationActorParams) error {
+	_, err := q.db.Exec(ctx, notificationActor,
+		arg.ID,
+		arg.AccountID,
+		arg.Kind,
+		arg.Reference,
+		arg.ActorID,
+	)
+	return err
+}
+
 const notificationFanoutStep = `-- name: NotificationFanoutStep :one
 SELECT app.notification_fanout_step($1,$2)::boolean
 `
@@ -1156,7 +1179,7 @@ func (q *Queries) RemoveDevice(ctx context.Context, arg RemoveDeviceParams) erro
 
 const resolvePush = `-- name: ResolvePush :one
 SELECT d.token_cipher,n.kind,n.id,n.reference,COALESCE(announcement.template,'')::text AS template FROM app.push_devices d JOIN app.notifications n ON n.account_id=d.account_id JOIN app.identity_accounts a ON a.id=d.account_id JOIN app.identity_installations i ON i.id=d.installation_id JOIN app.identity_sessions s ON s.id=d.session_id JOIN app.notification_preferences p ON p.account_id=d.account_id LEFT JOIN app.delivery_announcements announcement ON announcement.id=n.reference
-WHERE NOT EXISTS(SELECT 1 FROM app.ws_connections c JOIN app.identity_sessions online ON online.id=c.session_id JOIN app.identity_installations device ON device.id=c.installation_id WHERE c.account_id=n.account_id AND c.expires_at>clock_timestamp() AND NOT online.revoked AND online.access_hash=c.access_hash AND online.access_expires_at>clock_timestamp() AND online.expires_at>clock_timestamp() AND NOT device.restricted) AND n.expires_at>clock_timestamp() AND n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END
+WHERE NOT EXISTS(SELECT 1 FROM app.social_edges b WHERE b.kind='block' AND ((b.owner_id=n.account_id AND b.peer_id=n.payload->>'actor_id') OR (b.peer_id=n.account_id AND b.owner_id=n.payload->>'actor_id'))) AND NOT EXISTS(SELECT 1 FROM app.ws_connections c JOIN app.identity_sessions online ON online.id=c.session_id JOIN app.identity_installations device ON device.id=c.installation_id WHERE c.account_id=n.account_id AND c.expires_at>clock_timestamp() AND NOT online.revoked AND online.access_hash=c.access_hash AND online.access_expires_at>clock_timestamp() AND online.expires_at>clock_timestamp() AND NOT device.restricted) AND n.expires_at>clock_timestamp() AND n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END
 `
 
 type ResolvePushParams struct {

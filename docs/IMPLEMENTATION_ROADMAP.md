@@ -311,3 +311,10 @@ WDR-002 implemented per WITHDRAWAL_METHODS_PLAN.md / ADR0022, evidence in
 WITHDRAWAL_METHODS_VERIFICATION.md. Fee charging beyond existing Wallet policy
 pending; no external settlement. Independent review deferred/pending, no new batch
 commit/push/deploy or infrastructure changes authorized.
+
+2026-12-07 owner-authorized Social batch at clean ade513d (Withdrawal already
+committed): SOC-001 follows/blocks, SOC-002 friendships, PRS-002 authorized online
+friends/privacy and NTF-004 friend notifications. ADR0023 / SOCIAL_PLAN.md;
+SOCIAL_VERIFICATION.md records actual evidence and remaining gates. No independent
+review, new batch commit/push/deploy, infrastructure or out-of-scope business work.
+Historical403/503/fixture timeouts remain UNRESOLVED and uninvestigated.

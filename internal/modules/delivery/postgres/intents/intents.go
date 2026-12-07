@@ -39,3 +39,12 @@ func Notify(ctx context.Context, db deliverysql.DBTX, account, kind, reference s
 func PruneExpiredComments(ctx context.Context, db deliverysql.DBTX, room string) error {
 	return deliverysql.New(db).PruneRoomCommentOutbox(ctx, room)
 }
+
+// NotifyActor retains the author for current block filtering. Callers must hold
+// both account locks and authorize the interaction before inserting the intent.
+func NotifyActor(ctx context.Context, db deliverysql.DBTX, account, actor, kind, reference string) error {
+	if _, _, ok := delivery.Template(kind); !ok {
+		return delivery.Fail("VALIDATION_FAILED")
+	}
+	return deliverysql.New(db).NotificationActor(ctx, deliverysql.NotificationActorParams{ID: access.ID(), AccountID: account, Kind: kind, Reference: reference, ActorID: actor})
+}

@@ -125,3 +125,10 @@ withdrawal_receiver_snapshots FK to existing withdrawal/version, immutable confi
 AES-GCM ciphertext and masked JSON. No financial function/writer or ledger changes.
 Versions retain Media GC references. Runtime cannot update/delete snapshots/versions;
 prior withdrawals need no backfill. Down refuses retained state/capability assignments.
+
+Social migration21 (ADR0023): canonical low/high pair + unique request_id, owner/
+kind/peer primary index for bounded keyset projections, append-only block history
+indexed by actor/time/id, actor/key idempotency receipts, own privacy and O(1)
+transactional follow counters. Identity foreign keys remove deleted accounts' edges;
+financial tables and migrations1–20 unchanged. No expensive aggregate in list/count
+endpoints. Retained-state rollback refuses; no historical import or legacy adapter.

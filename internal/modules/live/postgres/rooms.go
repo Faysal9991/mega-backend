@@ -9,6 +9,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres/intents"
 	"github.com/Faysal9991/mega-backend/internal/modules/live"
 	"github.com/Faysal9991/mega-backend/internal/modules/live/postgres/livesql"
+	"github.com/Faysal9991/mega-backend/internal/modules/social/postgres/socialsql"
 	"github.com/Faysal9991/mega-backend/internal/platform/apperror"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -353,6 +354,17 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 	default:
 		return out, live.Fail(apperror.ValidationFailed)
 	}
+	// Existing Access authorization holds actor/target account write locks.
+	// Social takes shared locks in the same order, so accept/block/invite serialize.
+	if in.Kind == "seat.invite" {
+		blocked, e := socialsql.New(tx).Blocked(ctx, socialsql.BlockedParams{OwnerID: actor, PeerID: target})
+		if e != nil {
+			return out, e
+		}
+		if blocked.Bool {
+			return out, live.Fail(apperror.Forbidden)
+		}
+	}
 	updated, e := q.UpdateMember(ctx, livesql.UpdateMemberParams{RoomID: in.ID, AccountID: target, Role: next.Role, State: next.State, Muted: next.Muted, Seat: next.Seat, InvitedSeat: next.InvitedSeat})
 	if e != nil {
 		return out, e
@@ -363,7 +375,7 @@ func (r *Repository) roomCommand(ctx context.Context, tx pgx.Tx, q *livesql.Quer
 		}
 	}
 	if in.Kind == "seat.invite" {
-		if e := intents.Notify(ctx, tx, target, "room_invitation", in.Key); e != nil {
+		if e := intents.NotifyActor(ctx, tx, target, actor, "room_invitation", in.Key); e != nil {
 			return out, e
 		}
 	}

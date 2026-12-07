@@ -90,3 +90,12 @@ sql:
         out: internal/modules/realtime/postgres/realtimesql
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries/social
+    gen:
+      go:
+        package: socialsql
+        out: internal/modules/social/postgres/socialsql
+        sql_package: pgx/v5
+        emit_empty_slices: true

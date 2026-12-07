@@ -137,3 +137,12 @@ single writer. Method versions and private receiver snapshots share the reservat
 transaction. Only specific audited reviewers decrypt; lists/retry remain masked.
 Media validation/storage and Delivery/WS withdrawal events remain existing owners.
 No external payout adapter, second ledger, event bus or infrastructure component.
+
+Social (ADR0023) owns canonical friendship requests, directional follow/block
+edges, privacy and own-user projections. It reuses current Identity security
+primitives, the shared bounded PostgreSQL pool and private Realtime presence;
+Delivery retains inbox/outbox/FCM ownership. No background Social worker, Redis
+requirement, process-local relationship state, financial writer or Live-room ban
+is added. Existing Live seat invitations check the shared block projection while
+holding current actor/target authorization locks. See social.openapi.json and
+SOCIAL_VERIFICATION.md for scope and actual acceptance evidence.
