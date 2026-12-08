@@ -3777,7 +3777,8 @@
               "vehicle_effect",
               "withdrawal_method_logo",
               "messenger_image",
-              "feed_image"
+              "feed_image",
+              "event_poster"
             ]
           },
           "target_id": {
@@ -3960,7 +3961,7 @@
             }
           }
         ],
-        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target. messenger_image is own-only without media.manage, PNG/JPEG validation to private PNG READY main/thumbnail, no public URLs; private message authorization required for download. No audio format accepted."
+        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target. messenger_image is own-only without media.manage, PNG/JPEG validation to private PNG READY main/thumbnail, no public URLs; private message authorization required for download. No audio format accepted. event_poster uses the same validated private PNG/JPEG pipeline, own-only purpose without media.manage, no public URL; current Events authorization required before/after download. No Feed/Messenger cross-purpose reuse."
       },
       "AttachRequest": {
         "type": "object",
@@ -4239,7 +4240,8 @@
               "vehicle_effect",
               "withdrawal_method_logo",
               "messenger_image",
-              "feed_image"
+              "feed_image",
+              "event_poster"
             ]
           },
           "state": {
@@ -4732,7 +4734,8 @@
               "messenger_event",
               "call_event",
               "call_billing",
-              "feed_event"
+              "feed_event",
+              "scheduled_event"
             ]
           },
           "reference": {
@@ -4763,7 +4766,7 @@
           },
           "payload": {
             "type": "object",
-            "maxProperties": 4,
+            "maxProperties": 5,
             "description": "Server-owned minimal references/status only; UTF-8 encoded JSON at most 2048 bytes."
           },
           "read_at": {
@@ -4783,6 +4786,31 @@
           "version",
           "payload",
           "read_at"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "scheduled_event"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "$ref": "events.openapi.json#/components/schemas/NotificationPayload"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "payload": {
+                  "maxProperties": 4
+                }
+              }
+            }
+          }
         ]
       },
       "Delivery": {

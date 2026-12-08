@@ -23,7 +23,12 @@ type PrivateCalls interface {
 	Deliver(context.Context, string, string, json.RawMessage) error
 	Recover(context.Context) error
 }
+type ScheduledEvents interface {
+	Deliver(context.Context, string, string, json.RawMessage) error
+	Maintain(context.Context) error
+}
 type Dispatcher struct {
+	Events  ScheduledEvents
 	Calls   PrivateCalls
 	Repo    *Repository
 	Rooms   delivery.RoomProvider
@@ -49,6 +54,9 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 		return errors.New("invalid dispatcher configuration")
 	}
 	topics := []string{"notification_fanout"}
+	if d.Events != nil {
+		topics = append(topics, "event_notice")
+	}
 	if d.Calls != nil {
 		topics = append(topics, "private_call")
 	}
@@ -173,6 +181,11 @@ func (d *Dispatcher) Step(ctx context.Context, topics []string) (bool, error) {
 func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (string, string, error) {
 	q := deliverysql.New(d.Repo.pool)
 	switch job.Topic {
+	case "event_notice":
+		if d.Events == nil {
+			return "", "", errors.New("scheduled events unavailable")
+		}
+		return "delivered", "", d.Events.Deliver(ctx, job.ID, job.LeaseID, job.Payload)
 	case "private_call":
 		if d.Calls == nil {
 			return "", "", errors.New("private calling unavailable")
@@ -240,7 +253,7 @@ func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (str
 		}
 		remote, cancel := context.WithTimeout(ctx, 5*time.Second)
 		kind := v.Kind
-		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" || kind == "call_event" || kind == "feed_event" {
+		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" || kind == "call_event" || kind == "feed_event" || kind == "scheduled_event" {
 			kind = "account_event"
 		}
 		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: kind, EventID: v.ID, Template: v.Template})
@@ -313,8 +326,8 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 	keys := []string{v.ObjectKey}
 	if !referenced.Bool {
 		keys = append(keys, v.ApprovedKey, v.ThumbnailKey)
-		if v.ApprovedKey == "" && v.Purpose == "feed_image" {
-			keys = append(keys, r.cfg.Prefix+"/private/feed/approved/"+id+"/image.png", r.cfg.Prefix+"/private/feed/approved/"+id+"/thumbnail.png")
+		if v.ApprovedKey == "" && (v.Purpose == "feed_image" || v.Purpose == "event_poster") {
+			keys = append(keys, r.cfg.Prefix+"/private/"+delivery.PrivateImageNamespace(v.Purpose)+"/approved/"+id+"/image.png", r.cfg.Prefix+"/private/"+delivery.PrivateImageNamespace(v.Purpose)+"/approved/"+id+"/thumbnail.png")
 		}
 		if v.ApprovedKey == "" {
 			keys = append(keys, r.cfg.Prefix+"/approved/"+id+"/image.png", r.cfg.Prefix+"/approved/"+id+"/image.gif", r.cfg.Prefix+"/approved/"+id+"/image.svga", r.cfg.Prefix+"/approved/"+id+"/thumbnail.png")
@@ -344,6 +357,11 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 
 // Maintenance is bounded and does not scan global tokens in application memory.
 func (d *Dispatcher) Maintenance(ctx context.Context) error {
+	if d.Events != nil {
+		if e := d.Events.Maintain(ctx); e != nil {
+			return e
+		}
+	}
 	outbox := deliverysql.New(d.Repo.pool)
 	if e := outbox.PersonalRealtimeMaintenance(ctx); e != nil {
 		return safe(e)

@@ -62,7 +62,7 @@ func TestIntegrationFoundation(t *testing.T) {
 	if err := migrator.Up(ctx); err != nil {
 		t.Fatal("idempotent migration", err)
 	}
-	if v, err := migrator.Version(ctx); err != nil || v != 25 {
+	if v, err := migrator.Version(ctx); err != nil || v != 26 {
 		t.Fatal("migration version")
 	}
 

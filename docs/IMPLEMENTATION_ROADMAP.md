@@ -347,3 +347,16 @@ already committed/pushed by earlier instruction). FED-001 implemented under ADR0
 FEED_VERIFICATION.md records actual results. No checkpoint/new commit/push/deploy,
 financial behavior, private Messenger reuse or independent review. Prior403/503,
 WSS/Delivery and Call Pricing PG failures remain UNRESOLVED without investigation.
+
+## Owner-authorized Scheduled Events batch —2026-12-08
+
+Feed checkpoint45517e4 committed/pushed normally, HEAD=origin/main before Events edits;
+Call Pricing already committed separately77b4457, not mixed. Current Events code is
+uncommitted: ADR0028, architecture/EVENTS_PLAN.md and EVENTS_VERIFICATION.md. Backend-only
+scheduling, performer consent, private posters and existing durable Delivery reminders.
+No new Events commit/push/deployment or independent review; review pending. Monetary
+billing remains DISABLED. Historical403/503/WSS/Delivery/CallPricing availability results
+remain UNRESOLVED and uninvestigated. Real RTC/FCM/Garage/device/load acceptance is not
+inferred from fakes or isolated database tests; no infrastructure/paid tickets/UI.
+
+Events acceptance remains UNRESOLVED: final isolated lifecycle/race fixture and one affected retry returned SERVICE_UNAVAILABLE. No availability diagnosis; remaining scenarios are pending, not verified. Financial cleanup/fingerprints passed.

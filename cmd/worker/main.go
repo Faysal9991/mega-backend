@@ -21,6 +21,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/fcm"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/objectstore"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/roomdata"
+	eventspg "github.com/Faysal9991/mega-backend/internal/modules/events/postgres"
 	"github.com/Faysal9991/mega-backend/internal/platform/config"
 	"github.com/Faysal9991/mega-backend/internal/platform/logging"
 	"github.com/Faysal9991/mega-backend/internal/platform/postgres"
@@ -82,6 +83,21 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 		return e
 	}
 	d := &deliverypg.Dispatcher{Repo: repo, Workers: cfg.Workers, Logger: logger.With("component", "delivery_worker")}
+	eventsLive, e := livepg.New(pool, livedomain.Limits{DatabaseTimeout: live.Limits.DatabaseTimeout, Capacity: live.Limits.Capacity, Seats: live.Limits.Seats, TokenTTL: live.Limits.TokenTTL, ProviderTimeout: live.Limits.ProviderTimeout, EventAge: live.Limits.EventAge, Compatibility: livedomain.Compatibility(live.Limits.Compatibility)})
+	if e != nil {
+		return e
+	}
+	eventsStore, e := eventspg.New(pool, eventsLive, 8*time.Second)
+	if e != nil {
+		return e
+	}
+	eventCheck, eventDone := context.WithTimeout(ctx, db.ConnectTimeout)
+	e = eventsStore.Ready(eventCheck)
+	eventDone()
+	if e != nil {
+		return e
+	}
+	d.Events = eventsStore
 	if callsEnabled {
 		callProvider := liveprovider.New(live.URL, live.Key, live.Secret)
 		calls, err := callingpg.New(pool, true, calling.DefaultLimits(), callProvider, live.URL)

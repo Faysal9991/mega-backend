@@ -33,8 +33,8 @@ func TestIntegrationMessengerSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 25 {
-		t.Fatal("latest25", e)
+	if v, e := m.Version(ctx); e != nil || v != 26 {
+		t.Fatal("latest26", e)
 	}
 	var safe bool
 	if e = m.db.QueryRowContext(ctx, "SELECT NOT has_table_privilege('biho_live_test_app','app.messenger_reports','DELETE') AND NOT has_table_privilege('biho_live_test_app','app.messenger_events','UPDATE') AND NOT has_column_privilege('biho_live_test_app','app.messenger_edits','revision','UPDATE') AND (SELECT relpersistence='u' FROM pg_class WHERE oid='app.messenger_typing'::regclass)").Scan(&safe); e != nil || !safe {

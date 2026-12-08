@@ -375,6 +375,9 @@ func (r *Repository) Attachment(ctx context.Context, c access.Credentials, purpo
 func (r *Repository) ReadPrivate(ctx context.Context, id string, preview bool) ([]byte, error) {
 	return r.readPrivateImage(ctx, id, preview, "messenger_image")
 }
+func (r *Repository) ReadEventPoster(ctx context.Context, id string, preview bool) ([]byte, error) {
+	return r.readPrivateImage(ctx, id, preview, "event_poster")
+}
 func (r *Repository) ReadFeedImage(ctx context.Context, id string, preview bool) ([]byte, error) {
 	return r.readPrivateImage(ctx, id, preview, "feed_image")
 }

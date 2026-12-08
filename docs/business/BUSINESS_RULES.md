@@ -149,3 +149,13 @@ One-hop references preserve attribution without copied private content. Four own
 private READY feed images, fixed reactions, depth2 replies, atomic active-row totals
 and scoped idempotency. Mentions notify current visible mutual friends only. Current
 privacy also gates notification replay and media; delivered bytes cannot be retracted.
+
+## Scheduled Events — owner batch2026-12-08
+
+ADR0028 defines authorized scheduling and performer consent. Capacity includes host;
+request is pending only; approval checks slot/event capacity and all approved performer
+overlaps. Reschedule cancels old slots/reservations; no automatic migration of consent.
+Explicit UTC instants and Asia/Dhaka display; no floating local timestamps. Public is
+authenticated, invite-only is current mutual friends plus invitation; block and current
+account/Live restrictions override both. Booking/invitation/RSVP never grant Live access.
+No tickets, prices, reservations, revenue, Wallet writes or paid-calling enablement.

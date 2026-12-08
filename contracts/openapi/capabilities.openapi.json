@@ -4806,7 +4806,10 @@
               "calls.pricing.read",
               "calls.pricing.write",
               "feed.posts.moderate",
-              "feed.comments.moderate"
+              "feed.comments.moderate",
+              "events.manage",
+              "events.bookings.manage",
+              "events.categories.manage"
             ]
           },
           "room_id": {
@@ -4955,7 +4958,10 @@
                     "calls.pricing.read",
                     "calls.pricing.write",
                     "feed.posts.moderate",
-                    "feed.comments.moderate"
+                    "feed.comments.moderate",
+                    "events.manage",
+                    "events.bookings.manage",
+                    "events.categories.manage"
                   ]
                 },
                 "package_safe": {
@@ -5026,7 +5032,10 @@
                 "calls.pricing.read",
                 "calls.pricing.write",
                 "feed.posts.moderate",
-                "feed.comments.moderate"
+                "feed.comments.moderate",
+                "events.manage",
+                "events.bookings.manage",
+                "events.categories.manage"
               ]
             },
             "maxItems": 45
