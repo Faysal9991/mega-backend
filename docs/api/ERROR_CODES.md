@@ -101,3 +101,8 @@ UNAUTHENTICATED/FORBIDDEN (current account/session/Live/staff authority), NOT_FO
 RATE_LIMITED (Retry-After60), SERVICE_UNAVAILABLE (Retry-After1). Successful event APIs
 use EVENT_REQUEST_COMPLETED; categories/commands/lists use standard envelopes, and
 lists use meta.pagination. No SQL/provider/private details in errors.
+
+Effects reuse DELIVERY_REQUEST_COMPLETED and existing errors: validation for unsafe
+metadata/assets, forbidden for current authority, conflict for stale versions/session/
+disabled policy, rate-limited for bounded effect capacity (Retry-After60), unavailable
+for dependencies (Retry-After1). No provider/SQL/internal credentials in responses.

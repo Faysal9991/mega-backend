@@ -139,3 +139,8 @@ Scheduled Events: `events.openapi.json`, `fixtures/events.json`, `validate_event
 ADR0028. Authenticated `/api/v1/events` scheduling only; current Live room admission
 remains authoritative. Private event_poster purpose; actor/key idempotency and event
 CAS, UTC instants/AsiaDhaka display. New Events batch uncommitted; review pending.
+
+Rocket/celebrations: effects.openapi.json, fixtures/effects.json, validate_effects.py;
+ADR0029 and architecture/ROCKET_CLIENT_CONTRACT.md. Existing Delivery success/error
+contracts, strict privileged configuration/test routes, current member-only replay,
+server-only LiveKit metadata; no binary signaling, payment assertion or new Wallet writer.

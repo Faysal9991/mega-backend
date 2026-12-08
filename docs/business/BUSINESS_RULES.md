@@ -159,3 +159,10 @@ Explicit UTC instants and Asia/Dhaka display; no floating local timestamps. Publ
 authenticated, invite-only is current mutual friends plus invitation; block and current
 account/Live restrictions override both. Booking/invitation/RSVP never grant Live access.
 No tickets, prices, reservations, revenue, Wallet writes or paid-calling enablement.
+
+Rocket batch: ADR0029 defines nonfinancial effect limits/configuration. Animation is
+never settlement evidence. No diamond deduction, paid purchase, exchange, distribution
+or financial policy change. Existing package visuals/entitlements remain independent.
+Explicit scheduled-event effect references do not alter Events booking/financial logic;
+Events PostgreSQL acceptance remains BLOCKED. Gift freshness/eligibility/spam failure
+skips the optional effect without reversing an already settled gift.

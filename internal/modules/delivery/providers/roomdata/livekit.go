@@ -16,6 +16,12 @@ func NewLiveKit(url, key, secret string) *LiveKit {
 func (l *LiveKit) SendGift(ctx context.Context, session string, data []byte) error {
 	return l.send(ctx, session, "room.gift.v1", data)
 }
+func (l *LiveKit) SendEffect(ctx context.Context, session string, data []byte) error {
+	if len(data) > 2048 {
+		return errors.New("effect exceeds bound")
+	}
+	return l.send(ctx, session, "biho.room.effect.v1", data)
+}
 func (l *LiveKit) SendComment(ctx context.Context, session string, data []byte) error {
 	return l.send(ctx, session, "biho.room.comment.v1", data)
 }

@@ -3778,7 +3778,8 @@
               "withdrawal_method_logo",
               "messenger_image",
               "feed_image",
-              "event_poster"
+              "event_poster",
+              "room_effect"
             ]
           },
           "target_id": {
@@ -3868,12 +3869,32 @@
                 }
               },
               "else": {
-                "properties": {
-                  "content_type": {
-                    "enum": [
-                      "image/png",
-                      "image/jpeg"
-                    ]
+                "if": {
+                  "properties": {
+                    "purpose": {
+                      "const": "room_effect"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "content_type": {
+                      "enum": [
+                        "image/png",
+                        "image/gif",
+                        "application/x-svga"
+                      ]
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "content_type": {
+                      "enum": [
+                        "image/png",
+                        "image/jpeg"
+                      ]
+                    }
                   }
                 }
               }
@@ -3961,7 +3982,7 @@
             }
           }
         ],
-        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target. messenger_image is own-only without media.manage, PNG/JPEG validation to private PNG READY main/thumbnail, no public URLs; private message authorization required for download. No audio format accepted. event_poster uses the same validated private PNG/JPEG pipeline, own-only purpose without media.manage, no public URL; current Events authorization required before/after download. No Feed/Messenger cross-purpose reuse."
+        "description": "withdrawal_method_logo reuses private Media validation; requires media.manage and withdrawals.methods.manage, target omitted/empty or uploading administrator only. READY references only; no package target. messenger_image is own-only without media.manage, PNG/JPEG validation to private PNG READY main/thumbnail, no public URLs; private message authorization required for download. No audio format accepted. event_poster uses the same validated private PNG/JPEG pipeline, own-only purpose without media.manage, no public URL; current Events authorization required before/after download. No Feed/Messenger cross-purpose reuse. room_effect requires media.manage plus effects.manage at upload; dedicated own-target PNG/GIF/limited SVGA validation, no package_id or arbitrary URL. Only READY/nonexpired assets may activate."
       },
       "AttachRequest": {
         "type": "object",
@@ -4241,7 +4262,8 @@
               "withdrawal_method_logo",
               "messenger_image",
               "feed_image",
-              "event_poster"
+              "event_poster",
+              "room_effect"
             ]
           },
           "state": {

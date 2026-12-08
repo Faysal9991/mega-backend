@@ -14,6 +14,7 @@ import (
 	"github.com/Faysal9991/mega-backend/internal/modules/access/postgres/accesssql"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres/deliverysql"
+	"github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres/effectssql"
 	"github.com/Faysal9991/mega-backend/internal/modules/live/postgres/livesql"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -62,6 +63,9 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 	}
 	if d.Rooms != nil {
 		topics = append(topics, "gift")
+		if _, ok := d.Rooms.(effectSink); ok {
+			topics = append(topics, "room_effect", "gift_effect")
+		}
 		if _, ok := d.Rooms.(delivery.CommentProvider); ok {
 			topics = append(topics, "room_comment")
 		}
@@ -181,6 +185,8 @@ func (d *Dispatcher) Step(ctx context.Context, topics []string) (bool, error) {
 func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (string, string, error) {
 	q := deliverysql.New(d.Repo.pool)
 	switch job.Topic {
+	case "room_effect", "gift_effect":
+		return d.deliverEffect(ctx, job)
 	case "event_notice":
 		if d.Events == nil {
 			return "", "", errors.New("scheduled events unavailable")
@@ -357,6 +363,12 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 
 // Maintenance is bounded and does not scan global tokens in application memory.
 func (d *Dispatcher) Maintenance(ctx context.Context) error {
+	eq := effectssql.New(d.Repo.pool)
+	for _, prune := range []func(context.Context) error{eq.Expire, eq.ExpireGift, eq.PruneOutbox, eq.PruneEvents} {
+		if e := prune(ctx); e != nil {
+			return safe(e)
+		}
+	}
 	if d.Events != nil {
 		if e := d.Events.Maintain(ctx); e != nil {
 			return e

@@ -27,8 +27,8 @@ func TestIntegrationEventsSchema(t *testing.T) {
 		t.Fatal(e)
 	}
 	v, e := m.Version(ctx)
-	if e != nil || v != 26 {
-		t.Fatal("latest26", e)
+	if e != nil || v != 27 {
+		t.Fatal("latest27", e)
 	}
 	var safe bool
 	if e = m.db.QueryRowContext(ctx, `SELECT NOT has_table_privilege('biho_live_test_app','app.event_audit','UPDATE') AND NOT has_table_privilege('biho_live_test_app','app.event_audit','DELETE') AND NOT has_table_privilege('biho_live_test_app','app.event_commands','UPDATE') AND NOT EXISTS(SELECT 1 FROM app.access_capabilities WHERE action LIKE 'events.%' AND package_safe) AND NOT EXISTS(SELECT 1 FROM app.access_role_permissions WHERE permission LIKE 'events.%') AND NOT app.call_money_enabled()`).Scan(&safe); e != nil || !safe {

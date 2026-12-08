@@ -33,8 +33,8 @@ func TestIntegrationFeedSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 26 {
-		t.Fatal("latest26", e)
+	if v, e := m.Version(ctx); e != nil || v != 27 {
+		t.Fatal("latest27", e)
 	}
 	var safe bool
 	if e = m.db.QueryRowContext(ctx, `SELECT NOT has_table_privilege('biho_live_test_app','app.feed_edits','UPDATE') AND NOT has_column_privilege('biho_live_test_app','app.feed_posts','reaction_count','UPDATE') AND NOT EXISTS(SELECT 1 FROM app.access_capabilities WHERE action LIKE 'feed.%' AND package_safe) AND NOT EXISTS(SELECT 1 FROM app.access_role_permissions WHERE permission LIKE 'feed.%')`).Scan(&safe); e != nil || !safe {

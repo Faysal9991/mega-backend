@@ -4809,7 +4809,9 @@
               "feed.comments.moderate",
               "events.manage",
               "events.bookings.manage",
-              "events.categories.manage"
+              "events.categories.manage",
+              "effects.manage",
+              "effects.trigger"
             ]
           },
           "room_id": {
@@ -4961,7 +4963,9 @@
                     "feed.comments.moderate",
                     "events.manage",
                     "events.bookings.manage",
-                    "events.categories.manage"
+                    "events.categories.manage",
+                    "effects.manage",
+                    "effects.trigger"
                   ]
                 },
                 "package_safe": {
@@ -5035,7 +5039,9 @@
                 "feed.comments.moderate",
                 "events.manage",
                 "events.bookings.manage",
-                "events.categories.manage"
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             },
             "maxItems": 45

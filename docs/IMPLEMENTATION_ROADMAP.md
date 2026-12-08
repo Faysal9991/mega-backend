@@ -360,3 +360,11 @@ remain UNRESOLVED and uninvestigated. Real RTC/FCM/Garage/device/load acceptance
 inferred from fakes or isolated database tests; no infrastructure/paid tickets/UI.
 
 Events acceptance remains UNRESOLVED: final isolated lifecycle/race fixture and one affected retry returned SERVICE_UNAVAILABLE. No availability diagnosis; remaining scenarios are pending, not verified. Financial cleanup/fingerprints passed.
+
+Rocket/celebrations2026-12-08: Events acceptance-pending local checkpoint0444008 on
+checkpoint/events-acceptance-pending-20261208; Rocket branch feature/rocket-celebrations-
+20261208, new work uncommitted. ADR0029, ROCKET_PLAN.md, ROCKET_CLIENT_CONTRACT.md,
+ROCKET_VERIFICATION.md. No push/deploy/independent review. Events acceptance BLOCKED,
+historical403/503/WSS/Delivery/CallPricing issues UNRESOLVED; monetary billing DISABLED.
+
+Rocket full PostgreSQL acceptance is BLOCKED after SERVICE_UNAVAILABLE in its final affected fixture. No availability investigation/repeated historical suites; financial cleanup/fingerprints and schema/unit/contracts passed. Independent review pending.

@@ -261,6 +261,38 @@ type AppEconomyPolicy struct {
 	Config      []byte
 }
 
+type AppEffectCatalog struct {
+	ID             string
+	CurrentVersion pgtype.Text
+	GiftID         pgtype.Text
+	Enabled        bool
+}
+
+type AppEffectStream struct {
+	SessionID string
+	RoomID    string
+	Revision  int64
+}
+
+type AppEffectVersion struct {
+	ID         string
+	EffectID   string
+	PreviousID pgtype.Text
+	Name       string
+	EffectType string
+	AssetID    string
+	Format     string
+	DurationMs int32
+	Priority   int32
+	Enabled    bool
+	Triggers   []string
+	GiftID     pgtype.Text
+	ValidUntil pgtype.Timestamptz
+	ActorID    string
+	Reason     string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type AppEventAudience struct {
 	EventID   string
 	AccountID string
@@ -301,6 +333,11 @@ type AppEventCommand struct {
 	Key         string
 	Fingerprint string
 	Result      []byte
+}
+
+type AppEventEffectLink struct {
+	EventID  string
+	EffectID string
 }
 
 type AppEventNotice struct {
@@ -1078,6 +1115,21 @@ type AppPushDevice struct {
 	ExpiresAt      pgtype.Timestamptz
 	Revision       pgtype.Int8
 	UpdatedAt      pgtype.Timestamptz
+}
+
+type AppRoomEffectEvent struct {
+	ID              string
+	RoomID          string
+	SessionID       string
+	Sequence        int64
+	EffectID        string
+	EffectVersionID string
+	ActorID         string
+	SourceKind      string
+	SourceID        string
+	CreatedAt       pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	Payload         []byte
 }
 
 type AppRoomGift struct {

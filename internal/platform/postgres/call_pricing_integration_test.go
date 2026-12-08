@@ -33,8 +33,8 @@ func TestIntegrationCallPricingSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 26 {
-		t.Fatal("latest26")
+	if v, e := m.Version(ctx); e != nil || v != 27 {
+		t.Fatal("latest27")
 	}
 	var safe bool
 	if e = m.db.QueryRowContext(ctx, `SELECT NOT app.call_money_enabled() AND NOT has_table_privilege('biho_live_test_app','app.call_price_versions','UPDATE') AND NOT has_table_privilege('biho_live_test_app','app.call_billing_events','DELETE') AND NOT has_table_privilege('biho_live_test_app','app.call_billing_snapshots','UPDATE') AND NOT EXISTS(SELECT 1 FROM app.access_capabilities WHERE action IN('calls.pricing.read','calls.pricing.write') AND package_safe) AND NOT EXISTS(SELECT 1 FROM app.call_price_versions WHERE actor_id IS NULL AND (rate IS NOT NULL OR charges_requested))`).Scan(&safe); e != nil || !safe {

@@ -207,3 +207,11 @@ reading or Messenger access. Capabilities are non-package-safe/absent from prese
 | Category configuration | Explicit events.categories.manage + CAS/reason | Immutable audit of configuration revisions; maximum32 categories |
 
 All three capabilities default-deny and are non-package-safe; no preset role grants.
+
+Rocket/celebrations (ADR0029): effects.manage owns audited versioning/asset assignment/
+disable/preview/event links; media.manage additionally required to upload room_effect.
+effects.trigger owns explicit test activation under current Live membership/room/session/
+lock/global-ban checks. Both are default-deny, non-package-safe with no preset grants.
+No Room Admin/Global Moderator or package permissions expand. Current members alone
+may read active effect replay; no public room history. Gift worker accepts only trusted
+committed Wallet source metadata; no caller can claim gift payment.

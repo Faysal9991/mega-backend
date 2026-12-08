@@ -98,6 +98,7 @@ func run(ctx context.Context, lookup config.LookupEnv) error {
 		return e
 	}
 	d.Events = eventsStore
+	repo.WithLive(eventsLive)
 	if callsEnabled {
 		callProvider := liveprovider.New(live.URL, live.Key, live.Secret)
 		calls, err := callingpg.New(pool, true, calling.DefaultLimits(), callProvider, live.URL)

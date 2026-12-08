@@ -4977,7 +4977,9 @@
                 "feed.comments.moderate",
                 "events.manage",
                 "events.bookings.manage",
-                "events.categories.manage"
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           },
@@ -5053,7 +5055,9 @@
                 "feed.comments.moderate",
                 "events.manage",
                 "events.bookings.manage",
-                "events.categories.manage"
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             },
             "maxItems": 45,
@@ -5142,7 +5146,9 @@
                 "feed.comments.moderate",
                 "events.manage",
                 "events.bookings.manage",
-                "events.categories.manage"
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           }
@@ -5228,7 +5234,9 @@
                 "feed.comments.moderate",
                 "events.manage",
                 "events.bookings.manage",
-                "events.categories.manage"
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           },

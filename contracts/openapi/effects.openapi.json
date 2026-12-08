@@ -1,0 +1,1871 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rocket and Live Room Celebration Effects",
+    "version": "1.0.0",
+    "description": "Nonfinancial Delivery catalog. Strict16KiB non-null snake_case JSON, duplicate/unknown/actor/price fields rejected. Explicit default-deny non-package-safe effects.manage/effects.trigger; no Room Admin/package/global-moderator expansion. Immutable CAS versions, actor/reason audit,64 catalogs; custom effect_type slugs include rocket_launch,birthday_celebration,party_fireworks,host_entrance,gift_celebration. Only dedicated room_effect READY nonexpired media via existing PNG/GIF/limited SVGA pipeline, no package entitlement reuse or client URLs. Activations100..30000ms, priority0..100; approved processing profile/current version/expiry rechecked. Current Live membership/account/global-ban/lock/session/room-state authorization, including replay/idempotency.2 active effects,8 pending,6/actor/min,10/room/min. Server IDs, per-session sequence, UTC expiry; at-least-once ordered retry and event-ID dedup. Existing LiveKit reliable Data Messages topic biho.room.effect.v1; metadata<=2048B, never binaries, no personal push. Clients max2 animations/4 queued, discard expired/stale-session/duplicate IDs, priority descending then sequence, no loops beyond duration. Existing committed gift operation with balanced ledger and snapshot binding only, no client payment claims or Wallet writes; late>30s/forbidden/disabled/spam gifts skip optional effect without reversing settlement. Event links require current visibility/owner or explicit events.manage plus effects.manage; no Events booking/financial mutation. Ephemeral effect/outbox retention24h, bounded1000-row maintenance; configuration/audit retained. Permission changes after an authorized provider send cannot retract bytes already sent; clients enforce expiry. Real provider/mobile/load acceptance and independent review pending."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/admin/effects": {
+      "post": {
+        "operationId": "effect_create",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "effect_catalog",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectPageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/effects/{id}": {
+      "put": {
+        "operationId": "effect_version",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "effect_preview",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/effects/{id}/test": {
+      "post": {
+        "operationId": "effect_test",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trigger"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/effects/{id}/event-link": {
+      "put": {
+        "operationId": "effect_event_link",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Link"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rooms/{id}/effects": {
+      "get": {
+        "operationId": "effect_replay",
+        "parameters": [
+          {
+            "name": "X-Installation-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "after_sequence",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "x-integer-json-token": true
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current authorization/privacy, malformed input, idempotency/state conflict, bounded rate or provider failure.429 Retry-After60;503 Retry-After1. No internal details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "common.openapi.json#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Current authorized nonfinancial metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Asset": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "format": {
+            "enum": [
+              "png",
+              "gif",
+              "svga"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "processing_profile": {
+            "enum": [
+              "package-raster-v1",
+              "svga-2x-bitmap-v1"
+            ]
+          }
+        },
+        "required": [
+          "asset_id",
+          "format",
+          "url",
+          "processing_profile"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "previous_version_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "max": 128
+            },
+            "pattern": "\\S"
+          },
+          "effect_type": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,32}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "format": {
+            "enum": [
+              "png",
+              "gif",
+              "svga"
+            ]
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-integer-json-token": true
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "triggers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "admin_test",
+                "gift",
+                "host_entrance",
+                "scheduled_event"
+              ]
+            }
+          },
+          "gift_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "max": 256
+            },
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "previous_version_id",
+          "name",
+          "effect_type",
+          "asset_id",
+          "format",
+          "duration_ms",
+          "priority",
+          "enabled",
+          "triggers",
+          "gift_id",
+          "valid_until",
+          "reason"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "triggers": {
+                  "contains": {
+                    "const": "gift"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "gift_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "gift_id": {
+                  "const": ""
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Trigger": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "session_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "category": {
+            "enum": [
+              "admin_test",
+              "host_entrance",
+              "scheduled_event"
+            ]
+          },
+          "scheduled_event_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "max": 256
+            },
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "room_id",
+          "session_id",
+          "category",
+          "reason"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "category": {
+                  "const": "scheduled_event"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scheduled_event_id"
+              ],
+              "properties": {
+                "scheduled_event_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "scheduled_event_id": {
+                  "const": ""
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-utf8-byte-length": {
+              "max": 256
+            },
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "event_id",
+          "reason"
+        ]
+      },
+      "Linked": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "effect_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          }
+        },
+        "required": [
+          "event_id",
+          "effect_id"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "type": {
+            "const": "room.effect.v1"
+          },
+          "room_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "session_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "actor_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "effect_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "effect_version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "x-integer-json-token": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-integer-json-token": true
+          },
+          "trigger_category": {
+            "enum": [
+              "admin_test",
+              "host_entrance",
+              "scheduled_event",
+              "gift"
+            ]
+          },
+          "asset": {
+            "$ref": "#/components/schemas/Asset"
+          }
+        },
+        "required": [
+          "event_id",
+          "type",
+          "room_id",
+          "session_id",
+          "actor_id",
+          "effect_id",
+          "effect_version_id",
+          "sequence",
+          "created_at",
+          "expires_at",
+          "duration_ms",
+          "priority",
+          "trigger_category",
+          "asset"
+        ]
+      },
+      "Summary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "effect_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "max": 128
+            },
+            "pattern": "\\S"
+          },
+          "effect_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "x-utf8-byte-length": {
+              "max": 32
+            },
+            "pattern": "\\S"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-integer-json-token": true
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "format": {
+            "enum": [
+              "png",
+              "gif",
+              "svga"
+            ]
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "effect_id",
+          "version_id",
+          "name",
+          "effect_type",
+          "enabled",
+          "duration_ms",
+          "priority",
+          "asset_id",
+          "format",
+          "valid_until"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "effect_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "x-utf8-byte-length": {
+              "max": 128
+            },
+            "pattern": "\\S"
+          },
+          "effect_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "x-utf8-byte-length": {
+              "max": 32
+            },
+            "pattern": "\\S"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 30000,
+            "x-integer-json-token": true
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-integer-json-token": true
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "asset": {
+            "$ref": "#/components/schemas/Asset"
+          },
+          "effective": {
+            "type": "boolean"
+          },
+          "triggers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "admin_test",
+                "gift",
+                "host_entrance",
+                "scheduled_event"
+              ]
+            }
+          },
+          "gift_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "effect_id",
+          "version_id",
+          "name",
+          "effect_type",
+          "enabled",
+          "duration_ms",
+          "priority",
+          "valid_until",
+          "asset",
+          "effective",
+          "triggers",
+          "gift_id",
+          "created_at"
+        ]
+      },
+      "EffectPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Active": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PreviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "DELIVERY_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Preview"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "EventResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "DELIVERY_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Event"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "EffectPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "DELIVERY_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EffectPage"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "meta": {
+            "$ref": "common.openapi.json#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id",
+          "meta"
+        ]
+      },
+      "ActiveResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "DELIVERY_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Active"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      },
+      "LinkedResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "code": {
+            "const": "DELIVERY_REQUEST_COMPLETED"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Linked"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "data",
+          "request_id"
+        ]
+      }
+    }
+  }
+}

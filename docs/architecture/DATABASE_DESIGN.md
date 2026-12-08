@@ -173,3 +173,11 @@ results; event_audit append-only actor/reason/history; event_notices revision/cu
 and existing Delivery outbox expression index support50-recipient fanout continuations.
 Current event visibility filters personal realtime and offline pushes. No financial DDL.
 Unused down26→25 supported; retained media/history/jobs/permissions block rollback.
+
+Migration27 adds Delivery-owned immutable effect_versions, current catalog with unique
+enabled gift binding, event_effect_links, per-session revision and bounded room effect
+metadata. Asset-reference, session-sequence, room-rate and expiry indexes follow actual
+queries. Existing outbox handles ordered claims, leases and retries; no network in DB
+transactions. Existing room_gifts AFTER INSERT snapshots only configured nonfinancial
+effect intentions; Wallet ledger unchanged.24h ephemeral metadata/outbox cleanup uses
+existing maintenance, <=1000 rows/batch; version/audit retained. Retained rollback refused.
