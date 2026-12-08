@@ -1,0 +1,23 @@
+[
+  {
+    "schema": "Create",
+    "body": {
+      "text": "\u09ac\u09be\u0982\u09b2\u09be English \ud83d\ude00",
+      "visibility": "friends"
+    }
+  },
+  {
+    "schema": "Command",
+    "body": {
+      "action": "react",
+      "emoji": "\u2764\ufe0f"
+    }
+  },
+  {
+    "schema": "Command",
+    "body": {
+      "action": "comment",
+      "text": "\u09ae\u09a8\u09cd\u09a4\u09ac\u09cd\u09af \ud83d\ude00"
+    }
+  }
+]

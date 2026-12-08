@@ -3776,7 +3776,8 @@
               "entrance_effect",
               "vehicle_effect",
               "withdrawal_method_logo",
-              "messenger_image"
+              "messenger_image",
+              "feed_image"
             ]
           },
           "target_id": {
@@ -4237,7 +4238,8 @@
               "entrance_effect",
               "vehicle_effect",
               "withdrawal_method_logo",
-              "messenger_image"
+              "messenger_image",
+              "feed_image"
             ]
           },
           "state": {
@@ -4729,7 +4731,8 @@
               "friend_request_accepted",
               "messenger_event",
               "call_event",
-              "call_billing"
+              "call_billing",
+              "feed_event"
             ]
           },
           "reference": {

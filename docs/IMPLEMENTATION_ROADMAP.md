@@ -341,3 +341,9 @@ metadata/quotes/disabled Wallet foundation authorized and implemented under ADR0
 CAL-003 monetary paid calling blocked by owner financial acceptance gate. New batch
 uncommitted; independent review pending. CALL_PRICING_VERIFICATION.md records actual
 checks. No historical403/503/WSS1013/Delivery investigation, push/deploy or Admin UI.
+
+2026-12-08 Social Feed Phase1 authorized at clean HEAD77b4457 (prior Call Pricing
+already committed/pushed by earlier instruction). FED-001 implemented under ADR0027;
+FEED_VERIFICATION.md records actual results. No checkpoint/new commit/push/deploy,
+financial behavior, private Messenger reuse or independent review. Prior403/503,
+WSS/Delivery and Call Pricing PG failures remain UNRESOLVED without investigation.

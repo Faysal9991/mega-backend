@@ -189,3 +189,8 @@ Private price metadata: calls.pricing.read and calls.pricing.write are protected
 non-package-safe explicit capabilities; reads/writes audited, no preset grants. Current
 participants/friends only for quotes/receipts/intents/replay; no staff inspection or
 monetary override. Financial acceptance cannot be changed by a pricing capability.
+
+Feed: active authenticated users only, current visibility on post/source/comment reads
+and interactions. Own/post-author comment deletion, private hides/reports; explicit
+feed.posts.moderate/feed.comments.moderate allow audited redaction, not hidden private
+reading or Messenger access. Capabilities are non-package-safe/absent from presets.

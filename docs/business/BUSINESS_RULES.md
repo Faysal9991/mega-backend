@@ -142,3 +142,10 @@ unapproved. Quotes60s/current-session/version bound; snapshots immutable. Receip
 amount/payer/billable duration/Wallet operation null, no-charge or policy-blocked state.
 Provider samples/acceptance/client time are not billable proof. Wallet hard-denies
 private call payments before balance lookup; no affordability/payout/revenue inferred.
+
+FED-001/ADR0027: Only Me default, current mutual Friends or authenticated Public;
+block/account restrictions and current original access override following/reposts.
+One-hop references preserve attribution without copied private content. Four owned
+private READY feed images, fixed reactions, depth2 replies, atomic active-row totals
+and scoped idempotency. Mentions notify current visible mutual friends only. Current
+privacy also gates notification replay and media; delivered bytes cannot be retracted.

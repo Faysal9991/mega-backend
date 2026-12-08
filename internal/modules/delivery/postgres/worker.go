@@ -240,7 +240,7 @@ func (d *Dispatcher) deliver(ctx context.Context, job deliverysql.ClaimRow) (str
 		}
 		remote, cancel := context.WithTimeout(ctx, 5*time.Second)
 		kind := v.Kind
-		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" || kind == "call_event" {
+		if strings.HasPrefix(kind, "package_") || strings.HasPrefix(kind, "withdrawal_") || strings.HasPrefix(kind, "friend_request_") || kind == "messenger_event" || kind == "call_event" || kind == "feed_event" {
 			kind = "account_event"
 		}
 		e = d.Push.Send(remote, delivery.Push{Token: token, Kind: kind, EventID: v.ID, Template: v.Template})
@@ -278,6 +278,11 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 	if e := accesssql.New(tx).LockSecurity(ctx); e != nil {
 		return "", "", e
 	}
+	// Feed links hold SHARE on this row. Lock before the reference snapshot so
+	// retirement cannot race a newly committed attachment.
+	if e := q.LockFeedAsset(ctx, id); e != nil {
+		return "", "", e
+	}
 	v, e := q.Asset(ctx, id)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return "skipped", "ASSET_MISSING", nil
@@ -308,6 +313,9 @@ func (d *Dispatcher) cleanupAsset(ctx context.Context, id string) (string, strin
 	keys := []string{v.ObjectKey}
 	if !referenced.Bool {
 		keys = append(keys, v.ApprovedKey, v.ThumbnailKey)
+		if v.ApprovedKey == "" && v.Purpose == "feed_image" {
+			keys = append(keys, r.cfg.Prefix+"/private/feed/approved/"+id+"/image.png", r.cfg.Prefix+"/private/feed/approved/"+id+"/thumbnail.png")
+		}
 		if v.ApprovedKey == "" {
 			keys = append(keys, r.cfg.Prefix+"/approved/"+id+"/image.png", r.cfg.Prefix+"/approved/"+id+"/image.gif", r.cfg.Prefix+"/approved/"+id+"/image.svga", r.cfg.Prefix+"/approved/"+id+"/thumbnail.png")
 		}

@@ -22,6 +22,8 @@ import (
 	deliveryhttp "github.com/Faysal9991/mega-backend/internal/modules/delivery/httpapi"
 	deliverypg "github.com/Faysal9991/mega-backend/internal/modules/delivery/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/delivery/providers/objectstore"
+	feedhttp "github.com/Faysal9991/mega-backend/internal/modules/feed/httpapi"
+	feedpg "github.com/Faysal9991/mega-backend/internal/modules/feed/postgres"
 	"github.com/Faysal9991/mega-backend/internal/modules/identity"
 	"github.com/Faysal9991/mega-backend/internal/modules/identity/httpapi"
 	identitypg "github.com/Faysal9991/mega-backend/internal/modules/identity/postgres"
@@ -165,6 +167,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 			pool.Close()
 			return databaseRuntime{}, err
 		}
+		feedStore, err := feedpg.New(pool, 8*time.Second)
+		if err != nil {
+			pool.Close()
+			return databaseRuntime{}, err
+		}
 		if err := checkIdentitySchema(ctx, cfg.ConnectTimeout, func(check context.Context) error {
 			if err := repository.Ready(check); err != nil {
 				return err
@@ -182,6 +189,9 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			if err := messengerStore.Ready(check); err != nil {
+				return err
+			}
+			if err := feedStore.Ready(check); err != nil {
 				return err
 			}
 			if err := calls.Ready(check); err != nil {
@@ -260,6 +270,11 @@ func run(ctx context.Context, lookup config.LookupEnv, stdout, stderr io.Writer,
 				return err
 			}
 			ch.Mount(router)
+			fh, e := feedhttp.New(feedStore, deliveryRepo, logger)
+			if e != nil {
+				return e
+			}
+			fh.Mount(router)
 			if wsConfig.Enabled {
 				store, e := realtimepg.New(pool)
 				if e != nil {

@@ -4804,7 +4804,9 @@
               "room.comment.delete",
               "calls.terminate",
               "calls.pricing.read",
-              "calls.pricing.write"
+              "calls.pricing.write",
+              "feed.posts.moderate",
+              "feed.comments.moderate"
             ]
           },
           "room_id": {
@@ -4951,7 +4953,9 @@
                     "room.comment.delete",
                     "calls.terminate",
                     "calls.pricing.read",
-                    "calls.pricing.write"
+                    "calls.pricing.write",
+                    "feed.posts.moderate",
+                    "feed.comments.moderate"
                   ]
                 },
                 "package_safe": {
@@ -5020,7 +5024,9 @@
                 "room.comment.delete",
                 "calls.terminate",
                 "calls.pricing.read",
-                "calls.pricing.write"
+                "calls.pricing.write",
+                "feed.posts.moderate",
+                "feed.comments.moderate"
               ]
             },
             "maxItems": 45

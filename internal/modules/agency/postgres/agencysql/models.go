@@ -261,6 +261,88 @@ type AppEconomyPolicy struct {
 	Config      []byte
 }
 
+type AppFeedCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	PostID      string
+	Result      []byte
+}
+
+type AppFeedComment struct {
+	ID        string
+	PostID    string
+	Seq       pgtype.Int8
+	AuthorID  string
+	ParentID  pgtype.Text
+	Depth     int16
+	Body      string
+	Deleted   bool
+	CreatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
+}
+
+type AppFeedEdit struct {
+	PostID     string
+	Revision   int64
+	Body       string
+	Visibility string
+	ImageIds   []string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type AppFeedHidden struct {
+	ActorID string
+	PostID  string
+}
+
+type AppFeedImage struct {
+	PostID   string
+	AssetID  string
+	Position int16
+}
+
+type AppFeedMention struct {
+	ID        string
+	PostID    string
+	CommentID string
+	TargetID  string
+	ActorID   string
+	Active    bool
+}
+
+type AppFeedPost struct {
+	ID            string
+	Seq           pgtype.Int8
+	AuthorID      string
+	Body          string
+	Visibility    string
+	OriginalID    pgtype.Text
+	Revision      int64
+	Deleted       bool
+	CreatedAt     pgtype.Timestamptz
+	EditedAt      pgtype.Timestamptz
+	DeletedAt     pgtype.Timestamptz
+	ReactionCount int64
+	CommentCount  int64
+	ShareCount    int64
+}
+
+type AppFeedReaction struct {
+	PostID  string
+	ActorID string
+	EventID string
+	Emoji   string
+}
+
+type AppFeedReport struct {
+	ID        string
+	PostID    string
+	ActorID   string
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+}
+
 type AppGiftCatalog struct {
 	ID             string
 	Code           string

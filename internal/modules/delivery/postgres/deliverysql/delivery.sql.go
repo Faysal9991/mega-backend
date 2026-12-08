@@ -124,7 +124,7 @@ func (q *Queries) AssetQuota(ctx context.Context, ownerID string) (AssetQuotaRow
 }
 
 const assetReferenced = `-- name: AssetReferenced :one
-SELECT EXISTS(SELECT 1 FROM app.messenger_messages WHERE asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.withdrawal_method_versions WHERE logo_asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced
+SELECT EXISTS(SELECT 1 FROM app.feed_images WHERE asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.messenger_messages WHERE asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.withdrawal_method_versions WHERE logo_asset_id=$1::text) OR EXISTS(SELECT 1 FROM app.delivery_asset_links l WHERE l.asset_id=$1) OR EXISTS(SELECT 1 FROM app.gift_versions WHERE thumbnail_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_versions WHERE badge_asset_id=$1 OR entrance_asset_id=$1) OR EXISTS(SELECT 1 FROM app.package_visual_assets a WHERE a.asset_id=$1) AS referenced
 `
 
 func (q *Queries) AssetReferenced(ctx context.Context, dollar_1 string) (pgtype.Bool, error) {
@@ -760,6 +760,15 @@ func (q *Queries) LiveSession(ctx context.Context, arg LiveSessionParams) (LiveS
 	return i, err
 }
 
+const lockFeedAsset = `-- name: LockFeedAsset :exec
+SELECT id FROM app.delivery_assets WHERE id=$1 AND purpose='feed_image' FOR UPDATE
+`
+
+func (q *Queries) LockFeedAsset(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, lockFeedAsset, id)
+	return err
+}
+
 const mediaPackageExists = `-- name: MediaPackageExists :one
 SELECT id FROM app.package_catalog WHERE id=$1
 `
@@ -1179,7 +1188,7 @@ func (q *Queries) RemoveDevice(ctx context.Context, arg RemoveDeviceParams) erro
 
 const resolvePush = `-- name: ResolvePush :one
 SELECT d.token_cipher,n.kind,n.id,n.reference,COALESCE(announcement.template,'')::text AS template FROM app.push_devices d JOIN app.notifications n ON n.account_id=d.account_id JOIN app.identity_accounts a ON a.id=d.account_id JOIN app.identity_installations i ON i.id=d.installation_id JOIN app.identity_sessions s ON s.id=d.session_id JOIN app.notification_preferences p ON p.account_id=d.account_id LEFT JOIN app.delivery_announcements announcement ON announcement.id=n.reference
-WHERE n.kind<>'call_billing' AND (n.kind NOT IN('call_event','call_billing') OR EXISTS(SELECT 1 FROM app.private_calls call WHERE call.id=n.payload->>'call_id' AND app.private_call_visible(n.account_id,call.id) AND call.state='ringing' AND call.deadline>clock_timestamp() AND call.revision=(n.payload->>'revision')::bigint)) AND (n.kind<>'messenger_event' OR app.messenger_visible(n.account_id,n.payload->>'conversation_id')) AND NOT EXISTS(SELECT 1 FROM app.social_edges b WHERE b.kind='block' AND ((b.owner_id=n.account_id AND b.peer_id=n.payload->>'actor_id') OR (b.peer_id=n.account_id AND b.owner_id=n.payload->>'actor_id'))) AND NOT EXISTS(SELECT 1 FROM app.ws_connections c JOIN app.identity_sessions online ON online.id=c.session_id JOIN app.identity_installations device ON device.id=c.installation_id WHERE c.account_id=n.account_id AND c.expires_at>clock_timestamp() AND NOT online.revoked AND online.access_hash=c.access_hash AND online.access_expires_at>clock_timestamp() AND online.expires_at>clock_timestamp() AND NOT device.restricted) AND n.expires_at>clock_timestamp() AND n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END
+WHERE (n.kind<>'feed_event' OR app.feed_notification_visible(n.account_id,n.payload)) AND n.kind<>'call_billing' AND (n.kind NOT IN('call_event','call_billing') OR EXISTS(SELECT 1 FROM app.private_calls call WHERE call.id=n.payload->>'call_id' AND app.private_call_visible(n.account_id,call.id) AND call.state='ringing' AND call.deadline>clock_timestamp() AND call.revision=(n.payload->>'revision')::bigint)) AND (n.kind<>'messenger_event' OR app.messenger_visible(n.account_id,n.payload->>'conversation_id')) AND NOT EXISTS(SELECT 1 FROM app.social_edges b WHERE b.kind='block' AND ((b.owner_id=n.account_id AND b.peer_id=n.payload->>'actor_id') OR (b.peer_id=n.account_id AND b.owner_id=n.payload->>'actor_id'))) AND NOT EXISTS(SELECT 1 FROM app.ws_connections c JOIN app.identity_sessions online ON online.id=c.session_id JOIN app.identity_installations device ON device.id=c.installation_id WHERE c.account_id=n.account_id AND c.expires_at>clock_timestamp() AND NOT online.revoked AND online.access_hash=c.access_hash AND online.access_expires_at>clock_timestamp() AND online.expires_at>clock_timestamp() AND NOT device.restricted) AND n.expires_at>clock_timestamp() AND n.id=$1 AND d.installation_id=$2 AND d.revision=$3 AND d.updated_at>clock_timestamp()-interval '60 days' AND a.status='active' AND NOT i.restricted AND NOT s.revoked AND s.expires_at>clock_timestamp() AND CASE n.kind WHEN 'gift_received' THEN p.gift_received WHEN 'agency_decision' THEN p.agency_decision WHEN 'account_event' THEN p.account_event WHEN 'room_invitation' THEN p.room_invitation WHEN 'admin_announcement' THEN p.admin_announcement ELSE p.account_event END
 `
 
 type ResolvePushParams struct {

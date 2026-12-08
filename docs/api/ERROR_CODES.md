@@ -89,3 +89,8 @@ status disabled/blocked_policy and financial_effect none never imply money succe
 Wallet private-call interface returns FINANCIAL_CONFIGURATION_REQUIRED before balance
 lookup; no invented insufficient-funds result. Stale/expired/used quote or key/CAS
 mismatch409; foreign resource404/current privacy403. call_pricing.openapi.json.
+
+Feed uses FEED_REQUEST_COMPLETED and standard validation/auth/NOT_FOUND/FORBIDDEN/
+CONFLICT/RATE_LIMITED/SERVICE_UNAVAILABLE codes. Private/unavailable source hides the
+wrapper; CAS/key conflicts409, unsupported emoji/depth/asset422.429 Retry-After60,
+503 Retry-After1, JSON16KiB and authenticated private PNG proxy. feed.openapi.json.

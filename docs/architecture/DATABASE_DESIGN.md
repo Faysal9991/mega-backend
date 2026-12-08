@@ -154,3 +154,9 @@ Migration24 adds call price versions/CAS heads and keyset history, actor/session
 quotes, immutable per-call price references, monotonic terminal-immutable nonmonetary
 receipts/events and idempotent blocked intents. Existing financial schema unchanged;
 DB call_money_enabled() hard false. ADR0026; no monetary amount/payer assumptions.
+
+Feed migration25: indexed post/profile/public sequence windows, source references,
+private image links, unique actor reactions and trigger-owned counters, depth<=2
+comments/tombstones, edit snapshots, structured mentions/hides/reports and actor-key
+receipts. Current source/privacy functions also gate inbox/replay/push; history/audits
+are append-only to runtime. No financial schema changes. ADR0027.

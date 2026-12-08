@@ -43,6 +43,26 @@ func safe(e error) error {
 	return access.Safe(e)
 }
 func (s *Store) authorized(ctx context.Context, c access.Credentials, target string, targetActive bool, fn func(context.Context, pgx.Tx, string) error) error {
+	targets := []string{}
+	if target != "" {
+		targets = append(targets, target)
+	}
+	return s.authorizedTargets(ctx, c, targets, targetActive, fn)
+}
+
+// AuthorizedTargets composes bounded current-account/pair locks for Feed authors and mentions.
+func (s *Store) AuthorizedTargets(ctx context.Context, c access.Credentials, targets []string, fn func(context.Context, pgx.Tx, string) error) error {
+	if len(targets) > 12 {
+		return social.Fail(apperror.ValidationFailed)
+	}
+	for _, id := range targets {
+		if !access.ValidID(id) {
+			return social.Fail(apperror.ValidationFailed)
+		}
+	}
+	return s.authorizedTargets(ctx, c, targets, false, fn)
+}
+func (s *Store) authorizedTargets(ctx context.Context, c access.Credentials, targets []string, targetActive bool, fn func(context.Context, pgx.Tx, string) error) error {
 	if len(c.Access) != 43 || !identity.ValidInstallation(c.Installation) {
 		return social.Fail(apperror.Unauthenticated)
 	}
@@ -76,10 +96,9 @@ func (s *Store) authorized(ctx context.Context, c access.Credentials, target str
 		return safe(e)
 	}
 	ids := []string{p.Account.ID}
-	if target != "" && target != p.Account.ID {
-		ids = append(ids, target)
-	}
+	ids = append(ids, targets...)
 	slices.Sort(ids)
+	ids = slices.Compact(ids)
 	for _, id := range ids {
 		a, e := sec.ReadAccount(ctx, id)
 		if e != nil {

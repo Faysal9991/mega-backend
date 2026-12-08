@@ -25,7 +25,7 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 		return delivery.SignedUpload{}, delivery.Fail(apperror.ServiceUnavailable)
 	}
 	p := ""
-	if in.Purpose != "avatar" && in.Purpose != "messenger_image" {
+	if in.Purpose != "avatar" && !delivery.PrivateImagePurpose(in.Purpose) {
 		p = delivery.MediaManage
 	}
 	out, e := r.command(ctx, c, p, "media.intent", key, "Create private image upload", in, func(ctx context.Context, tx pgx.Tx, u access.Unit) (any, string, error) {
@@ -45,7 +45,7 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 			packageID = pgtype.Text{String: target, Valid: true}
 			target = u.Actor()
 		}
-		if in.Purpose == "avatar" || in.Purpose == "messenger_image" {
+		if in.Purpose == "avatar" || delivery.PrivateImagePurpose(in.Purpose) {
 			if target != "" && target != u.Actor() {
 				return nil, "", delivery.Fail(apperror.Forbidden)
 			}
@@ -75,8 +75,8 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 		}
 		id := access.ID()
 		objectKey := r.cfg.Prefix + "/pending/" + id
-		if in.Purpose == "messenger_image" {
-			objectKey = r.cfg.Prefix + "/private/messenger/pending/" + id
+		if delivery.PrivateImagePurpose(in.Purpose) {
+			objectKey = r.cfg.Prefix + "/private/" + delivery.PrivateImageNamespace(in.Purpose) + "/pending/" + id
 		}
 		if e := q.InsertAsset(ctx, deliverysql.InsertAssetParams{ID: id, OwnerID: u.Actor(), Purpose: in.Purpose, TargetID: target, ObjectKey: objectKey, DeclaredType: in.ContentType, DeclaredSize: in.Size, Checksum: in.SHA256, PackageID: packageID}); e != nil {
 			return nil, "", e
@@ -109,8 +109,8 @@ func (r *Repository) Upload(ctx context.Context, c access.Credentials, key strin
 	defer cancel()
 	ttl := min(5*time.Minute, time.Until(a.ExpiresAt))
 	pendingKey := r.cfg.Prefix + "/pending/" + a.ID
-	if in.Purpose == "messenger_image" {
-		pendingKey = r.cfg.Prefix + "/private/messenger/pending/" + a.ID
+	if delivery.PrivateImagePurpose(in.Purpose) {
+		pendingKey = r.cfg.Prefix + "/private/" + delivery.PrivateImageNamespace(in.Purpose) + "/pending/" + a.ID
 	}
 	url, headers, e := r.store.Presign(remote, pendingKey, in.ContentType, in.Size, in.SHA256, ttl)
 	if e != nil {
@@ -174,10 +174,10 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		if v.OwnerID != u.Actor() {
 			return delivery.Fail(apperror.Forbidden)
 		}
-		if v.Purpose != "avatar" && v.Purpose != "messenger_image" && !has(u, delivery.MediaManage) {
+		if v.Purpose != "avatar" && !delivery.PrivateImagePurpose(v.Purpose) && !has(u, delivery.MediaManage) {
 			return delivery.Fail(apperror.Forbidden)
 		}
-		if v.Purpose == "messenger_image" {
+		if delivery.PrivateImagePurpose(v.Purpose) {
 			if _, ok := r.store.(delivery.PrivateObjectStore); !ok {
 				return delivery.Fail(apperror.ServiceUnavailable)
 			}
@@ -191,7 +191,7 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		if errors.Is(e, pgx.ErrNoRows) {
 			return delivery.Fail(apperror.Conflict)
 		}
-		if e == nil && original.Purpose != "avatar" && original.Purpose != "messenger_image" {
+		if e == nil && original.Purpose != "avatar" && !delivery.PrivateImagePurpose(original.Purpose) {
 			return audit(ctx, u, id, "media.complete.claim", "Validate administrative asset upload")
 		}
 		return e
@@ -234,9 +234,9 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 	mainKey := r.cfg.Prefix + "/approved/" + id + "/image." + extension
 	thumbKey := r.cfg.Prefix + "/approved/" + id + "/thumbnail.png"
 	put := r.store.Put
-	if original.Purpose == "messenger_image" {
-		mainKey = r.cfg.Prefix + "/private/messenger/approved/" + id + "/image.png"
-		thumbKey = r.cfg.Prefix + "/private/messenger/approved/" + id + "/thumbnail.png"
+	if delivery.PrivateImagePurpose(original.Purpose) {
+		mainKey = r.cfg.Prefix + "/private/" + delivery.PrivateImageNamespace(original.Purpose) + "/approved/" + id + "/image.png"
+		thumbKey = r.cfg.Prefix + "/private/" + delivery.PrivateImageNamespace(original.Purpose) + "/approved/" + id + "/thumbnail.png"
 		private, ok := r.store.(delivery.PrivateObjectStore)
 		if !ok {
 			return out, delivery.Fail(apperror.ServiceUnavailable)
@@ -266,11 +266,11 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 	}
 	err = r.within(ctx, c, "", func(ctx context.Context, tx pgx.Tx, u access.Unit) error {
 		q := deliverysql.New(tx)
-		if original.OwnerID != u.Actor() || original.Purpose != "avatar" && original.Purpose != "messenger_image" && !has(u, delivery.MediaManage) {
+		if original.OwnerID != u.Actor() || original.Purpose != "avatar" && !delivery.PrivateImagePurpose(original.Purpose) && !has(u, delivery.MediaManage) {
 			return delivery.Fail(apperror.Forbidden)
 		}
 		publicURL := r.cfg.PublicURL + "/" + mainKey
-		if original.Purpose == "messenger_image" {
+		if delivery.PrivateImagePurpose(original.Purpose) {
 			publicURL = ""
 		}
 		n, e := q.FinishAsset(ctx, deliverysql.FinishAssetParams{ID: id, LeaseID: lease, ApprovedKey: mainKey, ThumbnailKey: thumbKey, PublicUrl: publicURL, Width: int32(processed.Width), Height: int32(processed.Height), SizeBytes: int64(len(processed.Main)), Format: processed.Format, FrameCount: int32(processed.Frames), DurationMs: int32(processed.DurationMS), Transparent: processed.Transparent, ProcessingProfile: processed.Profile, Fps: int32(processed.FPS), EmbeddedImages: int32(processed.EmbeddedImages), DecodedPixels: processed.DecodedPixels, OverlayEligible: processed.OverlayEligible})
@@ -282,7 +282,7 @@ func (r *Repository) Complete(ctx context.Context, c access.Credentials, id stri
 		}
 		v, e := q.Asset(ctx, id)
 		out = asset(v)
-		if e == nil && original.Purpose != "avatar" && original.Purpose != "messenger_image" {
+		if e == nil && original.Purpose != "avatar" && !delivery.PrivateImagePurpose(original.Purpose) {
 			return audit(ctx, u, id, "media.complete.approved", "Approve validated administrative image")
 		}
 		return e
@@ -299,7 +299,7 @@ func (r *Repository) Attach(ctx context.Context, c access.Credentials, id, expec
 		if e != nil {
 			return nil, "", e
 		}
-		if v.State != "ready" || v.Purpose == "messenger_image" || v.Purpose == "gift_thumbnail" || v.Purpose == "withdrawal_method_logo" || delivery.PackagePurpose(v.Purpose) {
+		if v.State != "ready" || delivery.PrivateImagePurpose(v.Purpose) || v.Purpose == "gift_thumbnail" || v.Purpose == "withdrawal_method_logo" || delivery.PackagePurpose(v.Purpose) {
 			return nil, "", delivery.Fail(apperror.Conflict)
 		}
 		if v.Purpose == "avatar" {
@@ -373,6 +373,12 @@ func (r *Repository) Attachment(ctx context.Context, c access.Credentials, purpo
 // ReadPrivate is an internal composition boundary. Messenger must authorize the
 // visible message attachment before calling it. No new public asset-ID download.
 func (r *Repository) ReadPrivate(ctx context.Context, id string, preview bool) ([]byte, error) {
+	return r.readPrivateImage(ctx, id, preview, "messenger_image")
+}
+func (r *Repository) ReadFeedImage(ctx context.Context, id string, preview bool) ([]byte, error) {
+	return r.readPrivateImage(ctx, id, preview, "feed_image")
+}
+func (r *Repository) readPrivateImage(ctx context.Context, id string, preview bool, purpose string) ([]byte, error) {
 	select {
 	case r.processors <- struct{}{}:
 		defer func() { <-r.processors }()
@@ -386,14 +392,14 @@ func (r *Repository) ReadPrivate(ctx context.Context, id string, preview bool) (
 	if e != nil {
 		return nil, safe(e)
 	}
-	if v.Purpose != "messenger_image" || v.State != "ready" || v.PublicUrl != "" {
+	if v.Purpose != purpose || v.State != "ready" || v.PublicUrl != "" {
 		return nil, delivery.Fail(apperror.NotFound)
 	}
 	key := v.ApprovedKey
 	if preview {
 		key = v.ThumbnailKey
 	}
-	if !strings.HasPrefix(key, r.cfg.Prefix+"/private/messenger/approved/") {
+	if !strings.HasPrefix(key, r.cfg.Prefix+"/private/"+delivery.PrivateImageNamespace(purpose)+"/approved/") {
 		return nil, delivery.Fail(apperror.Forbidden)
 	}
 	remote, cancel := context.WithTimeout(ctx, r.cfg.Timeout)

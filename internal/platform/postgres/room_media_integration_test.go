@@ -28,7 +28,7 @@ func TestIntegrationRoomMediaSchema(t *testing.T) {
 	if e := m.Up(ctx); e != nil {
 		t.Fatal("idempotent upgrade", e)
 	}
-	if version, e := m.Version(ctx); e != nil || version != 24 {
+	if version, e := m.Version(ctx); e != nil || version != 25 {
 		t.Fatal("schema16", e)
 	}
 	const fixture = "b1b01314000000000000000000000001"

@@ -62,7 +62,7 @@ func TestIntegrationFoundation(t *testing.T) {
 	if err := migrator.Up(ctx); err != nil {
 		t.Fatal("idempotent migration", err)
 	}
-	if v, err := migrator.Version(ctx); err != nil || v != 24 {
+	if v, err := migrator.Version(ctx); err != nil || v != 25 {
 		t.Fatal("migration version")
 	}
 
@@ -217,7 +217,7 @@ func TestIntegrationFoundation(t *testing.T) {
 	if err := migrator.db.QueryRowContext(ctx, "SELECT to_regclass('app.failed_upgrade_fixture') IS NULL").Scan(&rolledBack); err != nil || !rolledBack {
 		t.Fatal("failed upgrade retained DDL")
 	}
-	if v, err := migrator.Version(ctx); err != nil || v != 24 {
+	if v, err := migrator.Version(ctx); err != nil || v != 25 {
 		t.Fatal("failed upgrade changed version")
 	}
 

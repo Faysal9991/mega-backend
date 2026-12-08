@@ -160,3 +160,8 @@ existing LiveKit adapter and signed webhook ingress, Access audits and Delivery 
 outbox/inbox/WSS/FCM. No new transport/queue/financial writer. ADR0025 describes
 state/locks/provider recovery and self-hosted token revocation limits. Production
 enablement, paid calling and actual mobile RTC acceptance remain deferred.
+
+Social Feed Phase1 owns posts/reposts, reactions/comments, private image references,
+hides/reports/mentions and content audit. It composes existing Social/Identity current
+authority, Media private validation/proxy and Delivery/inbox/WSS/FCM. No Messenger/
+Wallet data ownership, new event engine or ML. ADR0027/FEED_VERIFICATION.md.

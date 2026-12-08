@@ -117,3 +117,12 @@ sql:
         out: internal/modules/calling/postgres/callingsql
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries/feed
+    gen:
+      go:
+        package: feedsql
+        out: internal/modules/feed/postgres/feedsql
+        sql_package: pgx/v5
+        emit_empty_slices: true
