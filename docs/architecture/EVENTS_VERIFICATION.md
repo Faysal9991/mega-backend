@@ -59,3 +59,11 @@ UNRESOLVED: historical403/503, WSS1013/Delivery availability, Call Pricing Postg
 SERVICE_UNAVAILABLE and earlier Feed intermittent results retain their recorded status.
 NOT TESTED: real Garage/FCM/Android/iOS/LiveKit acceptance, deployment, production load;
 no latency/RAM/throughput improvement is claimed. Independent review pending.
+
+Follow-up2026-12-09 (owner master plan Phase1): original results above are preserved.
+See ACCEPTANCE_PHASE1_VERIFICATION.md. Confirmed AuthorizedRead panic fixed without
+changing permissions/locks/deadlines; focused read regression passed. Rocket core
+PostgreSQL acceptance passed228.81s after separating fresh-session replay from earlier
+30s-TTL retries. Financial fingerprints/exact cleanup passed. Events HTTP/BookingOwner
+deadline gate remains BLOCKED; historical availability, real integrations and independent
+review remain unresolved/pending. No current-task commit/push/deployment.

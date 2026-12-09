@@ -66,12 +66,12 @@ func TestIntegrationEvents(t *testing.T) {
 	if os.WriteFile("/private/tmp/biho-events-before.sha256", []byte(before), 0600) != nil {
 		t.Fatal("financial receipt")
 	}
-	p1, e := platform.Open(ctx, load("TEST_", "biho_live_test_app"))
+	p1, e := acceptancePool(t, ctx, load("TEST_", "biho_live_test_app"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer p1.Close()
-	p2, e := platform.Open(ctx, load("TEST_", "biho_live_test_app"))
+	p2, e := acceptancePool(t, ctx, load("TEST_", "biho_live_test_app"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -204,14 +204,16 @@ func TestIntegrationEvents(t *testing.T) {
 	serialized, e := json.Marshal(fixtures)
 	check(e, "")
 	check(os.WriteFile("/private/tmp/biho-events-api-fixtures.json", serialized, 0600), "")
-	request := httptest.NewRequest("GET", "/api/v1/events/"+v.Event+"/poster", nil)
-	request.Header.Set("Authorization", "Bearer "+creds[1].Access)
-	request.Header.Set("X-Installation-ID", creds[1].Installation)
-	imageResponse := httptest.NewRecorder()
-	router.ServeHTTP(imageResponse, request)
-	if imageResponse.Code != 200 || imageResponse.Header().Get("Content-Type") != "image/png" {
-		t.Fatal("authorized private poster", imageResponse.Code)
-	}
+	t.Run("private_poster_HTTP_deadline", func(t *testing.T) {
+		request := httptest.NewRequest("GET", "/api/v1/events/"+v.Event+"/poster", nil)
+		request.Header.Set("Authorization", "Bearer "+creds[1].Access)
+		request.Header.Set("X-Installation-ID", creds[1].Installation)
+		imageResponse := httptest.NewRecorder()
+		router.ServeHTTP(imageResponse, request)
+		if imageResponse.Code != 200 || imageResponse.Header().Get("Content-Type") != "image/png" {
+			t.Fatal("authorized private poster", imageResponse.Code)
+		}
+	})
 
 	_, e = s2.Get(ctx, creds[3], v.Event)
 	check(e, apperror.NotFound)
@@ -417,7 +419,11 @@ func TestIntegrationEvents(t *testing.T) {
 	if before != after {
 		t.Fatal("financial fingerprint changed")
 	}
-	t.Logf("PASS event lifecycle/private posters/bookings/two-pool race/block replay/reschedule/room admission;14 financial tables unchanged SHA256=%s", after)
+	if !t.Failed() {
+		t.Logf("PASS event lifecycle/private posters/bookings/two-pool race/block replay/reschedule/room admission;14 financial tables unchanged SHA256=%s", after)
+	} else {
+		t.Logf("Core lifecycle checks reached financial comparison SHA256=%s; HTTP subtest failed, overall acceptance FAIL", after)
+	}
 }
 func eventsCleanup(t *testing.T, op *pgx.Conn, ids, inst []string, manifest string) {
 	t.Helper()

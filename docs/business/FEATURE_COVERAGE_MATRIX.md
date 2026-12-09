@@ -205,3 +205,10 @@ Scheduled Events acceptance note (2026-12-08): EVT-001/002/003 remain implemente
 | ENG-005 | Settled-gift and scheduled-event celebration links | Owner2026-12-08; ADR0029, existing room_gifts insertion/outbox and explicit event_effect_links | implemented | Binding snapshot, committed balanced Wallet source and fresh/current authorization required; invalid/late/spam effects skip independently of settlement. Explicit event link does not change booking or financial rules. Positive real-provider/financial acceptance separately reported; Events acceptance BLOCKED |
 
 Rocket acceptance note (2026-12-08): ENG-003/004/005 remain implemented, not verified. Final new Rocket PostgreSQL race fixture returned SERVICE_UNAVAILABLE; full acceptance BLOCKED. Schema/unit/API/SDK/contracts and original financial fingerprints passed; see ROCKET_VERIFICATION.md. Events acceptance and historical issues remain unchanged.
+
+Master-plan Phase1 follow-up2026-12-09: ENG-003/004/005 have current Rocket core PostgreSQL
+evidence PASS228.81s, including current authority, two-instance limits, replay and ordered
+retry. Confirmed shared AuthorizedRead bridge panic fixed/regression passed. Keep feature
+status implemented pending independent/real-provider/positive gift E2E gates. EVT-001/002/
+003 full acceptance stays BLOCKED by request/DB deadlines; original failures preserved.
+See ACCEPTANCE_PHASE1_VERIFICATION.md and REMAINING_MASTER_PLAN.md. No financial policy change.

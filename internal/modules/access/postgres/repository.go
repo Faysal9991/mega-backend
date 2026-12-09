@@ -446,5 +446,8 @@ func (r *Repository) AuthorizedParticipants(ctx context.Context, c access.Creden
 
 // AuthorizedRead exposes the existing shared authority transaction for bounded resource reads.
 func (r *Repository) AuthorizedRead(ctx context.Context, c access.Credentials, permission string, fn func(context.Context, pgx.Tx, access.ReadUnit) error) error {
-	return r.WithinRead(ctx, c, permission, false, "", func(u access.ReadUnit) error { return fn(ctx, u.(*unit).transaction, u) })
+	if fn == nil {
+		return access.Failure(apperror.ServiceUnavailable)
+	}
+	return r.read(ctx, c, permission, false, "", func(u *unit) error { return fn(ctx, u.transaction, readView{u}) })
 }

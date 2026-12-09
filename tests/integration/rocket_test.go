@@ -63,12 +63,12 @@ func TestIntegrationRocket(t *testing.T) {
 	if os.WriteFile("/private/tmp/biho-rocket-before.sha256", []byte(before), 0600) != nil {
 		t.Fatal("financial receipt")
 	}
-	p1, e := platform.Open(ctx, load("TEST_", "biho_live_test_app"))
+	p1, e := acceptancePool(t, ctx, load("TEST_", "biho_live_test_app"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer p1.Close()
-	p2, e := platform.Open(ctx, load("TEST_", "biho_live_test_app"))
+	p2, e := acceptancePool(t, ctx, load("TEST_", "biho_live_test_app"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -279,10 +279,27 @@ func TestIntegrationRocket(t *testing.T) {
 	if t.Failed() {
 		return
 	}
-	list, e := s2.ActiveEffects(ctx, creds[1], room, session, 0)
+	// Replay has its own fresh session: ordered provider retries above may validly
+	// consume the30s TTL. Keep expiry unchanged and verify an exact new event ID,
+	// including isolation from effects in the original session.
+	replayRoom, replaySession := access.ID(), access.ID()
+	exec("INSERT INTO app.live_rooms(id,session_id,owner_id,kind,title,state,capacity,seats) VALUES($1,$2,$3,'audio','Synthetic replay','open',4,0)", replayRoom, replaySession, ids[2])
+	exec("INSERT INTO app.live_members(room_id,account_id,role,state) VALUES($1,$2,'host','active'),($1,$3,'audience','active'),($1,$4,'audience','active')", replayRoom, ids[2], ids[0], ids[1])
+	replayRequest := request
+	replayRequest.Room = replayRoom
+	replayRequest.Session = replaySession
+	fresh, e := s1.TriggerEffect(ctx, creds[0], id, "fresh-replay", replayRequest)
 	check(e, "")
-	if len(list) != 2 {
-		t.Fatal("bounded authorized replay", len(list))
+	freshID := decode(fresh)["event_id"].(string)
+	list, e := s2.ActiveEffects(ctx, creds[1], replayRoom, replaySession, 0)
+	check(e, "")
+	if len(list) != 1 {
+		t.Fatal("bounded fresh-session replay", len(list))
+	}
+	var replayed effects.Event
+	check(json.Unmarshal(list[0], &replayed), "")
+	if replayed.ID != freshID || replayed.Session != replaySession || replayed.Room != replayRoom {
+		t.Fatal("replay crossed sessions or changed event identity")
 	}
 	_, e = s1.ActiveEffects(ctx, creds[3], room, session, 0)
 	check(e, apperror.NotFound)

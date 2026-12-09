@@ -54,3 +54,11 @@ feature branch, including its Events checkpoint ancestor. Earlier local-only/unc
 notes describe implementation-time status. This is source publication only: Rocket and
 Events PostgreSQL acceptance remain BLOCKED, historical failures UNRESOLVED, independent
 review pending, monetary billing DISABLED. No main merge, deployment or release approval.
+
+Follow-up2026-12-09 (owner master plan Phase1): original results above are preserved.
+See ACCEPTANCE_PHASE1_VERIFICATION.md. Confirmed AuthorizedRead panic fixed without
+changing permissions/locks/deadlines; focused read regression passed. Rocket core
+PostgreSQL acceptance passed228.81s after separating fresh-session replay from earlier
+30s-TTL retries. Financial fingerprints/exact cleanup passed. Events HTTP/BookingOwner
+deadline gate remains BLOCKED; historical availability, real integrations and independent
+review remain unresolved/pending. No current-task commit/push/deployment.

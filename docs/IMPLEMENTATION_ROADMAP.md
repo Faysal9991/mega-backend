@@ -368,3 +368,10 @@ ROCKET_VERIFICATION.md. No push/deploy/independent review. Events acceptance BLO
 historical403/503/WSS/Delivery/CallPricing issues UNRESOLVED; monetary billing DISABLED.
 
 Rocket full PostgreSQL acceptance is BLOCKED after SERVICE_UNAVAILABLE in its final affected fixture. No availability investigation/repeated historical suites; financial cleanup/fingerprints and schema/unit/contracts passed. Independent review pending.
+
+Owner remaining master execution plan2026-12-09: docs/REMAINING_MASTER_PLAN.md is the
+resumable phases0–7 checklist. Phase0 preserved f0e5c20/0444008 without a new commit.
+Phase1 fixes the confirmed read bridge panic, verifies Rocket core/financial cleanup;
+Events deadline acceptance remains BLOCKED. Next safe implementation is Phase2
+nonmonetary Treasure Bags; financial decisions, UI source, real integration/load and
+independent review gates remain explicit. No commit/push/deploy of these changes.
