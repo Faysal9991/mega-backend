@@ -94,3 +94,15 @@ Feed uses FEED_REQUEST_COMPLETED and standard validation/auth/NOT_FOUND/FORBIDDE
 CONFLICT/RATE_LIMITED/SERVICE_UNAVAILABLE codes. Private/unavailable source hides the
 wrapper; CAS/key conflicts409, unsupported emoji/depth/asset422.429 Retry-After60,
 503 Retry-After1, JSON16KiB and authenticated private PNG proxy. feed.openapi.json.
+
+Scheduled Events reuse VALIDATION_FAILED (strict action shape/time/media bounds),
+UNAUTHENTICATED/FORBIDDEN (current account/session/Live/staff authority), NOT_FOUND
+(protected event/non-disclosure), CONFLICT (stale revision/booking/capacity/overlap),
+RATE_LIMITED (Retry-After60), SERVICE_UNAVAILABLE (Retry-After1). Successful event APIs
+use EVENT_REQUEST_COMPLETED; categories/commands/lists use standard envelopes, and
+lists use meta.pagination. No SQL/provider/private details in errors.
+
+Effects reuse DELIVERY_REQUEST_COMPLETED and existing errors: validation for unsafe
+metadata/assets, forbidden for current authority, conflict for stale versions/session/
+disabled policy, rate-limited for bounded effect capacity (Retry-After60), unavailable
+for dependencies (Retry-After1). No provider/SQL/internal credentials in responses.

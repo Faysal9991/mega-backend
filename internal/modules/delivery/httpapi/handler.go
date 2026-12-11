@@ -99,6 +99,9 @@ func (h *Handler) decode(w http.ResponseWriter, r *http.Request, v any) error {
 	return nil
 }
 func (h *Handler) Mount(r chi.Router) {
+	if s, ok := h.s.(EffectsService); ok {
+		h.mountEffects(r, s)
+	}
 	r.Get("/gifts", h.list("gifts", false))
 	r.Get("/gifts/{id}", h.list("gift", false))
 	r.Post("/rooms/{id}/gifts", h.mutate("send"))

@@ -13,7 +13,7 @@ import (
 )
 
 func TestServerOnlyBoundedGiftData(t *testing.T) {
-	for _, topic := range []string{"room.gift.v1", "biho.room.comment.v1"} {
+	for _, topic := range []string{"room.gift.v1", "biho.room.comment.v1", "biho.room.effect.v1"} {
 		t.Run(topic, func(t *testing.T) { testRoomData(t, topic) })
 	}
 }
@@ -42,6 +42,9 @@ func testRoomData(t *testing.T, topic string) {
 	defer server.Close()
 	p := NewLiveKit(server.URL, "synthetic-key", "synthetic-server-secret-for-unit-test")
 	send := p.SendGift
+	if topic == "biho.room.effect.v1" {
+		send = p.SendEffect
+	}
 	if topic == "biho.room.comment.v1" {
 		send = p.SendComment
 	}
@@ -51,6 +54,11 @@ func testRoomData(t *testing.T, topic string) {
 	called = false
 	if e := send(context.Background(), "s", make([]byte, 4097)); e == nil || called {
 		t.Fatal("payload bound")
+	}
+	if topic == "biho.room.effect.v1" {
+		if e := send(context.Background(), "s", make([]byte, 2049)); e == nil {
+			t.Fatal("effect 2KiB bound")
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

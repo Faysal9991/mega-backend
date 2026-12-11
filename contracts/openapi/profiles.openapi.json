@@ -4974,7 +4974,12 @@
                 "calls.pricing.read",
                 "calls.pricing.write",
                 "feed.posts.moderate",
-                "feed.comments.moderate"
+                "feed.comments.moderate",
+                "events.manage",
+                "events.bookings.manage",
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           },
@@ -5047,7 +5052,12 @@
                 "calls.pricing.read",
                 "calls.pricing.write",
                 "feed.posts.moderate",
-                "feed.comments.moderate"
+                "feed.comments.moderate",
+                "events.manage",
+                "events.bookings.manage",
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             },
             "maxItems": 45,
@@ -5133,7 +5143,12 @@
                 "calls.pricing.read",
                 "calls.pricing.write",
                 "feed.posts.moderate",
-                "feed.comments.moderate"
+                "feed.comments.moderate",
+                "events.manage",
+                "events.bookings.manage",
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           }
@@ -5216,7 +5231,12 @@
                 "calls.pricing.read",
                 "calls.pricing.write",
                 "feed.posts.moderate",
-                "feed.comments.moderate"
+                "feed.comments.moderate",
+                "events.manage",
+                "events.bookings.manage",
+                "events.categories.manage",
+                "effects.manage",
+                "effects.trigger"
               ]
             }
           },

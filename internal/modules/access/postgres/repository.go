@@ -443,3 +443,11 @@ func (r *Repository) AuthorizedParticipants(ctx context.Context, c access.Creden
 	}
 	return r.withinTargets(ctx, c, permission, false, "", false, targets, func(u access.Unit) error { return fn(ctx, u.(*unit).transaction, u) })
 }
+
+// AuthorizedRead exposes the existing shared authority transaction for bounded resource reads.
+func (r *Repository) AuthorizedRead(ctx context.Context, c access.Credentials, permission string, fn func(context.Context, pgx.Tx, access.ReadUnit) error) error {
+	if fn == nil {
+		return access.Failure(apperror.ServiceUnavailable)
+	}
+	return r.read(ctx, c, permission, false, "", func(u *unit) error { return fn(ctx, u.transaction, readView{u}) })
+}

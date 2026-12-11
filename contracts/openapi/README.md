@@ -134,3 +134,13 @@ migration20 rollback gates; real payout APIs remain excluded.
 Social: `social.openapi.json`, `fixtures/social.json`, `validate_social.py`; ADR0023.
 
 Messenger Phase1: `messenger.openapi.json`, `fixtures/messenger.json`, `validate_messenger.py`; existing notification and typing frame extensions; ADR0024.
+
+Scheduled Events: `events.openapi.json`, `fixtures/events.json`, `validate_events.py`;
+ADR0028. Authenticated `/api/v1/events` scheduling only; current Live room admission
+remains authoritative. Private event_poster purpose; actor/key idempotency and event
+CAS, UTC instants/AsiaDhaka display. New Events batch uncommitted; review pending.
+
+Rocket/celebrations: effects.openapi.json, fixtures/effects.json, validate_effects.py;
+ADR0029 and architecture/ROCKET_CLIENT_CONTRACT.md. Existing Delivery success/error
+contracts, strict privileged configuration/test routes, current member-only replay,
+server-only LiveKit metadata; no binary signaling, payment assertion or new Wallet writer.

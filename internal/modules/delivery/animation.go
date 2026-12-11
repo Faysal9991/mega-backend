@@ -26,7 +26,7 @@ func OverlayPurpose(p string) bool {
 }
 func PackageFormat(p, mime string) bool {
 	if mime == "application/x-svga" {
-		return PackagePurpose(p) || p == "withdrawal_method_logo"
+		return PackagePurpose(p) || (p == "withdrawal_method_logo" || p == "room_effect")
 	}
 	if OverlayPurpose(p) {
 		return mime == "image/png"
@@ -37,7 +37,7 @@ func PackageFormat(p, mime string) bool {
 	if p == "entrance_effect" {
 		return mime == "image/gif"
 	}
-	return (PackagePurpose(p) || p == "withdrawal_method_logo") && (mime == "image/png" || mime == "image/gif")
+	return (PackagePurpose(p) || (p == "withdrawal_method_logo" || p == "room_effect")) && (mime == "image/png" || mime == "image/gif")
 }
 
 func ProcessPackageImage(data []byte, mime, checksum, purpose string) (ProcessedImage, error) {

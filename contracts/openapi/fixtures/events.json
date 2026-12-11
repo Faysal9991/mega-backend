@@ -1,0 +1,46 @@
+[
+  {
+    "schema": "Command",
+    "body": {
+      "action": "rsvp",
+      "rsvp": "going"
+    }
+  },
+  {
+    "schema": "Command",
+    "body": {
+      "action": "slot",
+      "slot_title": "বাংলা 🎵",
+      "slot_starts_at": "2026-12-10T18:00:00+06:00",
+      "duration_minutes": 10,
+      "slot_capacity": 1
+    }
+  },
+  {
+    "schema": "Command",
+    "body": {
+      "action": "publish",
+      "expected_revision": 1
+    }
+  },
+  {
+    "schema": "CategoryChange",
+    "body": {
+      "code": "music",
+      "label": "Music",
+      "enabled": true,
+      "expected_revision": 1,
+      "reason": "Approved category"
+    }
+  },
+  {
+    "schema": "NotificationPayload",
+    "body": {
+      "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "actor_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "schedule_revision": 1,
+      "event_type": "reminder_15m",
+      "event_idempotency_id": "cccccccccccccccccccccccccccccccc"
+    }
+  }
+]

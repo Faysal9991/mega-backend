@@ -160,3 +160,24 @@ private image links, unique actor reactions and trigger-owned counters, depth<=2
 comments/tombstones, edit snapshots, structured mentions/hides/reports and actor-key
 receipts. Current source/privacy functions also gate inbox/replay/push; history/audits
 are append-only to runtime. No financial schema changes. ADR0027.
+
+## Scheduled Events, migration26
+
+ADR0028: scheduled_events UTC time/ID keysets and partial upcoming/due indexes, host
+index, unique attached room, private poster reference index; categories revisions;
+event_audience unique(event,account); slots and unique(slot,account) bookings with
+indexed event/slot/approved-performer predicates. Access deterministic security/account
+locks then event row protect overlap/capacity across instances. Bounded per-event
+counts<=1000 and slots<=32; no global COUNT. event_commands immutable actor/key canonical
+results; event_audit append-only actor/reason/history; event_notices revision/cursor
+and existing Delivery outbox expression index support50-recipient fanout continuations.
+Current event visibility filters personal realtime and offline pushes. No financial DDL.
+Unused down26→25 supported; retained media/history/jobs/permissions block rollback.
+
+Migration27 adds Delivery-owned immutable effect_versions, current catalog with unique
+enabled gift binding, event_effect_links, per-session revision and bounded room effect
+metadata. Asset-reference, session-sequence, room-rate and expiry indexes follow actual
+queries. Existing outbox handles ordered claims, leases and retries; no network in DB
+transactions. Existing room_gifts AFTER INSERT snapshots only configured nonfinancial
+effect intentions; Wallet ledger unchanged.24h ephemeral metadata/outbox cleanup uses
+existing maintenance, <=1000 rows/batch; version/audit retained. Retained rollback refused.

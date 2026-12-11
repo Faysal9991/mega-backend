@@ -347,3 +347,31 @@ already committed/pushed by earlier instruction). FED-001 implemented under ADR0
 FEED_VERIFICATION.md records actual results. No checkpoint/new commit/push/deploy,
 financial behavior, private Messenger reuse or independent review. Prior403/503,
 WSS/Delivery and Call Pricing PG failures remain UNRESOLVED without investigation.
+
+## Owner-authorized Scheduled Events batch —2026-12-08
+
+Feed checkpoint45517e4 committed/pushed normally, HEAD=origin/main before Events edits;
+Call Pricing already committed separately77b4457, not mixed. Current Events code is
+uncommitted: ADR0028, architecture/EVENTS_PLAN.md and EVENTS_VERIFICATION.md. Backend-only
+scheduling, performer consent, private posters and existing durable Delivery reminders.
+No new Events commit/push/deployment or independent review; review pending. Monetary
+billing remains DISABLED. Historical403/503/WSS/Delivery/CallPricing availability results
+remain UNRESOLVED and uninvestigated. Real RTC/FCM/Garage/device/load acceptance is not
+inferred from fakes or isolated database tests; no infrastructure/paid tickets/UI.
+
+Events acceptance remains UNRESOLVED: final isolated lifecycle/race fixture and one affected retry returned SERVICE_UNAVAILABLE. No availability diagnosis; remaining scenarios are pending, not verified. Financial cleanup/fingerprints passed.
+
+Rocket/celebrations2026-12-08: Events acceptance-pending local checkpoint0444008 on
+checkpoint/events-acceptance-pending-20261208; Rocket branch feature/rocket-celebrations-
+20261208, new work uncommitted. ADR0029, ROCKET_PLAN.md, ROCKET_CLIENT_CONTRACT.md,
+ROCKET_VERIFICATION.md. No push/deploy/independent review. Events acceptance BLOCKED,
+historical403/503/WSS/Delivery/CallPricing issues UNRESOLVED; monetary billing DISABLED.
+
+Rocket full PostgreSQL acceptance is BLOCKED after SERVICE_UNAVAILABLE in its final affected fixture. No availability investigation/repeated historical suites; financial cleanup/fingerprints and schema/unit/contracts passed. Independent review pending.
+
+Owner remaining master execution plan2026-12-09: docs/REMAINING_MASTER_PLAN.md is the
+resumable phases0–7 checklist. Phase0 preserved f0e5c20/0444008 without a new commit.
+Phase1 fixes the confirmed read bridge panic, verifies Rocket core/financial cleanup;
+Events deadline acceptance remains BLOCKED. Next safe implementation is Phase2
+nonmonetary Treasure Bags; financial decisions, UI source, real integration/load and
+independent review gates remain explicit. No commit/push/deploy of these changes.

@@ -33,8 +33,8 @@ func TestIntegrationCallingSchema(t *testing.T) {
 	if e = m.Up(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := m.Version(ctx); e != nil || v != 25 {
-		t.Fatal("latest25", e)
+	if v, e := m.Version(ctx); e != nil || v != 27 {
+		t.Fatal("latest27", e)
 	}
 	var safe bool
 	if e = m.db.QueryRowContext(ctx, `SELECT NOT has_table_privilege('biho_live_test_app','app.private_call_evidence','UPDATE') AND NOT has_table_privilege('biho_live_test_app','app.private_call_events','DELETE') AND NOT has_column_privilege('biho_live_test_app','app.private_call_segments','started_at','UPDATE') AND NOT EXISTS(SELECT 1 FROM app.access_role_permissions WHERE permission='calls.terminate') AND NOT(SELECT package_safe FROM app.access_capabilities WHERE action='calls.terminate')`).Scan(&safe); e != nil || !safe {

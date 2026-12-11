@@ -261,6 +261,105 @@ type AppEconomyPolicy struct {
 	Config      []byte
 }
 
+type AppEffectCatalog struct {
+	ID             string
+	CurrentVersion pgtype.Text
+	GiftID         pgtype.Text
+	Enabled        bool
+}
+
+type AppEffectStream struct {
+	SessionID string
+	RoomID    string
+	Revision  int64
+}
+
+type AppEffectVersion struct {
+	ID         string
+	EffectID   string
+	PreviousID pgtype.Text
+	Name       string
+	EffectType string
+	AssetID    string
+	Format     string
+	DurationMs int32
+	Priority   int32
+	Enabled    bool
+	Triggers   []string
+	GiftID     pgtype.Text
+	ValidUntil pgtype.Timestamptz
+	ActorID    string
+	Reason     string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type AppEventAudience struct {
+	EventID   string
+	AccountID string
+	Invited   bool
+	Rsvp      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppEventAudit struct {
+	ID        string
+	EventID   pgtype.Text
+	ActorID   pgtype.Text
+	Action    string
+	Reason    string
+	Details   []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppEventBooking struct {
+	ID        string
+	EventID   string
+	SlotID    string
+	AccountID string
+	State     string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type AppEventCategory struct {
+	Code     string
+	Label    string
+	Enabled  bool
+	Revision int64
+}
+
+type AppEventCommand struct {
+	ActorID     string
+	Key         string
+	Fingerprint string
+	Result      []byte
+}
+
+type AppEventEffectLink struct {
+	EventID  string
+	EffectID string
+}
+
+type AppEventNotice struct {
+	ID               string
+	EventID          string
+	ScheduleRevision int64
+	Kind             string
+	TargetID         string
+	CursorAccount    string
+	Done             bool
+}
+
+type AppEventSlot struct {
+	ID       string
+	EventID  string
+	Title    string
+	StartsAt pgtype.Timestamptz
+	EndsAt   pgtype.Timestamptz
+	Capacity int32
+	State    string
+}
+
 type AppFeedCommand struct {
 	ActorID     string
 	Key         string
@@ -1018,6 +1117,21 @@ type AppPushDevice struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type AppRoomEffectEvent struct {
+	ID              string
+	RoomID          string
+	SessionID       string
+	Sequence        int64
+	EffectID        string
+	EffectVersionID string
+	ActorID         string
+	SourceKind      string
+	SourceID        string
+	CreatedAt       pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	Payload         []byte
+}
+
 type AppRoomGift struct {
 	OperationID string
 	GiftID      string
@@ -1028,6 +1142,26 @@ type AppRoomGift struct {
 	RecipientID string
 	Event       []byte
 	CreatedAt   pgtype.Timestamptz
+}
+
+type AppScheduledEvent struct {
+	ID               string
+	OwnerID          string
+	Category         string
+	Title            string
+	Description      string
+	PosterAssetID    pgtype.Text
+	StartsAt         pgtype.Timestamptz
+	EndsAt           pgtype.Timestamptz
+	RoomType         string
+	Visibility       string
+	Capacity         int32
+	State            string
+	Revision         int64
+	ScheduleRevision int64
+	RoomID           pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
 }
 
 type AppSocialBlockHistory struct {

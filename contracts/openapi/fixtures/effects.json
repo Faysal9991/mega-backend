@@ -1,0 +1,30 @@
+[
+  {
+    "schema": "Change",
+    "body": {
+      "previous_version_id": "",
+      "name": "Rocket 🚀",
+      "effect_type": "rocket_launch",
+      "asset_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "format": "svga",
+      "duration_ms": 1000,
+      "priority": 10,
+      "enabled": true,
+      "triggers": [
+        "admin_test"
+      ],
+      "gift_id": "",
+      "valid_until": "2026-12-20T12:00:00Z",
+      "reason": "Approved metadata"
+    }
+  },
+  {
+    "schema": "Trigger",
+    "body": {
+      "room_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "session_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "category": "admin_test",
+      "reason": "Authorized test"
+    }
+  }
+]

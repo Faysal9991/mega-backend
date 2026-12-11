@@ -126,3 +126,21 @@ sql:
         out: internal/modules/feed/postgres/feedsql
         sql_package: pgx/v5
         emit_empty_slices: true
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries/events
+    gen:
+      go:
+        package: eventssql
+        out: internal/modules/events/postgres/eventssql
+        sql_package: pgx/v5
+        emit_empty_slices: true
+  - engine: postgresql
+    schema: database/migrations
+    queries: database/queries/effects
+    gen:
+      go:
+        package: effectssql
+        out: internal/modules/delivery/postgres/effectssql
+        sql_package: pgx/v5
+        emit_empty_slices: true
